@@ -1,0 +1,76 @@
+{
+  "catalog": [
+    {
+      "name": "cove-tiny",
+      "capacity": {
+        "cpu": 700,
+        "memory": 1024,
+        "slots": 2
+      },
+      "zones": [
+        "河东",
+        "河西"
+      ],
+      "price": 300,
+      "max_count": 4,
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": []
+    },
+    {
+      "name": "bay-small",
+      "capacity": {
+        "cpu": 1200,
+        "memory": 1536,
+        "slots": 4
+      },
+      "zones": [
+        "河东",
+        "河西"
+      ],
+      "price": 420,
+      "max_count": 3,
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": []
+    },
+    {
+      "name": "reef-mid",
+      "capacity": {
+        "cpu": 1400,
+        "memory": 2048,
+        "slots": 4
+      },
+      "zones": [
+        "河西"
+      ],
+      "price": 520,
+      "max_count": 2,
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": []
+    },
+    {
+      "name": "dune-standard",
+      "capacity": {
+        "cpu": 1700,
+        "memory": 2048,
+        "slots": 5
+      },
+      "zones": [
+        "河西"
+      ],
+      "price": 610,
+      "max_count": 2,
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": []
+    }
+  ],
+  "delivery_minute": 0,
+  "budget_cap": 1000
+}

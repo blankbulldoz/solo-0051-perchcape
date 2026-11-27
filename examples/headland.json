@@ -1,0 +1,278 @@
+{
+  "schema": 1,
+  "label": "岬角池 · 扩容救援 r1",
+  "nodes": [
+    {
+      "name": "bay-east",
+      "uid": "node-bay-east-1",
+      "zone": "河东",
+      "capacity": {
+        "cpu": 2200,
+        "memory": 3072,
+        "slots": 4
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "shale-west",
+      "uid": "node-shale-west-1",
+      "zone": "河西",
+      "capacity": {
+        "cpu": 1800,
+        "memory": 2048,
+        "slots": 4
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "crag-west",
+      "uid": "node-crag-west-1",
+      "zone": "河西",
+      "capacity": {
+        "cpu": 1400,
+        "memory": 2048,
+        "slots": 4
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [
+        "dedicated"
+      ],
+      "schedulable": true
+    }
+  ],
+  "workloads": [
+    {
+      "namespace": "headland",
+      "name": "vault",
+      "desired": 2,
+      "warmup": 3
+    },
+    {
+      "namespace": "headland",
+      "name": "probe",
+      "desired": 2,
+      "warmup": 2
+    },
+    {
+      "namespace": "headland",
+      "name": "core",
+      "desired": 2,
+      "warmup": 1
+    }
+  ],
+  "pods": [
+    {
+      "name": "vault-0",
+      "namespace": "headland",
+      "uid": "pod-vault-0-1",
+      "node": "bay-east",
+      "owner": "vault",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "vault",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 500,
+        "memory": 640
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": [
+        "soundings"
+      ]
+    },
+    {
+      "name": "vault-1",
+      "namespace": "headland",
+      "uid": "pod-vault-1-1",
+      "node": "bay-east",
+      "owner": "vault",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "vault",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 500,
+        "memory": 640
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": [
+        "soundings"
+      ]
+    },
+    {
+      "name": "probe-0",
+      "namespace": "headland",
+      "uid": "pod-probe-0-1",
+      "node": "bay-east",
+      "owner": "probe",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "probe",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 350,
+        "memory": 384
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": []
+    },
+    {
+      "name": "probe-1",
+      "namespace": "headland",
+      "uid": "pod-probe-1-1",
+      "node": "bay-east",
+      "owner": "probe",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "probe",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 250,
+        "memory": 256
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": []
+    },
+    {
+      "name": "core-0",
+      "namespace": "headland",
+      "uid": "pod-core-0-1",
+      "node": "shale-west",
+      "owner": "core",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "core",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 600,
+        "memory": 768
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": []
+    },
+    {
+      "name": "core-1",
+      "namespace": "headland",
+      "uid": "pod-core-1-1",
+      "node": "shale-west",
+      "owner": "core",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "core",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 500,
+        "memory": 640
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": []
+    },
+    {
+      "name": "gauge",
+      "namespace": "headland",
+      "uid": "pod-gauge-1",
+      "node": "shale-west",
+      "owner": null,
+      "mode": "daemon",
+      "ready": true,
+      "labels": {
+        "app": "agent",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 100,
+        "memory": 128
+      },
+      "node_selector": {},
+      "volumes": []
+    },
+    {
+      "name": "keeper",
+      "namespace": "headland",
+      "uid": "pod-keeper-1",
+      "node": "crag-west",
+      "owner": null,
+      "mode": "daemon",
+      "ready": true,
+      "labels": {
+        "app": "agent",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 100,
+        "memory": 128
+      },
+      "node_selector": {},
+      "volumes": []
+    }
+  ],
+  "volumes": [
+    {
+      "namespace": "headland",
+      "name": "soundings",
+      "zones": [
+        "河东"
+      ]
+    }
+  ],
+  "budgets": [
+    {
+      "namespace": "headland",
+      "name": "vault-room",
+      "selector": {
+        "app": "vault"
+      },
+      "max_unavailable": 2
+    },
+    {
+      "namespace": "headland",
+      "name": "probe-room",
+      "selector": {
+        "app": "probe"
+      },
+      "max_unavailable": 2
+    },
+    {
+      "namespace": "headland",
+      "name": "core-floor",
+      "selector": {
+        "tier": "core"
+      },
+      "max_unavailable": 10
+    }
+  ]
+}

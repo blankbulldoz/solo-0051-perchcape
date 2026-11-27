@@ -27,6 +27,7 @@ python3 -m perchcape --port 8768
 | GET | `snapshots/{id}` | 读取已冻结快照 |
 | POST | `inspect` | `{snapshot, pressure?, pod?}`，读容量、预算或指定 Pod 的替身候选 |
 | POST | `compare` | `{left, right}`，比较快照增删、变更及重建 |
+| POST | `rescue` | `{snapshot, waves, pressure?, catalog_doc}`，容量阻断时给出扩容临时节点报价 |
 | POST | `rehearsals` | `{snapshot, waves, pressure?}`，逐波试算并保存证据 |
 | GET | `rehearsals` | 档案摘要列表 |
 | GET | `rehearsals/{id}` | 输入及结果 |
@@ -37,6 +38,19 @@ python3 -m perchcape --port 8768
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
+## 扩容救援
+
+节点下线被容量挡住时，`POST rescue` 在维护人提供的扩容目录里寻找可申请的临时节点方案。`catalog_doc.catalog` 是整机规格数组，每项给出 `capacity`（CPU 毫核、内存 MiB、Pod 槽位）、可开区 `zones`、整机价格 `price` 与数量上限 `max_count`，可选 `labels`、`taints`；所有临时节点按 `delivery_minute` 在同一时刻一次到位，`budget_cap` 是本次报价上限（留空不封顶）。
+
+试算不把各失败项的缺口简单相加，而是在目录上限内枚举整机组合，并复用卷区、污点、选择器与三维承载的同一套放置规则，确认被阻断波次的全部托管 Pod 都能落位。返回最低可行报价、按不同报价点给出的备选及与最低价的价差，并同时给出“缺口相加”申请及其不可执行原因。岬角示例 `examples/headland.json` 中集群空闲 CPU 总量看起来足够，但带卷 Pod 只能落在河东、还要与无卷 Pod 争槽位，缺口相加选出的单机因只能开在河西而无法执行。
+
+- `feasible`：最低报价在上限内，`verification` 把建议节点并入快照重放原方案，确认原定波次走完。
+- `over_quota`：目录能满足，但最低报价超出 `budget_cap`，`budget.exceeded` 给出需超额申请的金额，建议仍可执行。
+- `catalog_infeasible`：目录本身无法满足（可开区或数量上限不够，或交付晚于阻断波），`diagnosis` 指出卷锁定区与各区硬缺口，此时不给出报价。
+- `not_applicable` / `not_blocked`：阻断来自预算、固定 Pod 等非容量原因，或原方案本就未阻断。
+
+工作台“扩容救援申请”区可载入岬角目录；提交后建议节点会并入快照并自动重放，值班人可在波次记录中核对。`python3 -m perchcape --quick rescue` 通过生产 HTTP 接口覆盖上述分支。
+
 ## 验证
 
 ```bash
@@ -44,4 +58,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive`、`web` 或 `rescue`。正式自动化测试套件留待后续。

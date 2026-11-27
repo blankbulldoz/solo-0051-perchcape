@@ -3,6 +3,16 @@ from .placement import assign
 from .timeline import advance, pending
 
 
+def moving_targets(state, targets):
+    """Managed replicas on the target nodes, with the same exclusions as a wave."""
+    occupants = {key: replica for key, replica in state.replicas.items() if replica.node in targets}
+    pinned = sorted(key for key, replica in occupants.items() if replica.pod['mode'] == 'pinned')
+    if pinned:
+        return None, dict(code='pinned_pod', pods=pinned)
+    return {key: replica for key, replica in occupants.items()
+            if replica.pod['mode'] == 'managed'}, None
+
+
 def rehearse(snapshot, state, wave, reserves):
     targets = set(wave['nodes'])
     recovery = advance(state, wave['wait'])
@@ -12,10 +22,9 @@ def rehearse(snapshot, state, wave, reserves):
     if offline:
         return state, facts | dict(status='blocked', blocker=dict(code='target_offline', nodes=sorted(offline)))
     occupants = {key: replica for key, replica in state.replicas.items() if replica.node in targets}
-    pinned = sorted(key for key, replica in occupants.items() if replica.pod['mode'] == 'pinned')
-    if pinned:
-        return state, facts | dict(status='blocked', blocker=dict(code='pinned_pod', pods=pinned))
-    moving = {key: replica for key, replica in occupants.items() if replica.pod['mode'] == 'managed'}
+    moving, blocker = moving_targets(state, targets)
+    if blocker:
+        return state, facts | dict(status='blocked', blocker=blocker)
     facts['retained'] = sorted(set(occupants) - moving.keys())
     facts['budgets'] = check(snapshot.data['budgets'], snapshot.by('workloads'), state, moving)
     failed = [row['budget'] for row in facts['budgets'] if not row['allowed']]

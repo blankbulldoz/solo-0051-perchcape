@@ -1,4 +1,5 @@
 """Run the bundled scenario through the production HTTP interface in a temp directory."""
+import copy
 import json
 from copy import deepcopy
 from tempfile import TemporaryDirectory
@@ -129,12 +130,65 @@ def explore(client, kind):
         found = client.request('rehearsals')['ids']
         require('节点撤离预演' in html and record['id'] in found, '交接入口无法发现预演')
         return {'page': '节点撤离预演', 'evidence': found}
+    if kind == 'rescue':
+        demo = client.request('rescue-example')
+        headland = client.request('snapshots', demo['snapshot'])
+        hkey = headland['id']
+        catalog = demo['catalog_doc']
+        waves = demo['waves']
+
+        def rescue(catalog_doc, stress=None):
+            payload = dict(snapshot=hkey, waves=waves, pressure=stress or {}, catalog_doc=catalog_doc)
+            return client.request('rescue', payload)
+
+        # 目录外的试算先确认确实被容量挡住，救援才有意义。
+        blocked = client.request('rehearsals', dict(snapshot=hkey, waves=waves))['result']
+        require(blocked['status'] == 'blocked'
+                and blocked['waves'][0]['blocker']['code'] == 'no_placement', '岬角场景未被容量阻断')
+
+        result = rescue(catalog)
+        require(result['status'] == 'feasible' and result['verification']['status'] == 'completed',
+                '最低可行报价未能走完原定波次')
+        require(not result['deficit_quote']['feasible'] and result['deficit_quote']['sku'] == 'dune-standard',
+                '缺口相加的申请未被识别为不可执行')
+        require(result['recommendation']['cost'] == 720
+                and result['recommendation']['cost'] > result['deficit_quote']['cost'],
+                '低价但落不了区的缺口报价应与可行报价区分开')
+        require(all(alt['price_delta'] > 0 for alt in result['alternatives']), '备选应呈现不同报价点的价差')
+        cheapest = result['recommendation']['cost']
+
+        capped = rescue(catalog | {'budget_cap': cheapest - 1})
+        require(capped['status'] == 'over_quota' and capped['budget']['exceeded'] == 1
+                and capped['verification']['status'] == 'completed', '预算封顶判定或差额错误')
+
+        no_east = copy.deepcopy(catalog)
+        no_east['catalog'] = [{**sku, 'zones': [zone for zone in sku['zones'] if zone != '河东']}
+                              for sku in no_east['catalog']]
+        structural = rescue(no_east)
+        require(structural['status'] == 'catalog_infeasible' and 'catalog_infeasible' != capped['status']
+                and any(row['zone'] == '河东' and row['missing'] for row in structural['diagnosis']['zones']),
+                '未区分目录本身无法满足与超出报价上限')
+        require(structural.get('budget') is None and 'recommendation' not in structural,
+                '目录无法满足时不应给出报价申请')
+
+        late = rescue(catalog | {'delivery_minute': 5})
+        require(late['status'] == 'catalog_infeasible'
+                and late['diagnosis']['code'] == 'delivery_too_late', '交付时刻约束未生效')
+
+        # 把建议并入快照后通过生产 rehearsals 接口复算，验证“加入试算后走完原定波次”。
+        widened = copy.deepcopy(headland)
+        widened['nodes'] = widened['nodes'] + result['rescue_nodes']
+        adopted = client.request('snapshots', widened)
+        rerun = client.request('rehearsals', dict(snapshot=adopted['id'], waves=waves))['result']
+        require(rerun['status'] == 'completed', '建议节点并入快照后未能复算通过')
+        return dict(recommendation=result['recommendation'], deficit=result['deficit_quote']['sku'],
+                    over_quota=capped['budget'], infeasible=structural['diagnosis']['zones'])
     raise RuntimeError(f'未知示例 {kind}')
 
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'web', 'rescue') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

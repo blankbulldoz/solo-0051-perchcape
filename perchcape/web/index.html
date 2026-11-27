@@ -55,7 +55,18 @@
           </form>
           <details id="checks" hidden><summary>核对详情</summary><pre id="check-result"></pre></details>
         </section>
-        <section id="evidence" class="tools" aria-labelledby="evidence-title">
+        <section class="tools" aria-labelledby="rescue-title">
+          <div class="section-head"><h2 id="rescue-title">扩容救援申请</h2><button id="rescue-seed" type="button" class="subtle">载入岬角目录</button></div>
+          <p class="summary">容量阻断时，按维护人扩容目录给出可申请的临时节点整机报价。</p>
+          <form id="rescue-form">
+            <label for="rescue-catalog">扩容目录 · JSON<textarea id="rescue-catalog" rows="8" required></textarea></label>
+            <label for="rescue-delivery">一次到位交付分钟<input id="rescue-delivery" type="number" min="0" value="0"></label>
+            <label for="rescue-cap">报价上限 · 留空不封顶<input id="rescue-cap" type="number" min="0" placeholder="例如 700"></label>
+            <button class="main-button" type="submit">生成临时节点方案 <span aria-hidden="true">→</span></button>
+          </form>
+          <div id="rescue-result"></div>
+        </section>
+        <section class="tools" aria-labelledby="evidence-title">
           <div class="section-head"><h2 id="evidence-title">交接档案</h2><button id="list" type="button" class="subtle">刷新</button></div>
           <div id="evidence-list"></div>
           <p id="replay-result" role="status"></p>

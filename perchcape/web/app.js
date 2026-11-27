@@ -1,4 +1,4 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, rehearsal, rescue } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
@@ -134,6 +134,46 @@ handle(el('inspect-form'),'submit',async () => {
 handle(el('compare-form'),'submit',async () => {
   const diff = await http('compare',{left:base.id,right:el('other').value.trim()});
   showCheck(JSON.stringify(diff.changes,null,2));
+});
+
+function rescueWaves() {
+  return Array.from(el('waves').children).map(row => {
+    const [nodes, wait] = row.querySelectorAll('input');
+    return {nodes:words(nodes.value), wait:Number(wait.value)};
+  });
+}
+
+handle(el('rescue-seed'),'click',async () => {
+  const demo = await http('rescue-example');
+  await load(demo.snapshot, false);
+  el('waves').replaceChildren();
+  addWave(demo.waves[0].nodes.join(' '), demo.waves[0].wait);
+  const {catalog_doc} = demo;
+  el('rescue-catalog').value = JSON.stringify(catalog_doc.catalog, null, 2);
+  el('rescue-delivery').value = catalog_doc.delivery_minute;
+  el('rescue-cap').value = catalog_doc.budget_cap ?? '';
+});
+
+handle(el('rescue-form'),'submit',async e => {
+  e.preventDefault();
+  if (!base) throw new Error('请先导入快照');
+  const catalog = JSON.parse(el('rescue-catalog').value);
+  const capText = el('rescue-cap').value.trim();
+  const catalog_doc = {catalog, delivery_minute:Number(el('rescue-delivery').value) || 0,
+    budget_cap: capText === '' ? null : Number(capText)};
+  const result = await http('rescue', {snapshot:base.id, waves:rescueWaves(), pressure:pressure(), catalog_doc});
+  rescue(el('rescue-result'), result);
+  if (result.rescue_nodes) {
+    // 把建议临时节点并入快照后重放原方案，让值班人在波次记录里看到可走完的试算。
+    const widened = structuredClone(base);
+    widened.nodes = widened.nodes.concat(result.rescue_nodes);
+    const adopted = await http('snapshots', widened);
+    const record = await http('rehearsals', {snapshot:adopted.id, waves:rescueWaves(), pressure:pressure()});
+    el('result-badge').dataset.state = record.result.status;
+    el('result-badge').textContent = statusLabel[record.result.status];
+    rehearsal(el('result'), record.result);
+    await archiveList(record.id);
+  }
 });
 Promise.all([http('example').then(raw => load(raw,true)),archiveList()]).catch(err => {
   el('notice').textContent = err.message;

@@ -66,5 +66,10 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:0; color:var(-
 .evidence-row { display:flex; flex-wrap:wrap; align-items:center; gap:9px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; }
 .evidence-row code { margin-right:auto; }
 #replay-result { color:var(--muted); font-size:13px; }
+#rescue-form label { display:grid; gap:4px; font-size:12px; font-weight:600; margin:9px 0; }
+#rescue-form textarea { width:100%; resize:vertical; }
+.rescue-head { display:flex; align-items:center; gap:9px; margin-bottom:8px; }
+.badge[data-state=over_quota],.badge[data-state=catalog_infeasible],.badge[data-state=not_applicable] { color:#8a5a06; background:#f6eccb; }
+#rescue-result pre { max-height:14rem; }
 @media (max-width:780px) { .layout { grid-template-columns:1fr; } .workspace { padding-top:20px; } }
 @media (max-width:410px) { .zones { grid-template-columns:1fr; } .header-caption { display:none; } }

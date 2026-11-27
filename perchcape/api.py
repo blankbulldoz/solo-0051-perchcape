@@ -1,4 +1,4 @@
-from . import example, inspection
+from . import example, inspection, rescue, scenario
 from .errors import MissingError
 from .fields import obj
 
@@ -20,6 +20,12 @@ class API:
                                           data.get('pod'))
             if route == 'compare':
                 return inspection.compare(self.archive, data.get('left'), data.get('right'))
+            if route == 'rescue':
+                snapshot = self.archive.input(data.get('snapshot'))
+                waves = scenario.read(data, snapshot)
+                stress = scenario.pressure(data.get('pressure', {}), snapshot)
+                catalog = rescue.read_catalog(data.get('catalog_doc', {}))
+                return rescue.plan(snapshot, waves, stress, catalog)
             if route == 'rehearsals':
                 return self.archive.record(data.get('snapshot'), data, data.get('pressure', {}))
         if verb == 'GET':
@@ -27,6 +33,8 @@ class API:
                 return {'status': 'ok'}
             if route == 'example':
                 return example.sample()
+            if route == 'rescue-example':
+                return example.rescue_sample()
             if route == 'rehearsals':
                 return {'ids': self.archive.store.keys('rehearsals')}
             group, _, key = route.partition('/')
