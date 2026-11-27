@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>栖岬 · 节点撤离预演</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="栖岬首页"><span class="brand-mark" aria-hidden="true">岬</span>栖岬</a>
+    <span class="header-caption">节点维护工作台</span>
+    <a class="history-link" href="#evidence">交接档案 <span aria-hidden="true">↗</span></a>
+  </header>
+  <main class="workspace">
+    <div class="heading">
+      <div><p class="eyebrow">KUBERNETES / 维护窗口</p><h1>节点撤离预演</h1></div>
+      <p id="active-snapshot" class="snapshot-label" aria-live="polite">正在读取示例快照</p>
+    </div>
+    <div class="layout">
+      <aside class="setup" aria-label="维护方案">
+        <div class="section-head"><h2>维护方案</h2><button type="button" id="seed" class="subtle">载入示例</button></div>
+        <label class="import">导入快照 <input id="file" type="file" accept="application/json,.json"></label>
+        <form id="form">
+          <div id="waves" class="wave-inputs"></div>
+          <button type="button" id="append" class="subtle">＋ 添加波次</button>
+          <details><summary>压力条件</summary>
+            <label for="offline">假定不可用的节点</label>
+            <input id="offline" placeholder="空格分隔多个节点名">
+            <label for="reserve">节点预留 · JSON</label>
+            <textarea id="reserve" rows="3" placeholder='{"gull-sand":{"cpu":300}}'></textarea>
+          </details>
+          <button class="main-button" type="submit">运行预演 <span aria-hidden="true">→</span></button>
+        </form>
+        <p id="notice" role="status"></p>
+      </aside>
+      <div class="working-area">
+        <section class="topology" aria-labelledby="topology-title">
+          <div class="section-head"><h2 id="topology-title">撤离前节点拓扑</h2><span class="legend">余量 / CPU 毫核</span></div>
+          <div id="nodes" class="zones"></div>
+        </section>
+        <section class="results" aria-labelledby="results-title">
+          <div class="section-head"><h2 id="results-title">波次记录</h2><span id="result-badge" class="badge">待预演</span></div>
+          <p id="summary" class="summary">运行预演后查看落位、可用性预算和替身回暖时间。</p>
+          <ol id="result"></ol>
+        </section>
+        <section class="tools" aria-labelledby="tools-title">
+          <div class="section-head"><h2 id="tools-title">快照核对</h2></div>
+          <form id="inspect-form" class="inline-form">
+            <label for="pod">替身候选</label><select id="pod" required></select><button>核对</button>
+          </form>
+          <form id="compare-form" class="inline-form">
+            <label for="other">对比快照</label><input id="other" required placeholder="另一份快照的摘要"><button>比较</button>
+          </form>
+          <details id="checks" hidden><summary>核对详情</summary><pre id="check-result"></pre></details>
+        </section>
+        <section id="evidence" class="tools" aria-labelledby="evidence-title">
+          <div class="section-head"><h2 id="evidence-title">交接档案</h2><button id="list" type="button" class="subtle">刷新</button></div>
+          <div id="evidence-list"></div>
+          <p id="replay-result" role="status"></p>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

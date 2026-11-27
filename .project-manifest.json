@@ -1,0 +1,405 @@
+{
+  "project_shape": "fullstack",
+  "modules": [
+    {
+      "id": "transport",
+      "name": "HTTP 与路由",
+      "responsibility": "HTTP 状态、入口资源和请求体",
+      "source_paths": [
+        "perchcape/api.py",
+        "perchcape/http.py"
+      ],
+      "consumed_by": [
+        "snapshot",
+        "compare",
+        "limits",
+        "volume",
+        "placement",
+        "budget",
+        "wave-run",
+        "plan",
+        "risk",
+        "archive",
+        "web"
+      ]
+    },
+    {
+      "id": "workbench",
+      "name": "浏览器维护工作台",
+      "responsibility": "方案输入、快照选择、波次与证据阅读",
+      "source_paths": [
+        "perchcape/web/index.html",
+        "perchcape/web/app.js",
+        "perchcape/web/render.js",
+        "perchcape/web/style.css"
+      ],
+      "consumed_by": [
+        "web"
+      ]
+    },
+    {
+      "id": "ingest",
+      "name": "快照受理",
+      "responsibility": "Schema 1 归一化、标识、引用解析",
+      "source_paths": [
+        "perchcape/snapshot.py",
+        "perchcape/canonical.py",
+        "perchcape/fields.py",
+        "perchcape/identity.py"
+      ],
+      "consumed_by": [
+        "snapshot",
+        "compare",
+        "archive"
+      ]
+    },
+    {
+      "id": "inventory",
+      "name": "拓扑与工作负载对象",
+      "responsibility": "节点、Pod、卷、工作负载输入事实",
+      "source_paths": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/volumes.py",
+        "perchcape/workloads.py"
+      ],
+      "consumed_by": [
+        "snapshot",
+        "limits",
+        "volume",
+        "placement"
+      ]
+    },
+    {
+      "id": "capacity",
+      "name": "承载核算",
+      "responsibility": "请求及预留如何扣减每台余量",
+      "source_paths": [
+        "perchcape/capacity.py",
+        "perchcape/resources.py"
+      ],
+      "consumed_by": [
+        "limits",
+        "volume",
+        "placement",
+        "wave-run",
+        "risk"
+      ]
+    },
+    {
+      "id": "placement",
+      "name": "候选验证与试算",
+      "responsibility": "排除理由、整波的拟议替代位置",
+      "source_paths": [
+        "perchcape/candidates.py",
+        "perchcape/placement.py"
+      ],
+      "consumed_by": [
+        "volume",
+        "placement",
+        "wave-run",
+        "plan"
+      ]
+    },
+    {
+      "id": "availability",
+      "name": "维护预算",
+      "responsibility": "匹配对象、期望数、取整及剩余就绪数",
+      "source_paths": [
+        "perchcape/availability.py",
+        "perchcape/budget_policy.py"
+      ],
+      "consumed_by": [
+        "budget",
+        "wave-run",
+        "plan",
+        "risk"
+      ]
+    },
+    {
+      "id": "waves",
+      "name": "方案与波次执行",
+      "responsibility": "波次顺序、目标关闭、迁移提交与跳过",
+      "source_paths": [
+        "perchcape/rehearsal.py",
+        "perchcape/scenario.py",
+        "perchcape/wave.py"
+      ],
+      "consumed_by": [
+        "budget",
+        "wave-run",
+        "plan",
+        "risk",
+        "archive",
+        "web"
+      ]
+    },
+    {
+      "id": "timeline",
+      "name": "运行态与回暖",
+      "responsibility": "替身代次、就绪分钟、故障集合",
+      "source_paths": [
+        "perchcape/state.py",
+        "perchcape/timeline.py"
+      ],
+      "consumed_by": [
+        "budget",
+        "plan",
+        "risk"
+      ]
+    },
+    {
+      "id": "observation",
+      "name": "快照核对",
+      "responsibility": "快照差异与容量、预算核对结果",
+      "source_paths": [
+        "perchcape/difference.py",
+        "perchcape/inspection.py"
+      ],
+      "consumed_by": [
+        "compare",
+        "limits",
+        "volume",
+        "placement"
+      ]
+    },
+    {
+      "id": "archive",
+      "name": "冻结证据",
+      "responsibility": "内容摘要、版本、归档发布与复算",
+      "source_paths": [
+        "perchcape/archive.py",
+        "perchcape/store.py"
+      ],
+      "consumed_by": [
+        "snapshot",
+        "compare",
+        "limits",
+        "wave-run",
+        "archive",
+        "web"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "snapshot",
+      "name": "快照受理",
+      "entry": "POST snapshots",
+      "success": "同输入仅排序变化时摘要一致",
+      "failure": "引用缺失时整份拒收",
+      "steps": [
+        "验证节点、Pod、卷、预算引用并以内容标识冻结",
+        "同输入仅排序变化时摘要一致"
+      ],
+      "module_ids": [
+        "transport",
+        "ingest",
+        "inventory",
+        "archive"
+      ],
+      "verification": "python3 -m perchcape --quick snapshot"
+    },
+    {
+      "id": "compare",
+      "name": "快照差异",
+      "entry": "POST compare",
+      "success": "同名节点 UID 变化识别为重建",
+      "failure": "另一份快照缺失返回 404",
+      "steps": [
+        "识别对象身份、运行位置及规则变化",
+        "同名节点 UID 变化识别为重建"
+      ],
+      "module_ids": [
+        "transport",
+        "archive",
+        "ingest",
+        "observation"
+      ],
+      "verification": "python3 -m perchcape --quick compare"
+    },
+    {
+      "id": "limits",
+      "name": "容量核对",
+      "entry": "POST inspect",
+      "success": "容量、使用和预留分别可见",
+      "failure": "已绑定请求加预留使余量不足",
+      "steps": [
+        "以节点承载扣除已绑定 Pod 的资源请求",
+        "容量、使用和预留分别可见"
+      ],
+      "module_ids": [
+        "transport",
+        "archive",
+        "observation",
+        "capacity",
+        "inventory"
+      ],
+      "verification": "python3 -m perchcape --quick limits"
+    },
+    {
+      "id": "volume",
+      "name": "卷落区核对",
+      "entry": "POST inspect，选择带卷 Pod",
+      "success": "列出允许区候选及限制卷",
+      "failure": "CPU 充足但目标区不支持卷",
+      "steps": [
+        "用卷允许区约束迁移目标",
+        "列出允许区候选及限制卷"
+      ],
+      "module_ids": [
+        "transport",
+        "observation",
+        "placement",
+        "inventory",
+        "capacity"
+      ],
+      "verification": "python3 -m perchcape --quick volume"
+    },
+    {
+      "id": "placement",
+      "name": "替身落位试算",
+      "entry": "POST inspect，选择托管 Pod",
+      "success": "每个候选的拒绝原因可按数据核对",
+      "failure": "污点、选择器、资源或卷区限制排除候选",
+      "steps": [
+        "权衡标签、污点、卷及节点余量确定替身位置",
+        "每个候选的拒绝原因可按数据核对"
+      ],
+      "module_ids": [
+        "transport",
+        "observation",
+        "placement",
+        "inventory",
+        "capacity"
+      ],
+      "verification": "python3 -m perchcape --quick placement"
+    },
+    {
+      "id": "budget",
+      "name": "维护预算核对",
+      "entry": "POST rehearsals，提交多目标",
+      "success": "返回各预算分母、保底和本波损失",
+      "failure": "就绪低于任一适用预算导致波次阻断",
+      "steps": [
+        "以就绪副本和重叠选择器计算可主动中断额度",
+        "返回各预算分母、保底和本波损失"
+      ],
+      "module_ids": [
+        "transport",
+        "waves",
+        "availability",
+        "timeline"
+      ],
+      "verification": "python3 -m perchcape --quick budget"
+    },
+    {
+      "id": "wave-run",
+      "name": "逐波撤离演练",
+      "entry": "POST rehearsals",
+      "success": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "failure": "固定 Pod 或任一副本无法落位，使整个波次不提交",
+      "steps": [
+        "冻结波内目标并先核验预算再尝试安置整波",
+        "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑"
+      ],
+      "module_ids": [
+        "transport",
+        "archive",
+        "waves",
+        "placement",
+        "capacity",
+        "availability"
+      ],
+      "verification": "python3 -m perchcape --quick wave-run"
+    },
+    {
+      "id": "plan",
+      "name": "等待与后续波",
+      "entry": "POST rehearsals，至少两波",
+      "success": "等待到第 4 分钟后第二波可以推进",
+      "failure": "提前开工会耗尽尚未恢复的就绪预算",
+      "steps": [
+        "替身按工作负载的恢复耗时回暖，影响后续波预算",
+        "等待到第 4 分钟后第二波可以推进"
+      ],
+      "module_ids": [
+        "transport",
+        "waves",
+        "placement",
+        "timeline",
+        "availability"
+      ],
+      "verification": "python3 -m perchcape --quick plan"
+    },
+    {
+      "id": "risk",
+      "name": "压力变体演练",
+      "entry": "POST rehearsals，填写 pressure",
+      "success": "按离线节点与余量扣减重算并保留原输入",
+      "failure": "故障目标直接阻断，其他故障节点上的 Pod 失去就绪贡献",
+      "steps": [
+        "在同一快照上应用少量节点停用与容量扣减",
+        "按离线节点与余量扣减重算并保留原输入"
+      ],
+      "module_ids": [
+        "transport",
+        "waves",
+        "availability",
+        "timeline",
+        "capacity"
+      ],
+      "verification": "python3 -m perchcape --quick risk"
+    },
+    {
+      "id": "archive",
+      "name": "归档与复算",
+      "entry": "GET rehearsals/{id}/bundle 与 replay",
+      "success": "重复输入得到同档案，复算与历史结果一致",
+      "failure": "摘要不存在返回 404，内容损坏返回 409",
+      "steps": [
+        "输入摘要、模拟输出与归档证据完整绑定",
+        "重复输入得到同档案，复算与历史结果一致"
+      ],
+      "module_ids": [
+        "transport",
+        "archive",
+        "ingest",
+        "waves"
+      ],
+      "verification": "python3 -m perchcape --quick archive"
+    },
+    {
+      "id": "web",
+      "name": "值班交接",
+      "entry": "GET /，提交方案和打开交接",
+      "success": "工作台可定位归档与下载入口",
+      "failure": "阻断通过波次状态呈现，非法输入显示错误",
+      "steps": [
+        "浏览器输入维护波次并查阅可归因的档案",
+        "工作台可定位归档与下载入口"
+      ],
+      "module_ids": [
+        "transport",
+        "workbench",
+        "waves",
+        "archive"
+      ],
+      "verification": "python3 -m perchcape --quick web"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "snapshot_consistency",
+      "lineage",
+      "capacity",
+      "policy_rules",
+      "ranking_reorder",
+      "batch_transaction",
+      "time_semantics",
+      "resource_lifecycle",
+      "versioning_audit",
+      "state_machine"
+    ]
+  }
+}

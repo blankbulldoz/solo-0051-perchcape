@@ -1,0 +1,58 @@
+{
+  "language": "Python 3.11+ / HTML / CSS / 原生 JavaScript",
+  "project_shape": "fullstack",
+  "source_extensions": [
+    ".py",
+    ".html",
+    ".css",
+    ".js"
+  ],
+  "testing": "deferred",
+  "build_command": "python3 -m compileall -q perchcape",
+  "workflow_checks": [
+    {
+      "workflow_id": "snapshot",
+      "command": "python3 -m perchcape --quick snapshot"
+    },
+    {
+      "workflow_id": "compare",
+      "command": "python3 -m perchcape --quick compare"
+    },
+    {
+      "workflow_id": "limits",
+      "command": "python3 -m perchcape --quick limits"
+    },
+    {
+      "workflow_id": "volume",
+      "command": "python3 -m perchcape --quick volume"
+    },
+    {
+      "workflow_id": "placement",
+      "command": "python3 -m perchcape --quick placement"
+    },
+    {
+      "workflow_id": "budget",
+      "command": "python3 -m perchcape --quick budget"
+    },
+    {
+      "workflow_id": "wave-run",
+      "command": "python3 -m perchcape --quick wave-run"
+    },
+    {
+      "workflow_id": "plan",
+      "command": "python3 -m perchcape --quick plan"
+    },
+    {
+      "workflow_id": "risk",
+      "command": "python3 -m perchcape --quick risk"
+    },
+    {
+      "workflow_id": "archive",
+      "command": "python3 -m perchcape --quick archive"
+    },
+    {
+      "workflow_id": "web",
+      "command": "python3 -m perchcape --quick web"
+    }
+  ]
+}

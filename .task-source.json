@@ -1,0 +1,3714 @@
+{
+  "task_source_schema_version": 1,
+  "cc_feedback_profile": "cc-feedback-2611",
+  "project_domain": "基础设施",
+  "project_subdirection": "云原生",
+  "supported_task_types": [
+    "功能开发",
+    "功能优化",
+    "代码重构",
+    "依赖升级与迁移",
+    "质量保障",
+    "项目维护",
+    "技术讨论",
+    "问题排查与诊断",
+    "部署运维",
+    "泛Agent需求"
+  ],
+  "type_coverage": {
+    "功能开发": {
+      "status": "supported",
+      "reason": "波次、放置和工作负载之间的联合决策提供独立扩展",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/state.py",
+        "perchcape/placement.py",
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py"
+      ]
+    },
+    "功能优化": {
+      "status": "supported",
+      "reason": "核对、预演、快照和复算均有可独立升级的现有行为",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/state.py",
+        "perchcape/placement.py",
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py"
+      ]
+    },
+    "代码重构": {
+      "status": "supported",
+      "reason": "评估内核与导入的规范化边界均有调用者及兼容基准",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py",
+        "perchcape/snapshot.py",
+        "perchcape/canonical.py",
+        "perchcape/archive.py"
+      ]
+    },
+    "依赖升级与迁移": {
+      "status": "supported",
+      "reason": "既有文件归档与 Schema 1 是具有可复算兼容承诺的迁移来源",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/store.py",
+        "perchcape/http.py",
+        "perchcape/snapshot.py",
+        "perchcape/canonical.py"
+      ]
+    },
+    "质量保障": {
+      "status": "supported",
+      "reason": "落位可行性和历史证据一致性可经生产入口验证",
+      "source_anchors": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py",
+        "perchcape/archive.py",
+        "perchcape/rehearsal.py",
+        "perchcape/canonical.py"
+      ]
+    },
+    "项目维护": {
+      "status": "supported",
+      "reason": "维护交接与档案消费有不同可复核的技术资料需求",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py",
+        "perchcape/archive.py",
+        "perchcape/rehearsal.py",
+        "perchcape/canonical.py"
+      ]
+    },
+    "技术讨论": {
+      "status": "supported",
+      "reason": "落位搜索和证据可比性提供独立设计取舍",
+      "source_anchors": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py",
+        "perchcape/difference.py",
+        "perchcape/snapshot.py"
+      ]
+    },
+    "问题排查与诊断": {
+      "status": "supported",
+      "reason": "预算、容量和卷候选的差异可以分步复演诊断",
+      "source_anchors": [
+        "perchcape/budget_policy.py",
+        "perchcape/availability.py",
+        "perchcape/workloads.py",
+        "perchcape/difference.py",
+        "perchcape/snapshot.py",
+        "perchcape/nodes.py"
+      ]
+    },
+    "部署运维": {
+      "status": "supported",
+      "reason": "有真实的 HTTP 进程、输入档案目录及交接读写需求",
+      "source_anchors": [
+        "perchcape/web/app.js",
+        "perchcape/api.py",
+        "perchcape/archive.py",
+        "perchcape/wave.py",
+        "perchcape/rehearsal.py",
+        "perchcape/canonical.py"
+      ]
+    },
+    "泛Agent需求": {
+      "status": "supported",
+      "reason": "示例可导入复演，档案可用于给协作值班团队准备和整理演练材料",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py",
+        "perchcape/archive.py",
+        "perchcape/rehearsal.py",
+        "perchcape/canonical.py"
+      ]
+    },
+    "Bugfix": {
+      "status": "no_verified_defect",
+      "reason": "基线主流程未确认存在可复现的契约违例"
+    }
+  },
+  "prompt_contract": {
+    "schema_version": 1,
+    "mode": "integrated",
+    "baseline_tier": "deep-task-ready",
+    "generation_scope": {
+      "mode": "all_supported"
+    },
+    "minimum_active_prompts": {
+      "功能开发": 20,
+      "功能优化": 20,
+      "代码重构": 2,
+      "依赖升级与迁移": 2,
+      "质量保障": 2,
+      "项目维护": 2,
+      "技术讨论": 2,
+      "问题排查与诊断": 2,
+      "部署运维": 2,
+      "泛Agent需求": 2
+    },
+    "minimum_anchors": {
+      "功能开发": 25,
+      "功能优化": 25,
+      "代码重构": 15,
+      "依赖升级与迁移": 15,
+      "质量保障": 15,
+      "项目维护": 15,
+      "技术讨论": 15,
+      "问题排查与诊断": 15,
+      "部署运维": 15,
+      "泛Agent需求": 15
+    },
+    "capacity_floor": {
+      "modules": 8,
+      "workflows": 10,
+      "mechanisms": 8,
+      "entities": 8,
+      "state_machines": 5,
+      "extension_seams": 12,
+      "tension_points": 10
+    }
+  },
+  "entities": [
+    {
+      "id": "snapshot",
+      "label": "快照",
+      "relations": [
+        "包含拓扑对象和预算规则"
+      ],
+      "invariants": [
+        "按规范化内容确定标识"
+      ]
+    },
+    {
+      "id": "node",
+      "label": "节点",
+      "relations": [
+        "属于单区并承载副本"
+      ],
+      "invariants": [
+        "三维资源扣除已绑定请求"
+      ]
+    },
+    {
+      "id": "workload",
+      "label": "工作负载",
+      "relations": [
+        "托管 Pod 的归属"
+      ],
+      "invariants": [
+        "期望副本与实况就绪分别计算"
+      ]
+    },
+    {
+      "id": "pod",
+      "label": "Pod",
+      "relations": [
+        "归工作负载并持有卷引用"
+      ],
+      "invariants": [
+        "介质实例 UID 和命名空间内名称可区分"
+      ]
+    },
+    {
+      "id": "volume",
+      "label": "卷",
+      "relations": [
+        "被 Pod 通过命名空间引用"
+      ],
+      "invariants": [
+        "合法落点满足所有卷区"
+      ]
+    },
+    {
+      "id": "budget",
+      "label": "维护预算",
+      "relations": [
+        "按命名空间与标签选择托管 Pod"
+      ],
+      "invariants": [
+        "波次需通过所有影响可用性的预算"
+      ]
+    },
+    {
+      "id": "wave",
+      "label": "波次",
+      "relations": [
+        "归档输入包含有序波次"
+      ],
+      "invariants": [
+        "同一节点不重复出现在波次计划"
+      ]
+    },
+    {
+      "id": "replica",
+      "label": "替身",
+      "relations": [
+        "替代托管 Pod 并保留逻辑标识"
+      ],
+      "invariants": [
+        "回暖前占用目标容量且不就绪"
+      ]
+    },
+    {
+      "id": "pressure",
+      "label": "压力变体",
+      "relations": [
+        "作用于当前节点状态及预算"
+      ],
+      "invariants": [
+        "不修改原始快照"
+      ]
+    },
+    {
+      "id": "evidence",
+      "label": "证据",
+      "relations": [
+        "引用原快照与规约"
+      ],
+      "invariants": [
+        "相同输入输出仅有一份档案"
+      ]
+    }
+  ],
+  "state_machines": [
+    {
+      "subject": "snapshot",
+      "states": [
+        "received",
+        "invalid",
+        "frozen"
+      ],
+      "transitions": [
+        "received->invalid",
+        "received->frozen"
+      ],
+      "invariants": [
+        "引用闭合才冻结"
+      ]
+    },
+    {
+      "subject": "wave",
+      "states": [
+        "scheduled",
+        "completed",
+        "blocked",
+        "skipped"
+      ],
+      "transitions": [
+        "scheduled->completed",
+        "scheduled->blocked",
+        "scheduled->skipped"
+      ],
+      "invariants": [
+        "前波阻断，后波跳过"
+      ]
+    },
+    {
+      "subject": "node",
+      "states": [
+        "open",
+        "drained",
+        "offline"
+      ],
+      "transitions": [
+        "open->drained",
+        "open->offline"
+      ],
+      "invariants": [
+        "处于撤离目标集合或故障集合时不可落位"
+      ]
+    },
+    {
+      "subject": "replica",
+      "states": [
+        "original",
+        "warming",
+        "ready"
+      ],
+      "transitions": [
+        "original->warming",
+        "original->ready",
+        "warming->ready",
+        "ready->warming",
+        "ready->ready"
+      ],
+      "invariants": [
+        "就绪时刻与节点故障共同决定可用性"
+      ]
+    },
+    {
+      "subject": "evidence",
+      "states": [
+        "planned",
+        "recorded",
+        "verified",
+        "conflict"
+      ],
+      "transitions": [
+        "planned->recorded",
+        "recorded->verified",
+        "recorded->conflict"
+      ],
+      "invariants": [
+        "内容或规约不匹配时应拒绝历史复算"
+      ]
+    }
+  ],
+  "capability_families": [
+    {
+      "family": "快照受理",
+      "occupied_by": [
+        "snapshot_consistency"
+      ],
+      "available": true
+    },
+    {
+      "family": "快照差异",
+      "occupied_by": [
+        "lineage"
+      ],
+      "available": true
+    },
+    {
+      "family": "容量核对",
+      "occupied_by": [
+        "capacity"
+      ],
+      "available": true
+    },
+    {
+      "family": "卷落区核对",
+      "occupied_by": [
+        "policy_rules"
+      ],
+      "available": true
+    },
+    {
+      "family": "替身落位试算",
+      "occupied_by": [
+        "ranking_reorder"
+      ],
+      "available": true
+    },
+    {
+      "family": "维护预算核对",
+      "occupied_by": [
+        "policy_rules"
+      ],
+      "available": true
+    },
+    {
+      "family": "逐波撤离演练",
+      "occupied_by": [
+        "batch_transaction"
+      ],
+      "available": true
+    },
+    {
+      "family": "等待与后续波",
+      "occupied_by": [
+        "time_semantics"
+      ],
+      "available": true
+    },
+    {
+      "family": "压力变体演练",
+      "occupied_by": [
+        "resource_lifecycle"
+      ],
+      "available": true
+    },
+    {
+      "family": "归档与复算",
+      "occupied_by": [
+        "versioning_audit"
+      ],
+      "available": true
+    },
+    {
+      "family": "值班交接",
+      "occupied_by": [
+        "state_machine"
+      ],
+      "available": true
+    }
+  ],
+  "extension_seams": [
+    {
+      "id": "closure",
+      "anchor": "快照引用闭合",
+      "entry": "POST snapshots",
+      "distinct_outcome": "拒收错误的卷引用，并保持有效对象可读",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "canonical-order",
+      "anchor": "稳定规范化",
+      "entry": "POST snapshots",
+      "distinct_outcome": "重复导入返回同一摘要",
+      "mechanism": "snapshot_consistency"
+    },
+    {
+      "id": "instance",
+      "anchor": "名称和实例",
+      "entry": "POST compare",
+      "distinct_outcome": "差异报告显示复建及其 UID 字段",
+      "mechanism": "lineage"
+    },
+    {
+      "id": "requests",
+      "anchor": "节点三维承载",
+      "entry": "POST inspect",
+      "distinct_outcome": "显示请求与预留分别占用的资源",
+      "mechanism": "capacity"
+    },
+    {
+      "id": "zone",
+      "anchor": "卷落区",
+      "entry": "POST inspect，选择带卷 Pod",
+      "distinct_outcome": "返回区冲突的卷名称",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "taints",
+      "anchor": "污点容忍",
+      "entry": "POST inspect，选择托管 Pod",
+      "distinct_outcome": "候选返回缺失容忍列表",
+      "mechanism": "ranking_reorder"
+    },
+    {
+      "id": "targets",
+      "anchor": "整波目标冻结",
+      "entry": "POST rehearsals",
+      "distinct_outcome": "候选不会落在同波的另一目标",
+      "mechanism": "batch_transaction"
+    },
+    {
+      "id": "ceiling",
+      "anchor": "预算百分数取整",
+      "entry": "POST rehearsals，提交多目标",
+      "distinct_outcome": "预算证据给出保底和失去的就绪副本",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "overlap",
+      "anchor": "预算选择重叠",
+      "entry": "POST rehearsals，提交多目标",
+      "distinct_outcome": "给出所有阻断预算的标识",
+      "mechanism": "policy_rules"
+    },
+    {
+      "id": "pinned",
+      "anchor": "固定 Pod 检查",
+      "entry": "POST rehearsals",
+      "distinct_outcome": "返回固定名称或原机保留对象",
+      "mechanism": "batch_transaction"
+    },
+    {
+      "id": "rollback",
+      "anchor": "整波放置失败撤销",
+      "entry": "POST rehearsals",
+      "distinct_outcome": "阻断与后续未执行可区分",
+      "mechanism": "batch_transaction"
+    },
+    {
+      "id": "warmup",
+      "anchor": "替身回暖推进",
+      "entry": "POST rehearsals，至少两波",
+      "distinct_outcome": "在第 4 分钟观察到恢复点",
+      "mechanism": "time_semantics"
+    },
+    {
+      "id": "outage",
+      "anchor": "故障与主动维护",
+      "entry": "POST rehearsals，填写 pressure",
+      "distinct_outcome": "故障目标和预算阻断各有理由",
+      "mechanism": "resource_lifecycle"
+    },
+    {
+      "id": "export",
+      "anchor": "可携证据下载",
+      "entry": "GET rehearsals/{id}/bundle 与 replay",
+      "distinct_outcome": "导出实际使用的快照与方案",
+      "mechanism": "versioning_audit"
+    },
+    {
+      "id": "replay",
+      "anchor": "历史复算",
+      "entry": "GET rehearsals/{id}/bundle 与 replay",
+      "distinct_outcome": "返回原标识及复算一致性",
+      "mechanism": "versioning_audit"
+    }
+  ],
+  "tension_points": [
+    {
+      "workflow_id": "snapshot",
+      "description": "来源标识不同于归一化内容身份",
+      "observable_failure": "引用缺失时整份拒收"
+    },
+    {
+      "workflow_id": "compare",
+      "description": "名称相同不能继承实例身份",
+      "observable_failure": "另一份快照缺失返回 404"
+    },
+    {
+      "workflow_id": "limits",
+      "description": "物理余量随预留变化，与总承载分开",
+      "observable_failure": "已绑定请求加预留使余量不足"
+    },
+    {
+      "workflow_id": "volume",
+      "description": "空闲节点仍可能无法挂载指定卷",
+      "observable_failure": "CPU 充足但目标区不支持卷"
+    },
+    {
+      "workflow_id": "placement",
+      "description": "单节点资格与逐个放置后的余量变化",
+      "observable_failure": "污点、选择器、资源或卷区限制排除候选"
+    },
+    {
+      "workflow_id": "budget",
+      "description": "重叠选择器和百分比取整共同约束波次",
+      "observable_failure": "就绪低于任一适用预算导致波次阻断"
+    },
+    {
+      "workflow_id": "wave-run",
+      "description": "整波所需资源与单副本短暂的可行性不同",
+      "observable_failure": "固定 Pod 或任一副本无法落位，使整个波次不提交"
+    },
+    {
+      "workflow_id": "plan",
+      "description": "替身落位占用容量，可用性需要等待回暖",
+      "observable_failure": "提前开工会耗尽尚未恢复的就绪预算"
+    },
+    {
+      "workflow_id": "risk",
+      "description": "故障与主动维护消耗同一批真实就绪副本",
+      "observable_failure": "故障目标直接阻断，其他故障节点上的 Pod 失去就绪贡献"
+    },
+    {
+      "workflow_id": "archive",
+      "description": "最新快照和旧证据分别体现两个采样时刻",
+      "observable_failure": "摘要不存在返回 404，内容损坏返回 409"
+    },
+    {
+      "workflow_id": "web",
+      "description": "值班交接根据归档结果行动，HTTP 正常返回仍可能业务阻断",
+      "observable_failure": "阻断通过波次状态呈现，非法输入显示错误"
+    }
+  ],
+  "prompt_anchors": [
+    {
+      "id": "D01",
+      "task_type": "功能开发",
+      "capability_family": "逐波撤离演练",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "本波目标在试算开始前全部排除接收替身",
+      "observable": "组合维护编排可用的现有事实：候选不会落在同波的另一目标",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/state.py",
+        "perchcape/placement.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ],
+      "extension_seam_id": "targets"
+    },
+    {
+      "id": "D02",
+      "task_type": "功能开发",
+      "capability_family": "替身落位试算",
+      "subject": "pod",
+      "state": "每个候选的拒绝原因可按数据核对",
+      "invariant": "有足够 CPU 的节点仍可能因污点失去资格",
+      "observable": "扩容救援建议可用的现有事实：候选返回缺失容忍列表",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py"
+      ],
+      "workflow_ids": [
+        "placement"
+      ],
+      "extension_seam_id": "taints"
+    },
+    {
+      "id": "D03",
+      "task_type": "功能开发",
+      "capability_family": "维护预算核对",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "匹配工作负载期望和不等于当前就绪量",
+      "observable": "发布与维护相撞预演可用的现有事实：预算证据给出保底和失去的就绪副本",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/budget_policy.py",
+        "perchcape/availability.py",
+        "perchcape/workloads.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ],
+      "extension_seam_id": "ceiling"
+    },
+    {
+      "id": "D04",
+      "task_type": "功能开发",
+      "capability_family": "卷落区核对",
+      "subject": "volume",
+      "state": "列出允许区候选及限制卷",
+      "invariant": "所有引用卷都必须允许候选区",
+      "observable": "卷迁移前置安排可用的现有事实：返回区冲突的卷名称",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/volumes.py",
+        "perchcape/candidates.py",
+        "perchcape/inspection.py"
+      ],
+      "workflow_ids": [
+        "volume"
+      ],
+      "extension_seam_id": "zone"
+    },
+    {
+      "id": "D05",
+      "task_type": "功能开发",
+      "capability_family": "压力变体演练",
+      "subject": "pressure",
+      "state": "按离线节点与余量扣减重算并保留原输入",
+      "invariant": "原始输入不改变，故障节点停止提供就绪副本",
+      "observable": "单区故障后的接管证明可用的现有事实：故障目标和预算阻断各有理由",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "perchcape/rehearsal.py",
+        "perchcape/state.py",
+        "perchcape/scenario.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "risk"
+      ],
+      "extension_seam_id": "outage"
+    },
+    {
+      "id": "D06",
+      "task_type": "功能开发",
+      "capability_family": "快照差异",
+      "subject": "node",
+      "state": "同名节点 UID 变化识别为重建",
+      "invariant": "同名节点的 UID 变化代表复建",
+      "observable": "集群合并预演可用的现有事实：差异报告显示复建及其 UID 字段",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "perchcape/difference.py",
+        "perchcape/snapshot.py",
+        "perchcape/nodes.py"
+      ],
+      "workflow_ids": [
+        "compare"
+      ],
+      "extension_seam_id": "instance"
+    },
+    {
+      "id": "D07",
+      "task_type": "功能开发",
+      "capability_family": "等待与后续波",
+      "subject": "replica",
+      "state": "等待到第 4 分钟后第二波可以推进",
+      "invariant": "冷却中的替身占容量但不计入可用",
+      "observable": "撤离取消后的反向恢复可用的现有事实：在第 4 分钟观察到恢复点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "plan"
+      ],
+      "extension_seam_id": "warmup"
+    },
+    {
+      "id": "D08",
+      "task_type": "功能开发",
+      "capability_family": "容量核对",
+      "subject": "node",
+      "state": "容量、使用和预留分别可见",
+      "invariant": "DaemonSet 和未就绪 Pod 也占用槽位",
+      "observable": "可回收容量的逐出决策可用的现有事实：显示请求与预留分别占用的资源",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "perchcape/capacity.py",
+        "perchcape/resources.py",
+        "perchcape/pods.py"
+      ],
+      "workflow_ids": [
+        "limits"
+      ],
+      "extension_seam_id": "requests"
+    },
+    {
+      "id": "D09",
+      "task_type": "功能开发",
+      "capability_family": "快照受理",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "受理前需核对 Pod 声明的卷和工作负载",
+      "observable": "Kubernetes 导出包导入可用的现有事实：拒收错误的卷引用，并保持有效对象可读",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/fields.py",
+        "perchcape/volumes.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ],
+      "extension_seam_id": "closure"
+    },
+    {
+      "id": "D10",
+      "task_type": "功能开发",
+      "capability_family": "维护预算核对",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "相同 Pod 同时使服务预算和共用预算有损失",
+      "observable": "维护服务依赖余量可用的现有事实：给出所有阻断预算的标识",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/availability.py",
+        "perchcape/budget_policy.py",
+        "perchcape/wave.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ],
+      "extension_seam_id": "overlap"
+    },
+    {
+      "id": "D11",
+      "task_type": "功能开发",
+      "capability_family": "逐波撤离演练",
+      "subject": "pod",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "固定 Pod 阻断且 DaemonSet 保持原机",
+      "observable": "多团队交接审批可用的现有事实：返回固定名称或原机保留对象",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/pods.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ],
+      "extension_seam_id": "pinned"
+    },
+    {
+      "id": "D12",
+      "task_type": "功能开发",
+      "capability_family": "值班交接",
+      "subject": "evidence",
+      "state": "工作台可定位归档与下载入口",
+      "invariant": "复算使用历史快照和规约，并对比结果",
+      "observable": "逐节点执行核对清单可用的现有事实：返回原标识及复算一致性",
+      "primary_mechanism": "state_machine",
+      "source_anchors": [
+        "perchcape/web/app.js",
+        "perchcape/api.py",
+        "perchcape/archive.py",
+        "perchcape/wave.py"
+      ],
+      "workflow_ids": [
+        "web"
+      ],
+      "extension_seam_id": "replay"
+    },
+    {
+      "id": "D13",
+      "task_type": "功能开发",
+      "capability_family": "归档与复算",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "档案标识绑定输入和实际结果",
+      "observable": "集群替换后的证据核对可用的现有事实：导出实际使用的快照与方案",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/store.py",
+        "perchcape/http.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ],
+      "extension_seam_id": "export"
+    },
+    {
+      "id": "D14",
+      "task_type": "功能开发",
+      "capability_family": "卷落区核对",
+      "subject": "volume",
+      "state": "列出允许区候选及限制卷",
+      "invariant": "所有引用卷都必须允许候选区",
+      "observable": "存储处置瓶颈预演可用的现有事实：返回区冲突的卷名称",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/volumes.py",
+        "perchcape/candidates.py",
+        "perchcape/inspection.py"
+      ],
+      "workflow_ids": [
+        "volume"
+      ],
+      "extension_seam_id": "zone"
+    },
+    {
+      "id": "D15",
+      "task_type": "功能开发",
+      "capability_family": "容量核对",
+      "subject": "node",
+      "state": "容量、使用和预留分别可见",
+      "invariant": "DaemonSet 和未就绪 Pod 也占用槽位",
+      "observable": "升级池兼容通道可用的现有事实：显示请求与预留分别占用的资源",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "perchcape/capacity.py",
+        "perchcape/resources.py",
+        "perchcape/pods.py"
+      ],
+      "workflow_ids": [
+        "limits"
+      ],
+      "extension_seam_id": "requests"
+    },
+    {
+      "id": "D16",
+      "task_type": "功能开发",
+      "capability_family": "等待与后续波",
+      "subject": "replica",
+      "state": "等待到第 4 分钟后第二波可以推进",
+      "invariant": "冷却中的替身占容量但不计入可用",
+      "observable": "临时跨区故障切换可用的现有事实：在第 4 分钟观察到恢复点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "plan"
+      ],
+      "extension_seam_id": "warmup"
+    },
+    {
+      "id": "D17",
+      "task_type": "功能开发",
+      "capability_family": "压力变体演练",
+      "subject": "pressure",
+      "state": "按离线节点与余量扣减重算并保留原输入",
+      "invariant": "原始输入不改变，故障节点停止提供就绪副本",
+      "observable": "预热风险预算可用的现有事实：故障目标和预算阻断各有理由",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "perchcape/rehearsal.py",
+        "perchcape/state.py",
+        "perchcape/scenario.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "risk"
+      ],
+      "extension_seam_id": "outage"
+    },
+    {
+      "id": "D18",
+      "task_type": "功能开发",
+      "capability_family": "替身落位试算",
+      "subject": "pod",
+      "state": "每个候选的拒绝原因可按数据核对",
+      "invariant": "有足够 CPU 的节点仍可能因污点失去资格",
+      "observable": "受限工作负载缩容方案可用的现有事实：候选返回缺失容忍列表",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py"
+      ],
+      "workflow_ids": [
+        "placement"
+      ],
+      "extension_seam_id": "taints"
+    },
+    {
+      "id": "D19",
+      "task_type": "功能开发",
+      "capability_family": "快照受理",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "受理前需核对 Pod 声明的卷和工作负载",
+      "observable": "证据时间一致性检查可用的现有事实：拒收错误的卷引用，并保持有效对象可读",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/fields.py",
+        "perchcape/volumes.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ],
+      "extension_seam_id": "closure"
+    },
+    {
+      "id": "D20",
+      "task_type": "功能开发",
+      "capability_family": "归档与复算",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "复算使用历史快照和规约，并对比结果",
+      "observable": "交付可脱敏预演包可用的现有事实：返回原标识及复算一致性",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/rehearsal.py",
+        "perchcape/canonical.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ],
+      "extension_seam_id": "replay"
+    },
+    {
+      "id": "D21",
+      "task_type": "功能开发",
+      "capability_family": "维护预算核对",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "匹配工作负载期望和不等于当前就绪量",
+      "observable": "跨服务公平借用可用的现有事实：预算证据给出保底和失去的就绪副本",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/budget_policy.py",
+        "perchcape/availability.py",
+        "perchcape/workloads.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ],
+      "extension_seam_id": "ceiling"
+    },
+    {
+      "id": "D22",
+      "task_type": "功能开发",
+      "capability_family": "卷落区核对",
+      "subject": "volume",
+      "state": "列出允许区候选及限制卷",
+      "invariant": "所有引用卷都必须允许候选区",
+      "observable": "卷兼容替身可用的现有事实：返回区冲突的卷名称",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/volumes.py",
+        "perchcape/candidates.py",
+        "perchcape/inspection.py"
+      ],
+      "workflow_ids": [
+        "volume"
+      ],
+      "extension_seam_id": "zone"
+    },
+    {
+      "id": "D23",
+      "task_type": "功能开发",
+      "capability_family": "压力变体演练",
+      "subject": "pressure",
+      "state": "按离线节点与余量扣减重算并保留原输入",
+      "invariant": "原始输入不改变，故障节点停止提供就绪副本",
+      "observable": "多样本情景可用的现有事实：故障目标和预算阻断各有理由",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "perchcape/rehearsal.py",
+        "perchcape/state.py",
+        "perchcape/scenario.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "risk"
+      ],
+      "extension_seam_id": "outage"
+    },
+    {
+      "id": "D24",
+      "task_type": "功能开发",
+      "capability_family": "快照差异",
+      "subject": "node",
+      "state": "同名节点 UID 变化识别为重建",
+      "invariant": "同名节点的 UID 变化代表复建",
+      "observable": "连续观测回补可用的现有事实：差异报告显示复建及其 UID 字段",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "perchcape/difference.py",
+        "perchcape/snapshot.py",
+        "perchcape/nodes.py"
+      ],
+      "workflow_ids": [
+        "compare"
+      ],
+      "extension_seam_id": "instance"
+    },
+    {
+      "id": "D25",
+      "task_type": "功能开发",
+      "capability_family": "等待与后续波",
+      "subject": "replica",
+      "state": "等待到第 4 分钟后第二波可以推进",
+      "invariant": "冷却中的替身占容量但不计入可用",
+      "observable": "节点池焕新交替可用的现有事实：在第 4 分钟观察到恢复点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "plan"
+      ],
+      "extension_seam_id": "warmup"
+    },
+    {
+      "id": "O01",
+      "task_type": "功能优化",
+      "capability_family": "逐波撤离演练",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "本波目标在试算开始前全部排除接收替身",
+      "observable": "可救回的波次建议可用的现有事实：候选不会落在同波的另一目标",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/state.py",
+        "perchcape/placement.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "O02",
+      "task_type": "功能优化",
+      "capability_family": "替身落位试算",
+      "subject": "pod",
+      "state": "每个候选的拒绝原因可按数据核对",
+      "invariant": "有足够 CPU 的节点仍可能因污点失去资格",
+      "observable": "整波稳定分派可用的现有事实：候选返回缺失容忍列表",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py"
+      ],
+      "workflow_ids": [
+        "placement"
+      ]
+    },
+    {
+      "id": "O03",
+      "task_type": "功能优化",
+      "capability_family": "维护预算核对",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "匹配工作负载期望和不等于当前就绪量",
+      "observable": "逐轮可用区保底可用的现有事实：预算证据给出保底和失去的就绪副本",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/budget_policy.py",
+        "perchcape/availability.py",
+        "perchcape/workloads.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "O04",
+      "task_type": "功能优化",
+      "capability_family": "卷落区核对",
+      "subject": "volume",
+      "state": "列出允许区候选及限制卷",
+      "invariant": "所有引用卷都必须允许候选区",
+      "observable": "带附件回收的落位可用的现有事实：返回区冲突的卷名称",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/volumes.py",
+        "perchcape/candidates.py",
+        "perchcape/inspection.py"
+      ],
+      "workflow_ids": [
+        "volume"
+      ]
+    },
+    {
+      "id": "O05",
+      "task_type": "功能优化",
+      "capability_family": "容量核对",
+      "subject": "node",
+      "state": "容量、使用和预留分别可见",
+      "invariant": "DaemonSet 和未就绪 Pod 也占用槽位",
+      "observable": "多维容量总览可用的现有事实：显示请求与预留分别占用的资源",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "perchcape/capacity.py",
+        "perchcape/resources.py",
+        "perchcape/pods.py"
+      ],
+      "workflow_ids": [
+        "limits"
+      ]
+    },
+    {
+      "id": "O06",
+      "task_type": "功能优化",
+      "capability_family": "快照差异",
+      "subject": "node",
+      "state": "同名节点 UID 变化识别为重建",
+      "invariant": "同名节点的 UID 变化代表复建",
+      "observable": "处理节点重建的差异可用的现有事实：差异报告显示复建及其 UID 字段",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "perchcape/difference.py",
+        "perchcape/snapshot.py",
+        "perchcape/nodes.py"
+      ],
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "O07",
+      "task_type": "功能优化",
+      "capability_family": "归档与复算",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "档案标识绑定输入和实际结果",
+      "observable": "跨版本的预演再验证可用的现有事实：导出实际使用的快照与方案",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/store.py",
+        "perchcape/http.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "O08",
+      "task_type": "功能优化",
+      "capability_family": "压力变体演练",
+      "subject": "pressure",
+      "state": "按离线节点与余量扣减重算并保留原输入",
+      "invariant": "原始输入不改变，故障节点停止提供就绪副本",
+      "observable": "主动压力边界可用的现有事实：故障目标和预算阻断各有理由",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "perchcape/rehearsal.py",
+        "perchcape/state.py",
+        "perchcape/scenario.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "risk"
+      ]
+    },
+    {
+      "id": "O09",
+      "task_type": "功能优化",
+      "capability_family": "等待与后续波",
+      "subject": "replica",
+      "state": "等待到第 4 分钟后第二波可以推进",
+      "invariant": "冷却中的替身占容量但不计入可用",
+      "observable": "保留操作员落位可用的现有事实：在第 4 分钟观察到恢复点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "plan"
+      ]
+    },
+    {
+      "id": "O10",
+      "task_type": "功能优化",
+      "capability_family": "快照受理",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "输入集合重排不变更规范内容",
+      "observable": "支持增量快照更正可用的现有事实：重复导入返回同一摘要",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/canonical.py",
+        "perchcape/archive.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "O11",
+      "task_type": "功能优化",
+      "capability_family": "维护预算核对",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "匹配工作负载期望和不等于当前就绪量",
+      "observable": "兑现恢复超时可用的现有事实：预算证据给出保底和失去的就绪副本",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/budget_policy.py",
+        "perchcape/availability.py",
+        "perchcape/workloads.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "O12",
+      "task_type": "功能优化",
+      "capability_family": "值班交接",
+      "subject": "evidence",
+      "state": "工作台可定位归档与下载入口",
+      "invariant": "复算使用历史快照和规约，并对比结果",
+      "observable": "服务交接阅读顺序可用的现有事实：返回原标识及复算一致性",
+      "primary_mechanism": "state_machine",
+      "source_anchors": [
+        "perchcape/web/app.js",
+        "perchcape/api.py",
+        "perchcape/archive.py",
+        "perchcape/wave.py"
+      ],
+      "workflow_ids": [
+        "web"
+      ]
+    },
+    {
+      "id": "O13",
+      "task_type": "功能优化",
+      "capability_family": "替身落位试算",
+      "subject": "pod",
+      "state": "每个候选的拒绝原因可按数据核对",
+      "invariant": "有足够 CPU 的节点仍可能因污点失去资格",
+      "observable": "软约束权重可用的现有事实：候选返回缺失容忍列表",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py"
+      ],
+      "workflow_ids": [
+        "placement"
+      ]
+    },
+    {
+      "id": "O14",
+      "task_type": "功能优化",
+      "capability_family": "逐波撤离演练",
+      "subject": "pod",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "固定 Pod 阻断且 DaemonSet 保持原机",
+      "observable": "维护窗口临界时间可用的现有事实：返回固定名称或原机保留对象",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/pods.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "O15",
+      "task_type": "功能优化",
+      "capability_family": "归档与复算",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "档案标识绑定输入和实际结果",
+      "observable": "可并行的证据导出可用的现有事实：导出实际使用的快照与方案",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/store.py",
+        "perchcape/http.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "O16",
+      "task_type": "功能优化",
+      "capability_family": "容量核对",
+      "subject": "node",
+      "state": "容量、使用和预留分别可见",
+      "invariant": "DaemonSet 和未就绪 Pod 也占用槽位",
+      "observable": "隔离撤离案的预留可用的现有事实：显示请求与预留分别占用的资源",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "perchcape/capacity.py",
+        "perchcape/resources.py",
+        "perchcape/pods.py"
+      ],
+      "workflow_ids": [
+        "limits"
+      ]
+    },
+    {
+      "id": "O17",
+      "task_type": "功能优化",
+      "capability_family": "卷落区核对",
+      "subject": "volume",
+      "state": "列出允许区候选及限制卷",
+      "invariant": "所有引用卷都必须允许候选区",
+      "observable": "更新多卷阻断解释可用的现有事实：返回区冲突的卷名称",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/volumes.py",
+        "perchcape/candidates.py",
+        "perchcape/inspection.py"
+      ],
+      "workflow_ids": [
+        "volume"
+      ]
+    },
+    {
+      "id": "O18",
+      "task_type": "功能优化",
+      "capability_family": "快照差异",
+      "subject": "node",
+      "state": "同名节点 UID 变化识别为重建",
+      "invariant": "同名节点的 UID 变化代表复建",
+      "observable": "跨快照波次续跑可用的现有事实：差异报告显示复建及其 UID 字段",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "perchcape/difference.py",
+        "perchcape/snapshot.py",
+        "perchcape/nodes.py"
+      ],
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "O19",
+      "task_type": "功能优化",
+      "capability_family": "压力变体演练",
+      "subject": "pressure",
+      "state": "按离线节点与余量扣减重算并保留原输入",
+      "invariant": "原始输入不改变，故障节点停止提供就绪副本",
+      "observable": "演练可用性的证据置信度可用的现有事实：故障目标和预算阻断各有理由",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "perchcape/rehearsal.py",
+        "perchcape/state.py",
+        "perchcape/scenario.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "risk"
+      ]
+    },
+    {
+      "id": "O20",
+      "task_type": "功能优化",
+      "capability_family": "快照受理",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "输入集合重排不变更规范内容",
+      "observable": "预演入参的合并预览可用的现有事实：重复导入返回同一摘要",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/canonical.py",
+        "perchcape/archive.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "O21",
+      "task_type": "功能优化",
+      "capability_family": "等待与后续波",
+      "subject": "replica",
+      "state": "等待到第 4 分钟后第二波可以推进",
+      "invariant": "冷却中的替身占容量但不计入可用",
+      "observable": "逐波等待向前传递可用的现有事实：在第 4 分钟观察到恢复点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "plan"
+      ]
+    },
+    {
+      "id": "O22",
+      "task_type": "功能优化",
+      "capability_family": "归档与复算",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "复算使用历史快照和规约，并对比结果",
+      "observable": "对比证据有效期可用的现有事实：返回原标识及复算一致性",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/rehearsal.py",
+        "perchcape/canonical.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "O23",
+      "task_type": "功能优化",
+      "capability_family": "替身落位试算",
+      "subject": "pod",
+      "state": "每个候选的拒绝原因可按数据核对",
+      "invariant": "有足够 CPU 的节点仍可能因污点失去资格",
+      "observable": "多入口候选解释可用的现有事实：候选返回缺失容忍列表",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py"
+      ],
+      "workflow_ids": [
+        "placement"
+      ]
+    },
+    {
+      "id": "O24",
+      "task_type": "功能优化",
+      "capability_family": "容量核对",
+      "subject": "node",
+      "state": "容量、使用和预留分别可见",
+      "invariant": "DaemonSet 和未就绪 Pod 也占用槽位",
+      "observable": "范围陈旧提醒可用的现有事实：显示请求与预留分别占用的资源",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "perchcape/capacity.py",
+        "perchcape/resources.py",
+        "perchcape/pods.py"
+      ],
+      "workflow_ids": [
+        "limits"
+      ]
+    },
+    {
+      "id": "O25",
+      "task_type": "功能优化",
+      "capability_family": "维护预算核对",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "匹配工作负载期望和不等于当前就绪量",
+      "observable": "维护结束后的回暖判读可用的现有事实：预算证据给出保底和失去的就绪副本",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/budget_policy.py",
+        "perchcape/availability.py",
+        "perchcape/workloads.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "R-closure",
+      "task_type": "代码重构",
+      "capability_family": "快照引用闭合",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "受理前需核对 Pod 声明的卷和工作负载",
+      "observable": "拒收错误的卷引用，并保持有效对象可读",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/fields.py",
+        "perchcape/volumes.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "R-canonical-order",
+      "task_type": "代码重构",
+      "capability_family": "稳定规范化",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "输入集合重排不变更规范内容",
+      "observable": "重复导入返回同一摘要",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/canonical.py",
+        "perchcape/archive.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "R-instance",
+      "task_type": "代码重构",
+      "capability_family": "名称和实例",
+      "subject": "node",
+      "state": "同名节点 UID 变化识别为重建",
+      "invariant": "同名节点的 UID 变化代表复建",
+      "observable": "差异报告显示复建及其 UID 字段",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "perchcape/difference.py",
+        "perchcape/snapshot.py",
+        "perchcape/nodes.py"
+      ],
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "R-requests",
+      "task_type": "代码重构",
+      "capability_family": "节点三维承载",
+      "subject": "node",
+      "state": "容量、使用和预留分别可见",
+      "invariant": "DaemonSet 和未就绪 Pod 也占用槽位",
+      "observable": "显示请求与预留分别占用的资源",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "perchcape/capacity.py",
+        "perchcape/resources.py",
+        "perchcape/pods.py"
+      ],
+      "workflow_ids": [
+        "limits"
+      ]
+    },
+    {
+      "id": "R-zone",
+      "task_type": "代码重构",
+      "capability_family": "卷落区",
+      "subject": "volume",
+      "state": "列出允许区候选及限制卷",
+      "invariant": "所有引用卷都必须允许候选区",
+      "observable": "返回区冲突的卷名称",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/volumes.py",
+        "perchcape/candidates.py",
+        "perchcape/inspection.py"
+      ],
+      "workflow_ids": [
+        "volume"
+      ]
+    },
+    {
+      "id": "R-taints",
+      "task_type": "代码重构",
+      "capability_family": "污点容忍",
+      "subject": "pod",
+      "state": "每个候选的拒绝原因可按数据核对",
+      "invariant": "有足够 CPU 的节点仍可能因污点失去资格",
+      "observable": "候选返回缺失容忍列表",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py"
+      ],
+      "workflow_ids": [
+        "placement"
+      ]
+    },
+    {
+      "id": "R-targets",
+      "task_type": "代码重构",
+      "capability_family": "整波目标冻结",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "本波目标在试算开始前全部排除接收替身",
+      "observable": "候选不会落在同波的另一目标",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/state.py",
+        "perchcape/placement.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "R-ceiling",
+      "task_type": "代码重构",
+      "capability_family": "预算百分数取整",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "匹配工作负载期望和不等于当前就绪量",
+      "observable": "预算证据给出保底和失去的就绪副本",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/budget_policy.py",
+        "perchcape/availability.py",
+        "perchcape/workloads.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "R-overlap",
+      "task_type": "代码重构",
+      "capability_family": "预算选择重叠",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "相同 Pod 同时使服务预算和共用预算有损失",
+      "observable": "给出所有阻断预算的标识",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/availability.py",
+        "perchcape/budget_policy.py",
+        "perchcape/wave.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "R-pinned",
+      "task_type": "代码重构",
+      "capability_family": "固定 Pod 检查",
+      "subject": "pod",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "固定 Pod 阻断且 DaemonSet 保持原机",
+      "observable": "返回固定名称或原机保留对象",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/pods.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "R-rollback",
+      "task_type": "代码重构",
+      "capability_family": "整波放置失败撤销",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "失败可见拟议动作，但不提交已试算的迁移",
+      "observable": "阻断与后续未执行可区分",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/placement.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "R-warmup",
+      "task_type": "代码重构",
+      "capability_family": "替身回暖推进",
+      "subject": "replica",
+      "state": "等待到第 4 分钟后第二波可以推进",
+      "invariant": "冷却中的替身占容量但不计入可用",
+      "observable": "在第 4 分钟观察到恢复点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "plan"
+      ]
+    },
+    {
+      "id": "R-outage",
+      "task_type": "代码重构",
+      "capability_family": "故障与主动维护",
+      "subject": "pressure",
+      "state": "按离线节点与余量扣减重算并保留原输入",
+      "invariant": "原始输入不改变，故障节点停止提供就绪副本",
+      "observable": "故障目标和预算阻断各有理由",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "perchcape/rehearsal.py",
+        "perchcape/state.py",
+        "perchcape/scenario.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "risk"
+      ]
+    },
+    {
+      "id": "R-export",
+      "task_type": "代码重构",
+      "capability_family": "可携证据下载",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "档案标识绑定输入和实际结果",
+      "observable": "导出实际使用的快照与方案",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/store.py",
+        "perchcape/http.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "R-replay",
+      "task_type": "代码重构",
+      "capability_family": "历史复算",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "复算使用历史快照和规约，并对比结果",
+      "observable": "返回原标识及复算一致性",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/rehearsal.py",
+        "perchcape/canonical.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "M-closure",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "快照引用闭合",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "受理前需核对 Pod 声明的卷和工作负载",
+      "observable": "拒收错误的卷引用，并保持有效对象可读",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/fields.py",
+        "perchcape/volumes.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "M-canonical-order",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "稳定规范化",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "输入集合重排不变更规范内容",
+      "observable": "重复导入返回同一摘要",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/canonical.py",
+        "perchcape/archive.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "M-instance",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "名称和实例",
+      "subject": "node",
+      "state": "同名节点 UID 变化识别为重建",
+      "invariant": "同名节点的 UID 变化代表复建",
+      "observable": "差异报告显示复建及其 UID 字段",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "perchcape/difference.py",
+        "perchcape/snapshot.py",
+        "perchcape/nodes.py"
+      ],
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "M-requests",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "节点三维承载",
+      "subject": "node",
+      "state": "容量、使用和预留分别可见",
+      "invariant": "DaemonSet 和未就绪 Pod 也占用槽位",
+      "observable": "显示请求与预留分别占用的资源",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "perchcape/capacity.py",
+        "perchcape/resources.py",
+        "perchcape/pods.py"
+      ],
+      "workflow_ids": [
+        "limits"
+      ]
+    },
+    {
+      "id": "M-zone",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "卷落区",
+      "subject": "volume",
+      "state": "列出允许区候选及限制卷",
+      "invariant": "所有引用卷都必须允许候选区",
+      "observable": "返回区冲突的卷名称",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/volumes.py",
+        "perchcape/candidates.py",
+        "perchcape/inspection.py"
+      ],
+      "workflow_ids": [
+        "volume"
+      ]
+    },
+    {
+      "id": "M-taints",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "污点容忍",
+      "subject": "pod",
+      "state": "每个候选的拒绝原因可按数据核对",
+      "invariant": "有足够 CPU 的节点仍可能因污点失去资格",
+      "observable": "候选返回缺失容忍列表",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py"
+      ],
+      "workflow_ids": [
+        "placement"
+      ]
+    },
+    {
+      "id": "M-targets",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "整波目标冻结",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "本波目标在试算开始前全部排除接收替身",
+      "observable": "候选不会落在同波的另一目标",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/state.py",
+        "perchcape/placement.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "M-ceiling",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "预算百分数取整",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "匹配工作负载期望和不等于当前就绪量",
+      "observable": "预算证据给出保底和失去的就绪副本",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/budget_policy.py",
+        "perchcape/availability.py",
+        "perchcape/workloads.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "M-overlap",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "预算选择重叠",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "相同 Pod 同时使服务预算和共用预算有损失",
+      "observable": "给出所有阻断预算的标识",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/availability.py",
+        "perchcape/budget_policy.py",
+        "perchcape/wave.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "M-pinned",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "固定 Pod 检查",
+      "subject": "pod",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "固定 Pod 阻断且 DaemonSet 保持原机",
+      "observable": "返回固定名称或原机保留对象",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/pods.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "M-rollback",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "整波放置失败撤销",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "失败可见拟议动作，但不提交已试算的迁移",
+      "observable": "阻断与后续未执行可区分",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/placement.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "M-warmup",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "替身回暖推进",
+      "subject": "replica",
+      "state": "等待到第 4 分钟后第二波可以推进",
+      "invariant": "冷却中的替身占容量但不计入可用",
+      "observable": "在第 4 分钟观察到恢复点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "plan"
+      ]
+    },
+    {
+      "id": "M-outage",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "故障与主动维护",
+      "subject": "pressure",
+      "state": "按离线节点与余量扣减重算并保留原输入",
+      "invariant": "原始输入不改变，故障节点停止提供就绪副本",
+      "observable": "故障目标和预算阻断各有理由",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "perchcape/rehearsal.py",
+        "perchcape/state.py",
+        "perchcape/scenario.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "risk"
+      ]
+    },
+    {
+      "id": "M-export",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "可携证据下载",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "档案标识绑定输入和实际结果",
+      "observable": "导出实际使用的快照与方案",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/store.py",
+        "perchcape/http.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "M-replay",
+      "task_type": "依赖升级与迁移",
+      "capability_family": "历史复算",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "复算使用历史快照和规约，并对比结果",
+      "observable": "返回原标识及复算一致性",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/rehearsal.py",
+        "perchcape/canonical.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "Q-closure",
+      "task_type": "质量保障",
+      "capability_family": "快照引用闭合",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "受理前需核对 Pod 声明的卷和工作负载",
+      "observable": "拒收错误的卷引用，并保持有效对象可读",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/fields.py",
+        "perchcape/volumes.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "Q-canonical-order",
+      "task_type": "质量保障",
+      "capability_family": "稳定规范化",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "输入集合重排不变更规范内容",
+      "observable": "重复导入返回同一摘要",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/canonical.py",
+        "perchcape/archive.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "Q-instance",
+      "task_type": "质量保障",
+      "capability_family": "名称和实例",
+      "subject": "node",
+      "state": "同名节点 UID 变化识别为重建",
+      "invariant": "同名节点的 UID 变化代表复建",
+      "observable": "差异报告显示复建及其 UID 字段",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "perchcape/difference.py",
+        "perchcape/snapshot.py",
+        "perchcape/nodes.py"
+      ],
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "Q-requests",
+      "task_type": "质量保障",
+      "capability_family": "节点三维承载",
+      "subject": "node",
+      "state": "容量、使用和预留分别可见",
+      "invariant": "DaemonSet 和未就绪 Pod 也占用槽位",
+      "observable": "显示请求与预留分别占用的资源",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "perchcape/capacity.py",
+        "perchcape/resources.py",
+        "perchcape/pods.py"
+      ],
+      "workflow_ids": [
+        "limits"
+      ]
+    },
+    {
+      "id": "Q-zone",
+      "task_type": "质量保障",
+      "capability_family": "卷落区",
+      "subject": "volume",
+      "state": "列出允许区候选及限制卷",
+      "invariant": "所有引用卷都必须允许候选区",
+      "observable": "返回区冲突的卷名称",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/volumes.py",
+        "perchcape/candidates.py",
+        "perchcape/inspection.py"
+      ],
+      "workflow_ids": [
+        "volume"
+      ]
+    },
+    {
+      "id": "Q-taints",
+      "task_type": "质量保障",
+      "capability_family": "污点容忍",
+      "subject": "pod",
+      "state": "每个候选的拒绝原因可按数据核对",
+      "invariant": "有足够 CPU 的节点仍可能因污点失去资格",
+      "observable": "候选返回缺失容忍列表",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py"
+      ],
+      "workflow_ids": [
+        "placement"
+      ]
+    },
+    {
+      "id": "Q-targets",
+      "task_type": "质量保障",
+      "capability_family": "整波目标冻结",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "本波目标在试算开始前全部排除接收替身",
+      "observable": "候选不会落在同波的另一目标",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/state.py",
+        "perchcape/placement.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "Q-ceiling",
+      "task_type": "质量保障",
+      "capability_family": "预算百分数取整",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "匹配工作负载期望和不等于当前就绪量",
+      "observable": "预算证据给出保底和失去的就绪副本",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/budget_policy.py",
+        "perchcape/availability.py",
+        "perchcape/workloads.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "Q-overlap",
+      "task_type": "质量保障",
+      "capability_family": "预算选择重叠",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "相同 Pod 同时使服务预算和共用预算有损失",
+      "observable": "给出所有阻断预算的标识",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/availability.py",
+        "perchcape/budget_policy.py",
+        "perchcape/wave.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "Q-pinned",
+      "task_type": "质量保障",
+      "capability_family": "固定 Pod 检查",
+      "subject": "pod",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "固定 Pod 阻断且 DaemonSet 保持原机",
+      "observable": "返回固定名称或原机保留对象",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/pods.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "Q-rollback",
+      "task_type": "质量保障",
+      "capability_family": "整波放置失败撤销",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "失败可见拟议动作，但不提交已试算的迁移",
+      "observable": "阻断与后续未执行可区分",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/placement.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "Q-warmup",
+      "task_type": "质量保障",
+      "capability_family": "替身回暖推进",
+      "subject": "replica",
+      "state": "等待到第 4 分钟后第二波可以推进",
+      "invariant": "冷却中的替身占容量但不计入可用",
+      "observable": "在第 4 分钟观察到恢复点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "plan"
+      ]
+    },
+    {
+      "id": "Q-outage",
+      "task_type": "质量保障",
+      "capability_family": "故障与主动维护",
+      "subject": "pressure",
+      "state": "按离线节点与余量扣减重算并保留原输入",
+      "invariant": "原始输入不改变，故障节点停止提供就绪副本",
+      "observable": "故障目标和预算阻断各有理由",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "perchcape/rehearsal.py",
+        "perchcape/state.py",
+        "perchcape/scenario.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "risk"
+      ]
+    },
+    {
+      "id": "Q-export",
+      "task_type": "质量保障",
+      "capability_family": "可携证据下载",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "档案标识绑定输入和实际结果",
+      "observable": "导出实际使用的快照与方案",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/store.py",
+        "perchcape/http.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "Q-replay",
+      "task_type": "质量保障",
+      "capability_family": "历史复算",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "复算使用历史快照和规约，并对比结果",
+      "observable": "返回原标识及复算一致性",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/rehearsal.py",
+        "perchcape/canonical.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "P-closure",
+      "task_type": "项目维护",
+      "capability_family": "快照引用闭合",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "受理前需核对 Pod 声明的卷和工作负载",
+      "observable": "拒收错误的卷引用，并保持有效对象可读",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/fields.py",
+        "perchcape/volumes.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "P-canonical-order",
+      "task_type": "项目维护",
+      "capability_family": "稳定规范化",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "输入集合重排不变更规范内容",
+      "observable": "重复导入返回同一摘要",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/canonical.py",
+        "perchcape/archive.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "P-instance",
+      "task_type": "项目维护",
+      "capability_family": "名称和实例",
+      "subject": "node",
+      "state": "同名节点 UID 变化识别为重建",
+      "invariant": "同名节点的 UID 变化代表复建",
+      "observable": "差异报告显示复建及其 UID 字段",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "perchcape/difference.py",
+        "perchcape/snapshot.py",
+        "perchcape/nodes.py"
+      ],
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "P-requests",
+      "task_type": "项目维护",
+      "capability_family": "节点三维承载",
+      "subject": "node",
+      "state": "容量、使用和预留分别可见",
+      "invariant": "DaemonSet 和未就绪 Pod 也占用槽位",
+      "observable": "显示请求与预留分别占用的资源",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "perchcape/capacity.py",
+        "perchcape/resources.py",
+        "perchcape/pods.py"
+      ],
+      "workflow_ids": [
+        "limits"
+      ]
+    },
+    {
+      "id": "P-zone",
+      "task_type": "项目维护",
+      "capability_family": "卷落区",
+      "subject": "volume",
+      "state": "列出允许区候选及限制卷",
+      "invariant": "所有引用卷都必须允许候选区",
+      "observable": "返回区冲突的卷名称",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/volumes.py",
+        "perchcape/candidates.py",
+        "perchcape/inspection.py"
+      ],
+      "workflow_ids": [
+        "volume"
+      ]
+    },
+    {
+      "id": "P-taints",
+      "task_type": "项目维护",
+      "capability_family": "污点容忍",
+      "subject": "pod",
+      "state": "每个候选的拒绝原因可按数据核对",
+      "invariant": "有足够 CPU 的节点仍可能因污点失去资格",
+      "observable": "候选返回缺失容忍列表",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py"
+      ],
+      "workflow_ids": [
+        "placement"
+      ]
+    },
+    {
+      "id": "P-targets",
+      "task_type": "项目维护",
+      "capability_family": "整波目标冻结",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "本波目标在试算开始前全部排除接收替身",
+      "observable": "候选不会落在同波的另一目标",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/state.py",
+        "perchcape/placement.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "P-ceiling",
+      "task_type": "项目维护",
+      "capability_family": "预算百分数取整",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "匹配工作负载期望和不等于当前就绪量",
+      "observable": "预算证据给出保底和失去的就绪副本",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/budget_policy.py",
+        "perchcape/availability.py",
+        "perchcape/workloads.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "P-overlap",
+      "task_type": "项目维护",
+      "capability_family": "预算选择重叠",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "相同 Pod 同时使服务预算和共用预算有损失",
+      "observable": "给出所有阻断预算的标识",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/availability.py",
+        "perchcape/budget_policy.py",
+        "perchcape/wave.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "P-pinned",
+      "task_type": "项目维护",
+      "capability_family": "固定 Pod 检查",
+      "subject": "pod",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "固定 Pod 阻断且 DaemonSet 保持原机",
+      "observable": "返回固定名称或原机保留对象",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/pods.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "P-rollback",
+      "task_type": "项目维护",
+      "capability_family": "整波放置失败撤销",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "失败可见拟议动作，但不提交已试算的迁移",
+      "observable": "阻断与后续未执行可区分",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/placement.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "P-warmup",
+      "task_type": "项目维护",
+      "capability_family": "替身回暖推进",
+      "subject": "replica",
+      "state": "等待到第 4 分钟后第二波可以推进",
+      "invariant": "冷却中的替身占容量但不计入可用",
+      "observable": "在第 4 分钟观察到恢复点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "plan"
+      ]
+    },
+    {
+      "id": "P-outage",
+      "task_type": "项目维护",
+      "capability_family": "故障与主动维护",
+      "subject": "pressure",
+      "state": "按离线节点与余量扣减重算并保留原输入",
+      "invariant": "原始输入不改变，故障节点停止提供就绪副本",
+      "observable": "故障目标和预算阻断各有理由",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "perchcape/rehearsal.py",
+        "perchcape/state.py",
+        "perchcape/scenario.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "risk"
+      ]
+    },
+    {
+      "id": "P-export",
+      "task_type": "项目维护",
+      "capability_family": "可携证据下载",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "档案标识绑定输入和实际结果",
+      "observable": "导出实际使用的快照与方案",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/store.py",
+        "perchcape/http.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "P-replay",
+      "task_type": "项目维护",
+      "capability_family": "历史复算",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "复算使用历史快照和规约，并对比结果",
+      "observable": "返回原标识及复算一致性",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/rehearsal.py",
+        "perchcape/canonical.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "T-closure",
+      "task_type": "技术讨论",
+      "capability_family": "快照引用闭合",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "受理前需核对 Pod 声明的卷和工作负载",
+      "observable": "拒收错误的卷引用，并保持有效对象可读",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/fields.py",
+        "perchcape/volumes.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "T-canonical-order",
+      "task_type": "技术讨论",
+      "capability_family": "稳定规范化",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "输入集合重排不变更规范内容",
+      "observable": "重复导入返回同一摘要",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/canonical.py",
+        "perchcape/archive.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "T-instance",
+      "task_type": "技术讨论",
+      "capability_family": "名称和实例",
+      "subject": "node",
+      "state": "同名节点 UID 变化识别为重建",
+      "invariant": "同名节点的 UID 变化代表复建",
+      "observable": "差异报告显示复建及其 UID 字段",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "perchcape/difference.py",
+        "perchcape/snapshot.py",
+        "perchcape/nodes.py"
+      ],
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "T-requests",
+      "task_type": "技术讨论",
+      "capability_family": "节点三维承载",
+      "subject": "node",
+      "state": "容量、使用和预留分别可见",
+      "invariant": "DaemonSet 和未就绪 Pod 也占用槽位",
+      "observable": "显示请求与预留分别占用的资源",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "perchcape/capacity.py",
+        "perchcape/resources.py",
+        "perchcape/pods.py"
+      ],
+      "workflow_ids": [
+        "limits"
+      ]
+    },
+    {
+      "id": "T-zone",
+      "task_type": "技术讨论",
+      "capability_family": "卷落区",
+      "subject": "volume",
+      "state": "列出允许区候选及限制卷",
+      "invariant": "所有引用卷都必须允许候选区",
+      "observable": "返回区冲突的卷名称",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/volumes.py",
+        "perchcape/candidates.py",
+        "perchcape/inspection.py"
+      ],
+      "workflow_ids": [
+        "volume"
+      ]
+    },
+    {
+      "id": "T-taints",
+      "task_type": "技术讨论",
+      "capability_family": "污点容忍",
+      "subject": "pod",
+      "state": "每个候选的拒绝原因可按数据核对",
+      "invariant": "有足够 CPU 的节点仍可能因污点失去资格",
+      "observable": "候选返回缺失容忍列表",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py"
+      ],
+      "workflow_ids": [
+        "placement"
+      ]
+    },
+    {
+      "id": "T-targets",
+      "task_type": "技术讨论",
+      "capability_family": "整波目标冻结",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "本波目标在试算开始前全部排除接收替身",
+      "observable": "候选不会落在同波的另一目标",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/state.py",
+        "perchcape/placement.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "T-ceiling",
+      "task_type": "技术讨论",
+      "capability_family": "预算百分数取整",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "匹配工作负载期望和不等于当前就绪量",
+      "observable": "预算证据给出保底和失去的就绪副本",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/budget_policy.py",
+        "perchcape/availability.py",
+        "perchcape/workloads.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "T-overlap",
+      "task_type": "技术讨论",
+      "capability_family": "预算选择重叠",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "相同 Pod 同时使服务预算和共用预算有损失",
+      "observable": "给出所有阻断预算的标识",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/availability.py",
+        "perchcape/budget_policy.py",
+        "perchcape/wave.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "T-pinned",
+      "task_type": "技术讨论",
+      "capability_family": "固定 Pod 检查",
+      "subject": "pod",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "固定 Pod 阻断且 DaemonSet 保持原机",
+      "observable": "返回固定名称或原机保留对象",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/pods.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "T-rollback",
+      "task_type": "技术讨论",
+      "capability_family": "整波放置失败撤销",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "失败可见拟议动作，但不提交已试算的迁移",
+      "observable": "阻断与后续未执行可区分",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/placement.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "T-warmup",
+      "task_type": "技术讨论",
+      "capability_family": "替身回暖推进",
+      "subject": "replica",
+      "state": "等待到第 4 分钟后第二波可以推进",
+      "invariant": "冷却中的替身占容量但不计入可用",
+      "observable": "在第 4 分钟观察到恢复点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "plan"
+      ]
+    },
+    {
+      "id": "T-outage",
+      "task_type": "技术讨论",
+      "capability_family": "故障与主动维护",
+      "subject": "pressure",
+      "state": "按离线节点与余量扣减重算并保留原输入",
+      "invariant": "原始输入不改变，故障节点停止提供就绪副本",
+      "observable": "故障目标和预算阻断各有理由",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "perchcape/rehearsal.py",
+        "perchcape/state.py",
+        "perchcape/scenario.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "risk"
+      ]
+    },
+    {
+      "id": "T-export",
+      "task_type": "技术讨论",
+      "capability_family": "可携证据下载",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "档案标识绑定输入和实际结果",
+      "observable": "导出实际使用的快照与方案",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/store.py",
+        "perchcape/http.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "T-replay",
+      "task_type": "技术讨论",
+      "capability_family": "历史复算",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "复算使用历史快照和规约，并对比结果",
+      "observable": "返回原标识及复算一致性",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/rehearsal.py",
+        "perchcape/canonical.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "I-closure",
+      "task_type": "问题排查与诊断",
+      "capability_family": "快照引用闭合",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "受理前需核对 Pod 声明的卷和工作负载",
+      "observable": "拒收错误的卷引用，并保持有效对象可读",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/fields.py",
+        "perchcape/volumes.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "I-canonical-order",
+      "task_type": "问题排查与诊断",
+      "capability_family": "稳定规范化",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "输入集合重排不变更规范内容",
+      "observable": "重复导入返回同一摘要",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/canonical.py",
+        "perchcape/archive.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "I-instance",
+      "task_type": "问题排查与诊断",
+      "capability_family": "名称和实例",
+      "subject": "node",
+      "state": "同名节点 UID 变化识别为重建",
+      "invariant": "同名节点的 UID 变化代表复建",
+      "observable": "差异报告显示复建及其 UID 字段",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "perchcape/difference.py",
+        "perchcape/snapshot.py",
+        "perchcape/nodes.py"
+      ],
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "I-requests",
+      "task_type": "问题排查与诊断",
+      "capability_family": "节点三维承载",
+      "subject": "node",
+      "state": "容量、使用和预留分别可见",
+      "invariant": "DaemonSet 和未就绪 Pod 也占用槽位",
+      "observable": "显示请求与预留分别占用的资源",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "perchcape/capacity.py",
+        "perchcape/resources.py",
+        "perchcape/pods.py"
+      ],
+      "workflow_ids": [
+        "limits"
+      ]
+    },
+    {
+      "id": "I-zone",
+      "task_type": "问题排查与诊断",
+      "capability_family": "卷落区",
+      "subject": "volume",
+      "state": "列出允许区候选及限制卷",
+      "invariant": "所有引用卷都必须允许候选区",
+      "observable": "返回区冲突的卷名称",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/volumes.py",
+        "perchcape/candidates.py",
+        "perchcape/inspection.py"
+      ],
+      "workflow_ids": [
+        "volume"
+      ]
+    },
+    {
+      "id": "I-taints",
+      "task_type": "问题排查与诊断",
+      "capability_family": "污点容忍",
+      "subject": "pod",
+      "state": "每个候选的拒绝原因可按数据核对",
+      "invariant": "有足够 CPU 的节点仍可能因污点失去资格",
+      "observable": "候选返回缺失容忍列表",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py"
+      ],
+      "workflow_ids": [
+        "placement"
+      ]
+    },
+    {
+      "id": "I-targets",
+      "task_type": "问题排查与诊断",
+      "capability_family": "整波目标冻结",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "本波目标在试算开始前全部排除接收替身",
+      "observable": "候选不会落在同波的另一目标",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/state.py",
+        "perchcape/placement.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "I-ceiling",
+      "task_type": "问题排查与诊断",
+      "capability_family": "预算百分数取整",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "匹配工作负载期望和不等于当前就绪量",
+      "observable": "预算证据给出保底和失去的就绪副本",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/budget_policy.py",
+        "perchcape/availability.py",
+        "perchcape/workloads.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "I-overlap",
+      "task_type": "问题排查与诊断",
+      "capability_family": "预算选择重叠",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "相同 Pod 同时使服务预算和共用预算有损失",
+      "observable": "给出所有阻断预算的标识",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/availability.py",
+        "perchcape/budget_policy.py",
+        "perchcape/wave.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "I-pinned",
+      "task_type": "问题排查与诊断",
+      "capability_family": "固定 Pod 检查",
+      "subject": "pod",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "固定 Pod 阻断且 DaemonSet 保持原机",
+      "observable": "返回固定名称或原机保留对象",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/pods.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "I-rollback",
+      "task_type": "问题排查与诊断",
+      "capability_family": "整波放置失败撤销",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "失败可见拟议动作，但不提交已试算的迁移",
+      "observable": "阻断与后续未执行可区分",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/placement.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "I-warmup",
+      "task_type": "问题排查与诊断",
+      "capability_family": "替身回暖推进",
+      "subject": "replica",
+      "state": "等待到第 4 分钟后第二波可以推进",
+      "invariant": "冷却中的替身占容量但不计入可用",
+      "observable": "在第 4 分钟观察到恢复点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "plan"
+      ]
+    },
+    {
+      "id": "I-outage",
+      "task_type": "问题排查与诊断",
+      "capability_family": "故障与主动维护",
+      "subject": "pressure",
+      "state": "按离线节点与余量扣减重算并保留原输入",
+      "invariant": "原始输入不改变，故障节点停止提供就绪副本",
+      "observable": "故障目标和预算阻断各有理由",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "perchcape/rehearsal.py",
+        "perchcape/state.py",
+        "perchcape/scenario.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "risk"
+      ]
+    },
+    {
+      "id": "I-export",
+      "task_type": "问题排查与诊断",
+      "capability_family": "可携证据下载",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "档案标识绑定输入和实际结果",
+      "observable": "导出实际使用的快照与方案",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/store.py",
+        "perchcape/http.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "I-replay",
+      "task_type": "问题排查与诊断",
+      "capability_family": "历史复算",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "复算使用历史快照和规约，并对比结果",
+      "observable": "返回原标识及复算一致性",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/rehearsal.py",
+        "perchcape/canonical.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "U-closure",
+      "task_type": "部署运维",
+      "capability_family": "快照引用闭合",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "受理前需核对 Pod 声明的卷和工作负载",
+      "observable": "拒收错误的卷引用，并保持有效对象可读",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/fields.py",
+        "perchcape/volumes.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "U-canonical-order",
+      "task_type": "部署运维",
+      "capability_family": "稳定规范化",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "输入集合重排不变更规范内容",
+      "observable": "重复导入返回同一摘要",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/canonical.py",
+        "perchcape/archive.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "U-instance",
+      "task_type": "部署运维",
+      "capability_family": "名称和实例",
+      "subject": "node",
+      "state": "同名节点 UID 变化识别为重建",
+      "invariant": "同名节点的 UID 变化代表复建",
+      "observable": "差异报告显示复建及其 UID 字段",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "perchcape/difference.py",
+        "perchcape/snapshot.py",
+        "perchcape/nodes.py"
+      ],
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "U-requests",
+      "task_type": "部署运维",
+      "capability_family": "节点三维承载",
+      "subject": "node",
+      "state": "容量、使用和预留分别可见",
+      "invariant": "DaemonSet 和未就绪 Pod 也占用槽位",
+      "observable": "显示请求与预留分别占用的资源",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "perchcape/capacity.py",
+        "perchcape/resources.py",
+        "perchcape/pods.py"
+      ],
+      "workflow_ids": [
+        "limits"
+      ]
+    },
+    {
+      "id": "U-zone",
+      "task_type": "部署运维",
+      "capability_family": "卷落区",
+      "subject": "volume",
+      "state": "列出允许区候选及限制卷",
+      "invariant": "所有引用卷都必须允许候选区",
+      "observable": "返回区冲突的卷名称",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/volumes.py",
+        "perchcape/candidates.py",
+        "perchcape/inspection.py"
+      ],
+      "workflow_ids": [
+        "volume"
+      ]
+    },
+    {
+      "id": "U-taints",
+      "task_type": "部署运维",
+      "capability_family": "污点容忍",
+      "subject": "pod",
+      "state": "每个候选的拒绝原因可按数据核对",
+      "invariant": "有足够 CPU 的节点仍可能因污点失去资格",
+      "observable": "候选返回缺失容忍列表",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py"
+      ],
+      "workflow_ids": [
+        "placement"
+      ]
+    },
+    {
+      "id": "U-targets",
+      "task_type": "部署运维",
+      "capability_family": "整波目标冻结",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "本波目标在试算开始前全部排除接收替身",
+      "observable": "候选不会落在同波的另一目标",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/state.py",
+        "perchcape/placement.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "U-ceiling",
+      "task_type": "部署运维",
+      "capability_family": "预算百分数取整",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "匹配工作负载期望和不等于当前就绪量",
+      "observable": "预算证据给出保底和失去的就绪副本",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/budget_policy.py",
+        "perchcape/availability.py",
+        "perchcape/workloads.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "U-overlap",
+      "task_type": "部署运维",
+      "capability_family": "预算选择重叠",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "相同 Pod 同时使服务预算和共用预算有损失",
+      "observable": "给出所有阻断预算的标识",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/availability.py",
+        "perchcape/budget_policy.py",
+        "perchcape/wave.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "U-pinned",
+      "task_type": "部署运维",
+      "capability_family": "固定 Pod 检查",
+      "subject": "pod",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "固定 Pod 阻断且 DaemonSet 保持原机",
+      "observable": "返回固定名称或原机保留对象",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/pods.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "U-rollback",
+      "task_type": "部署运维",
+      "capability_family": "整波放置失败撤销",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "失败可见拟议动作，但不提交已试算的迁移",
+      "observable": "阻断与后续未执行可区分",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/placement.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "U-warmup",
+      "task_type": "部署运维",
+      "capability_family": "替身回暖推进",
+      "subject": "replica",
+      "state": "等待到第 4 分钟后第二波可以推进",
+      "invariant": "冷却中的替身占容量但不计入可用",
+      "observable": "在第 4 分钟观察到恢复点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "plan"
+      ]
+    },
+    {
+      "id": "U-outage",
+      "task_type": "部署运维",
+      "capability_family": "故障与主动维护",
+      "subject": "pressure",
+      "state": "按离线节点与余量扣减重算并保留原输入",
+      "invariant": "原始输入不改变，故障节点停止提供就绪副本",
+      "observable": "故障目标和预算阻断各有理由",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "perchcape/rehearsal.py",
+        "perchcape/state.py",
+        "perchcape/scenario.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "risk"
+      ]
+    },
+    {
+      "id": "U-export",
+      "task_type": "部署运维",
+      "capability_family": "可携证据下载",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "档案标识绑定输入和实际结果",
+      "observable": "导出实际使用的快照与方案",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/store.py",
+        "perchcape/http.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "U-replay",
+      "task_type": "部署运维",
+      "capability_family": "历史复算",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "复算使用历史快照和规约，并对比结果",
+      "observable": "返回原标识及复算一致性",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/rehearsal.py",
+        "perchcape/canonical.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "A-closure",
+      "task_type": "泛Agent需求",
+      "capability_family": "快照引用闭合",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "受理前需核对 Pod 声明的卷和工作负载",
+      "observable": "拒收错误的卷引用，并保持有效对象可读",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/fields.py",
+        "perchcape/volumes.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "A-canonical-order",
+      "task_type": "泛Agent需求",
+      "capability_family": "稳定规范化",
+      "subject": "snapshot",
+      "state": "同输入仅排序变化时摘要一致",
+      "invariant": "输入集合重排不变更规范内容",
+      "observable": "重复导入返回同一摘要",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "perchcape/snapshot.py",
+        "perchcape/canonical.py",
+        "perchcape/archive.py"
+      ],
+      "workflow_ids": [
+        "snapshot"
+      ]
+    },
+    {
+      "id": "A-instance",
+      "task_type": "泛Agent需求",
+      "capability_family": "名称和实例",
+      "subject": "node",
+      "state": "同名节点 UID 变化识别为重建",
+      "invariant": "同名节点的 UID 变化代表复建",
+      "observable": "差异报告显示复建及其 UID 字段",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "perchcape/difference.py",
+        "perchcape/snapshot.py",
+        "perchcape/nodes.py"
+      ],
+      "workflow_ids": [
+        "compare"
+      ]
+    },
+    {
+      "id": "A-requests",
+      "task_type": "泛Agent需求",
+      "capability_family": "节点三维承载",
+      "subject": "node",
+      "state": "容量、使用和预留分别可见",
+      "invariant": "DaemonSet 和未就绪 Pod 也占用槽位",
+      "observable": "显示请求与预留分别占用的资源",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "perchcape/capacity.py",
+        "perchcape/resources.py",
+        "perchcape/pods.py"
+      ],
+      "workflow_ids": [
+        "limits"
+      ]
+    },
+    {
+      "id": "A-zone",
+      "task_type": "泛Agent需求",
+      "capability_family": "卷落区",
+      "subject": "volume",
+      "state": "列出允许区候选及限制卷",
+      "invariant": "所有引用卷都必须允许候选区",
+      "observable": "返回区冲突的卷名称",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/volumes.py",
+        "perchcape/candidates.py",
+        "perchcape/inspection.py"
+      ],
+      "workflow_ids": [
+        "volume"
+      ]
+    },
+    {
+      "id": "A-taints",
+      "task_type": "泛Agent需求",
+      "capability_family": "污点容忍",
+      "subject": "pod",
+      "state": "每个候选的拒绝原因可按数据核对",
+      "invariant": "有足够 CPU 的节点仍可能因污点失去资格",
+      "observable": "候选返回缺失容忍列表",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "perchcape/nodes.py",
+        "perchcape/pods.py",
+        "perchcape/candidates.py"
+      ],
+      "workflow_ids": [
+        "placement"
+      ]
+    },
+    {
+      "id": "A-targets",
+      "task_type": "泛Agent需求",
+      "capability_family": "整波目标冻结",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "本波目标在试算开始前全部排除接收替身",
+      "observable": "候选不会落在同波的另一目标",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/state.py",
+        "perchcape/placement.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "A-ceiling",
+      "task_type": "泛Agent需求",
+      "capability_family": "预算百分数取整",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "匹配工作负载期望和不等于当前就绪量",
+      "observable": "预算证据给出保底和失去的就绪副本",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/budget_policy.py",
+        "perchcape/availability.py",
+        "perchcape/workloads.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "A-overlap",
+      "task_type": "泛Agent需求",
+      "capability_family": "预算选择重叠",
+      "subject": "budget",
+      "state": "返回各预算分母、保底和本波损失",
+      "invariant": "相同 Pod 同时使服务预算和共用预算有损失",
+      "observable": "给出所有阻断预算的标识",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "perchcape/availability.py",
+        "perchcape/budget_policy.py",
+        "perchcape/wave.py"
+      ],
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "A-pinned",
+      "task_type": "泛Agent需求",
+      "capability_family": "固定 Pod 检查",
+      "subject": "pod",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "固定 Pod 阻断且 DaemonSet 保持原机",
+      "observable": "返回固定名称或原机保留对象",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/pods.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "A-rollback",
+      "task_type": "泛Agent需求",
+      "capability_family": "整波放置失败撤销",
+      "subject": "wave",
+      "state": "迁移托管 Pod，保留 DaemonSet；未完成波次不更改拓扑",
+      "invariant": "失败可见拟议动作，但不提交已试算的迁移",
+      "observable": "阻断与后续未执行可区分",
+      "primary_mechanism": "batch_transaction",
+      "source_anchors": [
+        "perchcape/wave.py",
+        "perchcape/placement.py",
+        "perchcape/rehearsal.py"
+      ],
+      "workflow_ids": [
+        "wave-run"
+      ]
+    },
+    {
+      "id": "A-warmup",
+      "task_type": "泛Agent需求",
+      "capability_family": "替身回暖推进",
+      "subject": "replica",
+      "state": "等待到第 4 分钟后第二波可以推进",
+      "invariant": "冷却中的替身占容量但不计入可用",
+      "observable": "在第 4 分钟观察到恢复点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "perchcape/timeline.py",
+        "perchcape/state.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "plan"
+      ]
+    },
+    {
+      "id": "A-outage",
+      "task_type": "泛Agent需求",
+      "capability_family": "故障与主动维护",
+      "subject": "pressure",
+      "state": "按离线节点与余量扣减重算并保留原输入",
+      "invariant": "原始输入不改变，故障节点停止提供就绪副本",
+      "observable": "故障目标和预算阻断各有理由",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "perchcape/rehearsal.py",
+        "perchcape/state.py",
+        "perchcape/scenario.py",
+        "perchcape/availability.py"
+      ],
+      "workflow_ids": [
+        "risk"
+      ]
+    },
+    {
+      "id": "A-export",
+      "task_type": "泛Agent需求",
+      "capability_family": "可携证据下载",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "档案标识绑定输入和实际结果",
+      "observable": "导出实际使用的快照与方案",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/store.py",
+        "perchcape/http.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    },
+    {
+      "id": "A-replay",
+      "task_type": "泛Agent需求",
+      "capability_family": "历史复算",
+      "subject": "evidence",
+      "state": "重复输入得到同档案，复算与历史结果一致",
+      "invariant": "复算使用历史快照和规约，并对比结果",
+      "observable": "返回原标识及复算一致性",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "perchcape/archive.py",
+        "perchcape/rehearsal.py",
+        "perchcape/canonical.py"
+      ],
+      "workflow_ids": [
+        "archive"
+      ]
+    }
+  ]
+}
