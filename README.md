@@ -27,13 +27,15 @@ python3 -m perchcape --port 8768
 | GET | `snapshots/{id}` | 读取已冻结快照 |
 | POST | `inspect` | `{snapshot, pressure?, pod?}`，读容量、预算或指定 Pod 的替身候选 |
 | POST | `compare` | `{left, right}`，比较快照增删、变更及重建 |
-| POST | `rehearsals` | `{snapshot, waves, pressure?}`，逐波试算并保存证据 |
+| POST | `rehearsals` | `{snapshot, waves, pressure?, start?}`，逐波试算并保存证据 |
 | GET | `rehearsals` | 档案摘要列表 |
 | GET | `rehearsals/{id}` | 输入及结果 |
 | GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
+| POST | `steps` | `{snapshot, waves, pressure?, start?}`，按同一单波边界逐步试算，不归档，返回每波起止、试算中间状态与未提交动作 |
+| GET | `rehearsals/{id}/steps` | 以档案输入逐步重放，返回续接点、试算中间状态及与历史结果的一致性 |
 
-`waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+`waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。`start` 取任一步返回的 `next`（或 `steps` 根上的 `start`），可让另一方案从同一先前状态开始；它绑定原快照摘要，不能跨快照复用。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
@@ -44,4 +46,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive`、`steps` 或 `web`。正式自动化测试套件留待后续。

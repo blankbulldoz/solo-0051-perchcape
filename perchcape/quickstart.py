@@ -120,7 +120,48 @@ def explore(client, kind):
         require(repeat['id'] == identity and replay['matches'] and bundle['snapshot']['label'] == original['label'],
                 '历史档案不一致或不可复算')
         client.request(f'rehearsals/{"b" * 64}/bundle', status=404)
-        return {'id': identity, 'matches': replay['matches']}
+        walk = client.request(f'rehearsals/{identity}/steps')
+        require(walk['matches'] and [step['facts']['status'] for step in walk['steps']] == ['completed', 'completed']
+                and all(step['trial']['committed'] for step in walk['steps']), '成功档案的逐步视图不完整')
+        return {'id': identity, 'matches': replay['matches'], 'steps': len(walk['steps'])}
+    if kind == 'steps':
+        stress = {'reserves': {'gull-sand': {'cpu': 1900}, 'heron-shale': {'cpu': 1900}}}
+        success = plan(first, second)
+        failing = plan(dict(nodes=['gull-sand'], wait=0), dict(nodes=['tern-reed'], wait=4), stress=stress)
+        archived = client.request(f'rehearsals/{failing["id"]}/steps')
+        require(archived['matches'] and archived['result'] == failing['result'],
+                '失败档案的逐步重放与历史结果不同')
+        draft = client.request('steps', dict(snapshot=key, waves=failing['inputs']['waves'], pressure=stress))
+        second = draft['steps'][1]
+        trial = second['trial']
+        require(second['facts']['status'] == 'blocked' and second['facts']['blocker']['code'] == 'no_placement',
+                '放置中途失败未进入逐步诊断')
+        require(trial['recovered'] and trial['stage'] == 'placement' and trial['proposed']
+                and not trial['committed'], '回暖后的中途失败诊断缺少中间状态或未提交动作')
+        require(second['next']['minute'] == 4 and [r['node'] for r in second['next']['replicas']]
+                == [r['node'] for r in second['start']['replicas']]
+                and second['facts']['moves'] == [], '失败波次留下半波落位或丢失了等待')
+        start = second['next']
+        held = client.request('steps', dict(snapshot=key, pressure=stress, start=start,
+                                            waves=[dict(nodes=['heron-shale'], wait=0)]))
+        other = client.request('steps', dict(snapshot=key, pressure=stress, start=start,
+                                             waves=[dict(nodes=['tern-reed'], wait=2)]))
+        again = client.request('steps', dict(snapshot=key, pressure=stress, start=start,
+                                             waves=[dict(nodes=['heron-shale'], wait=0)]))
+        require(held['result'] == again['result'] and held['result']['status'] == 'completed'
+                and other['result']['waves'][0]['status'] == 'blocked' and other['steps'][0]['start'] == start,
+                '同一先前状态的后续方案互相污染')
+        fresh = client.request('steps', dict(snapshot=key, pressure=stress,
+                                             waves=[dict(nodes=['gull-sand'], wait=0), dict(nodes=['tern-reed'], wait=4)]))
+        require(fresh['result'] == failing['result'], '逐步试算与整案预演结果不同')
+        success_walk = client.request(f'rehearsals/{success["id"]}/steps')
+        require(success_walk['matches'] and [{'index': step['index']} | step['facts'] for step in success_walk['steps']]
+                == success['result']['waves'] and all(step['trial']['committed'] for step in success_walk['steps']),
+                '成功档案的逐步视图与整案预演不一致')
+        client.request('steps', dict(snapshot=key, pressure=stress, start=start | {'snapshot': 'a' * 64},
+                                     waves=[dict(nodes=['heron-shale'], wait=0)]), 400)
+        return dict(blocker=second['facts']['blocker']['code'], recovered=trial['recovered'],
+                    proposed=trial['proposed'], held=held['result']['waves'][0]['status'])
     if kind == 'web':
         html = client.request('/', api=False)
         client.request('/app.js', api=False)
@@ -134,7 +175,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'steps', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

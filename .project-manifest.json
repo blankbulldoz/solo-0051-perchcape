@@ -131,6 +131,7 @@
         "plan",
         "risk",
         "archive",
+        "steps",
         "web"
       ]
     },
@@ -145,7 +146,8 @@
       "consumed_by": [
         "budget",
         "plan",
-        "risk"
+        "risk",
+        "steps"
       ]
     },
     {
@@ -177,6 +179,7 @@
         "limits",
         "wave-run",
         "archive",
+        "steps",
         "web"
       ]
     }
@@ -368,6 +371,25 @@
         "waves"
       ],
       "verification": "python3 -m perchcape --quick archive"
+    },
+    {
+      "id": "steps",
+      "name": "逐步试算与续接",
+      "entry": "POST steps 与 GET rehearsals/{id}/steps",
+      "success": "单波边界同时服务整案预演与逐步查看，同一输入的档案结果一致",
+      "failure": "起点状态绑定其他快照或不合法时拒收",
+      "steps": [
+        "以同一单波评估返回试算中间状态与未提交的拟议动作",
+        "从续接点开始另一方案时互不污染先前状态"
+      ],
+      "module_ids": [
+        "transport",
+        "archive",
+        "waves",
+        "timeline",
+        "placement"
+      ],
+      "verification": "python3 -m perchcape --quick steps"
     },
     {
       "id": "web",

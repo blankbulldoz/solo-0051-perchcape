@@ -1,6 +1,7 @@
 from .errors import InputError
 from .fields import array, integer, obj, texts
 from .resources import Resources
+from .state import State
 
 
 def read(raw, snapshot):
@@ -43,6 +44,12 @@ def pressure(raw, snapshot):
         result[name] = {k: integer(amounts.get(k, 0), f'{name}.{k}')
                         for k in ('cpu', 'memory', 'slots')}
     return dict(offline=offline, reserves=result)
+
+
+def start(raw, snapshot):
+    if raw is None:
+        return None
+    return State.resume(obj(raw, '起始状态'), snapshot)
 
 
 def reservations(stress):

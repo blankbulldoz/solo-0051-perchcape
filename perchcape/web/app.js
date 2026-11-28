@@ -1,4 +1,4 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, rehearsal, stepLines } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
@@ -106,6 +106,11 @@ async function archiveList(latest) {
     handle(button,'click',async () => {
       const replay = await http(`rehearsals/${id}/replay`);
       el('replay-result').textContent = `${id.slice(0,16)} · ${replay.matches ? '与历史结果一致' : '与历史结果存在差异'}`;
+    });
+    const walk = put(row,'button','逐步');
+    handle(walk,'click',async () => {
+      const steps = await http(`rehearsals/${id}/steps`);
+      showCheck(stepLines(steps));
     });
   }
 }

@@ -22,6 +22,8 @@ class API:
                 return inspection.compare(self.archive, data.get('left'), data.get('right'))
             if route == 'rehearsals':
                 return self.archive.record(data.get('snapshot'), data, data.get('pressure', {}))
+            if route == 'steps':
+                return self.archive.step(data.get('snapshot'), data, data.get('pressure', {}))
         if verb == 'GET':
             if route == 'health':
                 return {'status': 'ok'}
@@ -34,7 +36,8 @@ class API:
                 return {'id': key, **self.archive.input(key).data}
             if group == 'rehearsals' and key:
                 identity, _, action = key.partition('/')
-                operations = {'': self.archive.get, 'bundle': self.archive.bundle, 'replay': self.archive.replay}
+                operations = {'': self.archive.get, 'bundle': self.archive.bundle, 'replay': self.archive.replay,
+                              'steps': self.archive.walk}
                 if action in operations:
                     return operations[action](identity)
         raise MissingError('接口不存在')
