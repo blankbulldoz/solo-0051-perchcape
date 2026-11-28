@@ -30,6 +30,8 @@
             <input id="offline" placeholder="空格分隔多个节点名">
             <label for="reserve">节点预留 · JSON</label>
             <textarea id="reserve" rows="3" placeholder='{"gull-sand":{"cpu":300}}'></textarea>
+            <label for="uncertain">不确定观察 · 关联故障 JSON（可选）</label>
+            <textarea id="uncertain" rows="4" placeholder='{"faults":[{"name":"机架A","effects":[{"kind":"node_offline","target":"gull-sand"}]}]}'></textarea>
           </details>
           <button class="main-button" type="submit">运行预演 <span aria-hidden="true">→</span></button>
         </form>

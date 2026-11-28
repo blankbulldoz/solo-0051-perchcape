@@ -1,4 +1,4 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, rehearsal, uncertainty } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
@@ -60,7 +60,7 @@ async function load(raw, demo = false) {
   el('waves').replaceChildren();
   addWave(demo ? 'gull-ink' : '');
   if (demo) addWave('gull-sand', 4);
-  el('offline').value = el('reserve').value = '';
+  el('offline').value = el('reserve').value = el('uncertain').value = '';
   el('result').replaceChildren();
   el('result-badge').textContent = '待预演';
   delete el('result-badge').dataset.state;
@@ -77,17 +77,32 @@ async function submit() {
     return {nodes:words(nodes.value), wait:Number(wait.value)};
   });
   const stress = pressure();
+  const payload = {snapshot:active, waves, pressure:stress};
+  const uncertainText = el('uncertain').value.trim();
+  if (uncertainText) {
+    let model;
+    try { model = JSON.parse(uncertainText); }
+    catch { throw new Error('不确定观察必须是合法 JSON'); }
+    payload.uncertainty = model;
+  }
   const [record, census] = await Promise.all([
-    http('rehearsals', {snapshot:active, waves, pressure:stress}),
+    http('rehearsals', payload),
     http('inspect', {snapshot:active, pressure:stress}),
   ]);
   if (active !== base.id) return;
   const { result } = record;
-  el('result-badge').dataset.state = result.status;
-  el('result-badge').textContent = statusLabel[result.status];
-  el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖`;
   topology(el('nodes'), census.nodes);
-  rehearsal(el('result'), result);
+  if (result.kind === 'uncertainty') {
+    el('result-badge').dataset.state = result.verdict === 'all_blocked' ? 'blocked' : 'completed';
+    el('result-badge').textContent = result.verdict_label;
+    el('summary').textContent = `关联故障枚举 · ${result.enumeration.sampled_worlds}/${result.enumeration.total_worlds} 个情形 · 结论见下`;
+    uncertainty(el('result'), result);
+  } else {
+    el('result-badge').dataset.state = result.status;
+    el('result-badge').textContent = statusLabel[result.status];
+    el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖`;
+    rehearsal(el('result'), result);
+  }
   await archiveList(record.id);
 }
 

@@ -6,6 +6,7 @@ from threading import Thread
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from . import scenario, snapshot as snapshot_mod, uncertainty
 from .api import API, PREFIX
 from .archive import Archive
 from .http import server
@@ -111,6 +112,86 @@ def explore(client, kind):
         require(unhealthy['waves'][0]['blocker']['code'] == 'budget' and unavailable['waves'][0]['blocker']['code'] == 'target_offline',
                 '故障节点规则未影响预算或撤离目标')
         return dict(unavailable=unavailable['waves'][0]['blocker'], unhealthy=unhealthy['waves'][0]['blocker'])
+    if kind == 'uncertainty':
+        # 保证安全：rail-mist 已停调度且只承载固定 Pod，其可能离线不改变任何落位与预算。
+        safe = client.request('rehearsals', dict(
+            snapshot=key, waves=[first],
+            uncertainty=dict(faults=[dict(name='dead-rail',
+                                          effects=[dict(kind='node_offline', target='rail-mist')])])))['result']
+        require(safe['verdict'] == 'guaranteed_safe' and safe['enumeration']['exact']
+                and safe['enumeration']['feasible_worlds']['lower'] == 2, '保证安全情形判定错误')
+        # 所有情形受阻：确定压力已把 beacon-0 仅有的两个合格落点余量挤空（无故障世界即
+        # no_placement），叠加一个只动预算的不确定观察后，每个情形仍受阻。
+        squeeze = dict(reserves={'gull-sand': {'cpu': 1900}, 'heron-shale': {'cpu': 2500}})
+        blocked = client.request('rehearsals', dict(
+            snapshot=key, waves=[first], pressure=squeeze,
+            uncertainty=dict(faults=[dict(name='relay-jitter',
+                                          effects=[dict(kind='pod_unready', target='estuary/relay-0')])])))['result']
+        require(blocked['verdict'] == 'all_blocked', '所有情形受阻判定错误')
+        require(all(w['summary']['status'] == 'blocked' for w in blocked['worlds']), '存在未阻断的情形却判全阻')
+        require(blocked['blocker_codes'].get('no_placement') and blocked['blocker_codes'].get('budget'),
+                '未区分移走落点与预算两类阻断原因')
+        # 证据仍不足：单一故障时基线可撤、故障情形被预算阻断。
+        mixed = client.request('rehearsals', dict(
+            snapshot=key, waves=[first],
+            uncertainty=dict(faults=[dict(name='rack-b',
+                                          effects=[dict(kind='node_offline', target='heron-shale')])])))['result']
+        require(mixed['verdict'] == 'inconclusive'
+                and mixed['enumeration']['feasible_worlds'] == {'lower': 1, 'upper': 1},
+                '证据不足判定或可行情形计数错误')
+        # 关联反例：同一物理故障同时带来节点离线（移走落点）和 Pod 失就绪（只动预算）。
+        correlated = dict(faults=[dict(name='gull-sand-down', effects=[
+            dict(kind='node_offline', target='gull-sand'),
+            dict(kind='pod_unready', target='estuary/beacon-1')])])
+        corr = client.request('rehearsals', dict(snapshot=key, waves=[first],
+                                                  uncertainty=correlated))['result']
+        require(corr['enumeration']['total_worlds'] == 2, '关联故障未按同起同落折叠情形')
+        independent_worlds = uncertainty.independent_worlds(corr['faults'])
+        impossible = uncertainty.impossible_worlds(corr['faults'])
+        require(independent_worlds == 4 and len(impossible) == 2,
+                '独立枚举反例的不可能情形数量不符')
+        # 直接复算独立假设造出的不可能服务状态，作为可核对反例落档。
+        base_snapshot = snapshot_mod.read(original)
+        base_stress = scenario.pressure({}, base_snapshot)
+        counter = uncertainty.correlation_counterexample(
+            base_snapshot, [first], base_stress,
+            uncertainty.read(correlated, base_snapshot, base_stress))
+        require(counter['independent_world_count'] == 4
+                and len(counter['correlated_worlds']) == 2
+                and counter['impossible_worlds'][0]['observed']['pod_ready'] is False,
+                '关联反例未复现节点在线而副本失就绪的不可能状态')
+        # 只影响预算的效应（pod_unready）与移走落点的效应（node_offline）都在覆盖清单里。
+        require(set(corr['coverage']['effect_kinds']) == {'node_offline', 'pod_unready'},
+                '覆盖条件缺少效应类别')
+        # 大关联场景只给上下界：7 个故障共 128 情形，默认上限 64。
+        large = dict(faults=[
+            dict(name='f0', effects=[dict(kind='node_offline', target='rail-mist')]),
+            dict(name='f1', effects=[dict(kind='node_offline', target='tern-reed')]),
+            dict(name='f2', effects=[dict(kind='node_offline', target='tern-flint')]),
+            dict(name='f3', effects=[dict(kind='pod_unready', target='estuary/beacon-0')]),
+            dict(name='f4', effects=[dict(kind='pod_unready', target='estuary/beacon-2')]),
+            dict(name='f5', effects=[dict(kind='pod_unready', target='estuary/sounder-0')]),
+            dict(name='f6', effects=[dict(kind='pod_unready', target='estuary/relay-0')])])
+        bounded = client.request('rehearsals', dict(snapshot=key, waves=[first],
+                                                     uncertainty=large))['result']
+        require(not bounded['enumeration']['exact'] and bounded['verdict'] == 'inconclusive'
+                and bounded['enumeration']['total_worlds'] == 128
+                and bounded['enumeration']['sampled_worlds'] == 9
+                and bounded['enumeration']['feasible_worlds']['upper']
+                > bounded['enumeration']['feasible_worlds']['lower'],
+                '大场景未按上下界输出')
+        # 已被确定压力条件锁定的节点不能再当不确定观察。
+        client.request('rehearsals', dict(
+            snapshot=key, waves=[first], pressure=dict(offline=['gull-sand']),
+            uncertainty=dict(faults=[dict(name='x',
+                                          effects=[dict(kind='node_offline', target='gull-sand')])])), 400)
+        return dict(safe=safe['verdict'], blocked=blocked['verdict'], mixed=mixed['verdict'],
+                    correlated_worlds=corr['enumeration']['total_worlds'],
+                    independent_worlds=independent_worlds,
+                    impossible_states=[item['partial_effects'] for item in impossible],
+                    counterexample=counter['impossible_worlds'],
+                    bounds=bounded['enumeration']['feasible_worlds'],
+                    evidence_gap=bounded['evidence_gap'][:24])
     if kind == 'archive':
         report = plan(first, second)
         identity = report['id']
@@ -134,7 +215,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'uncertainty', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

@@ -35,6 +35,22 @@ python3 -m perchcape --port 8768
 
 `waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
 
+### 不确定观察与关联故障
+
+快照里部分落区或就绪情况并不确定，单一假设不能直接当作能撤或不能撤。在 `rehearsals` 请求里附加可选 `uncertainty`，把一组“可能状态”挂到选定对象上，并把可能同源的观察归并为同一个故障（`faults`）。枚举以故障为单位同起同落，避免把两个实际联动的观察当独立变量、拼出真实集群不可能的服务状态。
+
+```json
+{"uncertainty": {"world_limit": 64, "faults": [
+  {"name": "机架A", "effects": [
+    {"kind": "node_offline", "target": "gull-sand"},
+    {"kind": "pod_unready", "target": "estuary/beacon-1"}]}
+]}}
+```
+
+效应（`effects`）有三类：`node_offline` 关闭节点、`volume_zones` 收窄卷可达区（`target` 为 `命名空间/卷名`，`zones` 必须与当前可达区有交集），二者都会移走候选放置目标；`pod_unready` 只让一个当前就绪的托管副本停止贡献可用数，仅影响预算。同一故障的效应同时生效；不同故障按子集枚举全部情形。
+
+结论分三档：`guaranteed_safe`（保证安全，每个情形都完成全部波次）、`all_blocked`（所有情形受阻）、`inconclusive`（证据仍不足，情形间结论不同）。结果逐波给出结论与状态分布，并列明覆盖过的条件、每个情形的阻断原因和最值得补采的证据。当情形数超过 `world_limit`（默认 64）时只采样无故障、全故障与单故障代表情形，`exact=false` 并对可行情形只报上下界。已被 `pressure` 确定不可用的节点不能再作为不确定观察，否则返回 `400`。
+
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
 ## 验证
@@ -44,4 +60,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`uncertainty`、`archive` 或 `web`。正式自动化测试套件留待后续。
