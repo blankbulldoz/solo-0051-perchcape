@@ -1,14 +1,16 @@
 from . import RULESET, rehearsal, scenario, snapshot
 from .canonical import fingerprint
 from .errors import IntegrityError
+from .ingest import default_ingestion
 
 
 class Archive:
-    def __init__(self, store):
+    def __init__(self, store, ingestion=None):
         self.store = store
+        self.ingestion = ingestion if ingestion is not None else default_ingestion
 
-    def freeze(self, raw):
-        value = snapshot.read(raw)
+    def freeze(self, raw, source=None):
+        value = snapshot.Snapshot(self.ingestion.normalize(raw, source))
         self.store.put('snapshots', value.id, value.data)
         return {'id': value.id, **value.data}
 

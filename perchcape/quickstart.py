@@ -1,6 +1,7 @@
 """Run the bundled scenario through the production HTTP interface in a temp directory."""
 import json
 from copy import deepcopy
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
 from urllib.error import HTTPError
@@ -10,6 +11,8 @@ from .api import API, PREFIX
 from .archive import Archive
 from .http import server
 from .store import Store
+
+FIXTURES = Path(__file__).resolve().parents[1] / 'examples' / 'sources'
 
 
 class QuickClient:
@@ -33,6 +36,40 @@ class QuickClient:
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
+
+
+def fixture(name):
+    return json.loads((FIXTURES / name).read_bytes())
+
+
+def prove_intake(client, canonical_id):
+    """Show which intake responsibility decides the fingerprint, diff or error."""
+    # 1. Reordering is an equivalent representation: the normalizer, not the
+    #    source order, decides the fingerprint, so the snapshot is unchanged.
+    reordered = client.request('snapshots', fixture('reorder.json'))
+    require(reordered['id'] == canonical_id, '重排输入改变了规范指纹')
+
+    # 2. A same-name node recreated with a new UID is a real object change that
+    #    lineage must preserve and classify as a replacement.
+    recreated = client.request('snapshots', fixture('recreation.json'))
+    require(recreated['id'] != canonical_id, '同名复建不应复用原指纹')
+    nodes = client.request('compare', dict(left=canonical_id, right=recreated['id']))['changes']['nodes']
+    entry = next(item for item in nodes if item['key'] == 'gull-ink')
+    require(entry['status'] == 'replaced' and 'uid' in entry['fields'], '未保留同名复建的对象变更')
+
+    # 3. The team-b adapter converts a different shape to the same Schema 1
+    #    content: source conversion does not decide identity — normalization does.
+    equivalent = client.request('snapshots', fixture('team_b_equivalent.json'))
+    require(equivalent['id'] == canonical_id, '来源适配器转换后未收敛到同一规范快照')
+
+    # 4. A payload the source adapter refuses is attributed to that source
+    #    before any fingerprint or diff could be computed.
+    refusal = client.request('snapshots', fixture('team_b_rejected.json'), 400)
+    require(refusal.get('source') == 'team-b-collector' and 'format_version' in refusal['error'],
+            '来源拒绝未定位到采集来源')
+    return {'reorder_fingerprint': canonical_id, 'recreation_id': recreated['id'],
+            'team_b_fingerprint': equivalent['id'], 'rejected_source': refusal['source'],
+            'rejected_error': refusal['error']}
 
 
 def explore(client, kind):
@@ -68,6 +105,8 @@ def explore(client, kind):
         require(result[0]['status'] == 'replaced', '未区分同名复建')
         client.request('compare', dict(left=key, right='a' * 64), 404)
         return result
+    if kind == 'intake':
+        return prove_intake(client, key)
     if kind in ('limits', 'volume', 'placement'):
         normal = inspect(pod)
         stressed = inspect(pod, reserves={'gull-sand': {'cpu': 1900}})
@@ -133,7 +172,9 @@ def explore(client, kind):
 
 
 def demonstrate(kind):
-    names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
+    from .ingest.adapters import install
+    install()
+    names = ('snapshot', 'compare', 'intake', 'limits', 'volume', 'placement', 'budget',
              'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:

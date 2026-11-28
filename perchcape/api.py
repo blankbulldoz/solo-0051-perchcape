@@ -14,7 +14,7 @@ class API:
         if verb == 'POST':
             data = obj(raw, '请求')
             if route == 'snapshots':
-                return self.archive.freeze(data)
+                return self.archive.freeze(data, data.get('source'))
             if route == 'inspect':
                 return inspection.inspect(self.archive.input(data.get('snapshot')), data.get('pressure', {}),
                                           data.get('pod'))

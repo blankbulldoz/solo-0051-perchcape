@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 from .api import PREFIX
 from .canonical import encode
-from .errors import InputError, IntegrityError, MissingError
+from .errors import InputError, IntegrityError, MissingError, SourceRejected
 
 
 ASSETS = Path(__file__).parent / 'web'
@@ -53,9 +53,13 @@ class Handler(BaseHTTPRequestHandler):
                 download = f'perchcape-{result["evidence"]["id"][:12]}.json'
             self.respond(HTTPStatus.OK, encode(result), download=download)
         except (InputError, MissingError, IntegrityError) as exc:
-            status = {InputError: HTTPStatus.BAD_REQUEST, MissingError: HTTPStatus.NOT_FOUND,
-                      IntegrityError: HTTPStatus.CONFLICT}[type(exc)]
-            self.respond(status, encode({'error': str(exc)}))
+            status = ({SourceRejected: HTTPStatus.BAD_REQUEST, InputError: HTTPStatus.BAD_REQUEST,
+                      MissingError: HTTPStatus.NOT_FOUND, IntegrityError: HTTPStatus.CONFLICT}
+                      .get(type(exc), HTTPStatus.BAD_REQUEST))
+            body = {'error': str(exc)}
+            if isinstance(exc, SourceRejected):
+                body.update(exc.details())
+            self.respond(status, encode(body))
 
     do_GET = do_POST = handle_request
 

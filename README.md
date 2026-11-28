@@ -37,6 +37,25 @@ python3 -m perchcape --port 8768
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
+## 采集来源边界
+
+两支采集团队可以输出不同形状的快照，受理管道把三个职责拆成可分别演进的边界，全部位于 `perchcape/ingest/`：
+
+| 职责 | 模块 | 可替换接入点 |
+| --- | --- | --- |
+| 来源转换：采集形状 → Schema 1 | `ingest/sources.py`、`ingest/adapters/` | `SourceAdapter` 与 `Registry`，注册即接入新团队 |
+| 快照规范化：校验、去重、稳定排序、引用闭合 | `ingest/normalization.py` | `Normalizer`；规范化结果唯一决定内容指纹 |
+| 对象身份核对：增删、变更、同名复建 | `ingest/lineage.py` | `LineagePolicy.is_recreation`，默认按 UID 判定 |
+
+来源适配层拒收时抛出 `errors.SourceRejected`（仍是 `InputError`），错误体携带 `source` 与可选 `field`，可定位到采集来源；HTTP 仍返回 400。`snapshot.py` 与 `difference.py` 保留为兼容门面，旧导入、错误文案与 Schema 1 指纹不变。`Archive(store, ingestion=...)` 可注入自定义管道；请求中的 `source` 字段用于选择适配器，缺省走原生 Schema 1 恒等适配器。
+
+`examples/sources/` 由 `tools/make_source_fixtures.py` 从示例快照派生四份证明输入，`python3 -m perchcape --quick intake` 通过生产接口展示是哪个职责决定结果：
+
+- `reorder.json`：仅列表顺序变化，规范化后指纹与原快照相同——重排是等价表示，指向原快照；
+- `recreation.json`：同名节点更换 UID，指纹改变且差异保留为 `replaced`——真正的对象变更不被吞掉；
+- `team_b_equivalent.json`：第二支团队的不同形状，适配器转换后收敛到同一 Schema 1 指纹——来源转换不决定身份；
+- `team_b_rejected.json`：被来源适配层拒绝的输入，400 响应带 `source` 定位——拒收发生在任何指纹或差异计算之前。
+
 ## 验证
 
 ```bash
@@ -44,4 +63,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`intake`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。

@@ -12,8 +12,9 @@ def main():
     parser.add_argument('--host', default='127.0.0.1')
     parser.add_argument('--port', type=int, default=8768)
     parser.add_argument('--state-dir', type=Path, default=Path('.perchcape-state'))
-    parser.add_argument('--quick', choices=['all', 'snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-                                          'wave-run', 'plan', 'risk', 'archive', 'web'],
+    parser.add_argument('--quick', choices=['all', 'snapshot', 'compare', 'intake', 'limits', 'volume',
+                                            'placement', 'budget', 'wave-run', 'plan', 'risk', 'archive',
+                                            'web'],
                         help='以生产接口运行示例快照')
     args = parser.parse_args()
     if args.quick:
