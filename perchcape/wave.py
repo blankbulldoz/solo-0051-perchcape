@@ -1,3 +1,4 @@
+from . import zones
 from .availability import check
 from .placement import assign
 from .timeline import advance, pending
@@ -17,9 +18,11 @@ def rehearse(snapshot, state, wave, reserves):
         return state, facts | dict(status='blocked', blocker=dict(code='pinned_pod', pods=pinned))
     moving = {key: replica for key, replica in occupants.items() if replica.pod['mode'] == 'managed'}
     facts['retained'] = sorted(set(occupants) - moving.keys())
-    facts['budgets'] = check(snapshot.data['budgets'], snapshot.by('workloads'), state, moving)
+    nodes = snapshot.by('nodes')
+    facts['budgets'] = check(snapshot.data['budgets'], snapshot.by('workloads'), state, moving, nodes)
     failed = [row['budget'] for row in facts['budgets'] if not row['allowed']]
     if failed:
+        zones.failures(snapshot, state, targets, moving, reserves, facts['budgets'], nodes)
         return state, facts | dict(status='blocked', blocker=dict(code='budget', budgets=failed))
     candidate = state.branch(targets)
     for key in moving:
@@ -27,4 +30,6 @@ def rehearse(snapshot, state, wave, reserves):
     moves, blocker = assign(snapshot, candidate, moving, reserves)
     if blocker:
         return state, facts | dict(status='blocked', blocker=blocker)
+    if zones.enabled(snapshot.data['budgets']):
+        zones.landings(snapshot.data['budgets'], facts['budgets'], candidate.replicas, moves, nodes)
     return candidate, facts | dict(status='completed', moves=moves, pending=pending(candidate))

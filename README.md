@@ -18,6 +18,8 @@ python3 -m perchcape --port 8768
 
 输入为栖岬 Schema 1 JSON，样例列出节点、工作负载、Pod、卷和维护预算集合。节点和 Pod 有稳定名称及采样 UID。CPU 用毫核，内存用 MiB，等待和回暖用分钟。Pod 标签决定适用的维护预算，`node_selector`、`tolerations`、`volumes` 分别限制节点标签、污点和卷可达区。`managed`、`daemon`、`pinned` 分别代表托管、有原机常驻职责和不可撤离的 Pod。
 
+预算在 `min_available` 或 `max_unavailable` 之外可声明可选的 `zone_min_available` 分区保底（绝对数）。任何一波把某个区的已就绪副本数抽到该值以下时，这一波被阻断；未回暖的替身不为任何分区提供就绪额度。波次证据把全局预算与逐区核算分开列出，迁移记录标注源区与落区。分区失败区分暂时空档（区内仍有回暖中的替身或兼容落点，可随另一波恢复）与持久失衡（区内完全没有兼容落点），并随档案保存供复算。
+
 以 `/api/perchcape/` 为前缀：
 
 | 方法 | 路径 | 请求与结果 |
@@ -44,4 +46,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`zones`、`archive` 或 `web`。正式自动化测试套件留待后续。

@@ -19,4 +19,5 @@ def simulate(snapshot, waves, stress):
         results.append({'index': index} | result)
     return dict(ruleset=RULESET, status='blocked' if blocked else 'completed', waves=results,
                 drained=sorted(state.drained), end_minute=state.minute, pending=pending(state),
-                availability=check(snapshot.data['budgets'], snapshot.by('workloads'), state, ()))
+                availability=check(snapshot.data['budgets'], snapshot.by('workloads'), state, (),
+                                   snapshot.by('nodes')))

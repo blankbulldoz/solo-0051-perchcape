@@ -15,7 +15,10 @@ def read(raw):
         bound = f'{integer(int(bound[:-1]), key, 0, 100)}%'
     else:
         bound = integer(bound, key, 0, 100_000)
-    return read_scope(data) | {'selector': mapping(data.get('selector'), '预算选择器'), key: bound}
+    budget = read_scope(data) | {'selector': mapping(data.get('selector'), '预算选择器'), key: bound}
+    if 'zone_min_available' in data:
+        budget['zone_min_available'] = integer(data['zone_min_available'], 'zone_min_available', 0, 100_000)
+    return budget
 
 
 def matches(budget, pod):

@@ -15,7 +15,7 @@ def inspect(snapshot, raw, pod_key=None):
     node_capacity = NodeCapacity(nodes, state.replicas.values(), scenario.reservations(stress))
     rows = [dict(name=name, zone=node['zone'], schedulable=node['schedulable'],
                  offline=name in state.offline, **node_capacity.details(name)) for name, node in nodes.items()]
-    budgets = check(snapshot.data['budgets'], snapshot.by('workloads'), state, ())
+    budgets = check(snapshot.data['budgets'], snapshot.by('workloads'), state, (), nodes)
     result = dict(snapshot=snapshot.id, nodes=rows, budgets=budgets)
     if pod_key is not None:
         key = text(pod_key, 'Pod 标识')
