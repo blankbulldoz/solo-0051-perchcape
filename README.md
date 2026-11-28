@@ -16,7 +16,7 @@ python3 -m perchcape --port 8768
 
 ## 本地输入与接口
 
-输入为栖岬 Schema 1 JSON，样例列出节点、工作负载、Pod、卷和维护预算集合。节点和 Pod 有稳定名称及采样 UID。CPU 用毫核，内存用 MiB，等待和回暖用分钟。Pod 标签决定适用的维护预算，`node_selector`、`tolerations`、`volumes` 分别限制节点标签、污点和卷可达区。`managed`、`daemon`、`pinned` 分别代表托管、有原机常驻职责和不可撤离的 Pod。
+输入为栖岬 Schema 1 JSON，样例列出节点、工作负载、Pod、卷和维护预算集合。节点和 Pod 有稳定名称及采样 UID。CPU 用毫核，内存用 MiB，等待和回暖用分钟。Pod 标签决定适用的维护预算，`node_selector`、`tolerations`、`volumes` 分别限制节点标签、污点和卷可达区。`managed`、`daemon`、`pinned` 分别代表托管、有原机常驻职责和不可撤离的 Pod。卷可声明 `storage` 存储标识，供合并预演辨认两个集群的同名卷是否指向同一实际存储。
 
 以 `/api/perchcape/` 为前缀：
 
@@ -28,12 +28,15 @@ python3 -m perchcape --port 8768
 | POST | `inspect` | `{snapshot, pressure?, pod?}`，读容量、预算或指定 Pod 的替身候选 |
 | POST | `compare` | `{left, right}`，比较快照增删、变更及重建 |
 | POST | `rehearsals` | `{snapshot, waves, pressure?}`，逐波试算并保存证据 |
+| POST | `merges` | `{sources:[{snapshot, alias?}×2], waves, pressure?}`，合并两来源预演共享节点池 |
 | GET | `rehearsals` | 档案摘要列表 |
 | GET | `rehearsals/{id}` | 输入及结果 |
 | GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
 
 `waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+
+合并预演把两份独立快照并入同一共享节点池试算：来源各自的对象以别名限定（缺省 `left`/`right`），同名工作负载、预算、Pod 与卷各自有效、互不复写；两边 UID 相同的节点视为同一实际节点只计一次容量，规格差异按保守口径调和并列入报告；`storage` 相同的卷识别为同一实际存储并调和允许区，仅碰巧同名的卷保持各自判断。返回的 `report` 按来源列出共享对象、同名冲突与调和结果，`merged` 是合并快照摘要，波次目标使用限定名（如 `left:gull-ink`）。结果与报告一并归档，可复算、可下载。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
@@ -44,4 +47,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive`、`web` 或 `merge`。正式自动化测试套件留待后续。

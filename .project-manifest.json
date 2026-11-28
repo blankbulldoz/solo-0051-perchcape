@@ -177,7 +177,19 @@
         "limits",
         "wave-run",
         "archive",
+        "merge",
         "web"
+      ]
+    },
+    {
+      "id": "merge",
+      "name": "双源合并",
+      "responsibility": "来源限定、共享节点与存储归并、冲突报告",
+      "source_paths": [
+        "perchcape/merge.py"
+      ],
+      "consumed_by": [
+        "merge"
       ]
     }
   ],
@@ -386,6 +398,25 @@
         "archive"
       ],
       "verification": "python3 -m perchcape --quick web"
+    },
+    {
+      "id": "merge",
+      "name": "双源合并预演",
+      "entry": "POST merges",
+      "success": "同名对象各自有效，共享节点只计一次容量，先迁一方占用共享目标",
+      "failure": "两侧争抢同一共享目标时后迁一波阻断并归因到来源",
+      "steps": [
+        "以来源别名限定两份快照并归并共享节点与存储",
+        "同名对象各自有效，共享节点只计一次容量，先迁一方占用共享目标"
+      ],
+      "module_ids": [
+        "transport",
+        "merge",
+        "ingest",
+        "waves",
+        "archive"
+      ],
+      "verification": "python3 -m perchcape --quick merge"
     }
   ],
   "complexity": {

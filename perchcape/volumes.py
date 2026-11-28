@@ -1,5 +1,5 @@
 from .errors import InputError
-from .fields import obj, texts
+from .fields import obj, text, texts
 from .identity import read_scope
 
 
@@ -8,7 +8,11 @@ def read(raw):
     zones = texts(data.get('zones'), '卷允许区')
     if not zones:
         raise InputError('卷至少需要一个允许区')
-    return read_scope(data) | {'zones': zones}
+    record = read_scope(data) | {'zones': zones}
+    storage = data.get('storage')
+    if storage is not None:
+        record['storage'] = text(storage, '卷存储标识')
+    return record
 
 
 def incompatible(pod, node, volumes):

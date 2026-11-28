@@ -53,6 +53,12 @@
           <form id="compare-form" class="inline-form">
             <label for="other">对比快照</label><input id="other" required placeholder="另一份快照的摘要"><button>比较</button>
           </form>
+          <form id="merge-form" class="merge-form">
+            <label for="merge-left">合并 · 左</label><input id="merge-left" required placeholder="左侧来源快照摘要">
+            <label for="merge-right">合并 · 右</label><input id="merge-right" required placeholder="右侧来源快照摘要">
+            <label for="merge-waves">波次 JSON</label><input id="merge-waves" required placeholder='[{"nodes":["left:alpha-1"],"wait":0}]'>
+            <button>合并预演</button>
+          </form>
           <details id="checks" hidden><summary>核对详情</summary><pre id="check-result"></pre></details>
         </section>
         <section id="evidence" class="tools" aria-labelledby="evidence-title">

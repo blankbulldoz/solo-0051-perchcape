@@ -135,6 +135,13 @@ handle(el('compare-form'),'submit',async () => {
   const diff = await http('compare',{left:base.id,right:el('other').value.trim()});
   showCheck(JSON.stringify(diff.changes,null,2));
 });
+handle(el('merge-form'),'submit',async () => {
+  const record = await http('merges',{
+    sources:[{snapshot:el('merge-left').value.trim()},{snapshot:el('merge-right').value.trim()}],
+    waves:JSON.parse(el('merge-waves').value), pressure:{}});
+  showCheck(JSON.stringify({merged:record.merged,report:record.report,status:record.result.status},null,2));
+  await archiveList(record.id);
+});
 Promise.all([http('example').then(raw => load(raw,true)),archiveList()]).catch(err => {
   el('notice').textContent = err.message;
 });

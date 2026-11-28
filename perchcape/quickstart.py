@@ -35,7 +35,144 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
+def cluster(side, zone, data_storage):
+    """A small cluster draining into the shared node pool (pool-1, present in both)."""
+    return {
+        'schema': 1,
+        'label': f'{side} 小集群',
+        'nodes': [
+            {'name': f'{side}-1', 'uid': f'node-{side}-1', 'zone': zone,
+             'capacity': {'cpu': 2000, 'memory': 4096, 'slots': 4},
+             'labels': {'pool': 'shore'}, 'taints': [], 'schedulable': True},
+            {'name': f'{side}-2', 'uid': f'node-{side}-2', 'zone': zone,
+             'capacity': {'cpu': 800, 'memory': 1024, 'slots': 2},
+             'labels': {'pool': 'shore'}, 'taints': [], 'schedulable': True},
+            {'name': 'pool-1', 'uid': 'node-pool-1', 'zone': '东',
+             'capacity': {'cpu': 2000, 'memory': 4096, 'slots': 4},
+             'labels': {'pool': 'shared'}, 'taints': [], 'schedulable': True},
+        ],
+        'workloads': [
+            {'namespace': 'reef', 'name': 'api', 'desired': 1, 'warmup': 0},
+            {'namespace': 'reef', 'name': 'data', 'desired': 1, 'warmup': 0},
+        ],
+        'pods': [
+            {'name': 'api-0', 'namespace': 'reef', 'uid': f'pod-{side}-api-0', 'node': f'{side}-1',
+             'owner': 'api', 'mode': 'managed', 'ready': True, 'labels': {'app': 'api'},
+             'request': {'cpu': 1200, 'memory': 1024}, 'volumes': ['api']},
+            {'name': 'data-0', 'namespace': 'reef', 'uid': f'pod-{side}-data-0', 'node': f'{side}-2',
+             'owner': 'data', 'mode': 'managed', 'ready': True, 'labels': {'app': 'data'},
+             'request': {'cpu': 200, 'memory': 256}, 'volumes': ['data']},
+        ],
+        'volumes': [
+            {'namespace': 'reef', 'name': 'api', 'zones': ['东', '西'], 'storage': 'san-shared-01'},
+            {'namespace': 'reef', 'name': 'data', 'zones': [zone], 'storage': data_storage},
+        ],
+        'budgets': [
+            {'namespace': 'reef', 'name': 'api-floor', 'selector': {'app': 'api'}, 'max_unavailable': 1},
+        ],
+    }
+
+
+def merge_rehearsal(client):
+    alpha = client.request('snapshots', cluster('alpha', '东', 'san-alpha-02'))
+    beta = client.request('snapshots', cluster('beta', '西', 'san-beta-07'))
+    solo = {}
+    for side, snap in (('alpha', alpha), ('beta', beta)):
+        result = client.request('rehearsals', dict(snapshot=snap['id'], pressure={},
+                                                   waves=[dict(nodes=[f'{side}-1'], wait=0)]))['result']
+        solo[side] = result
+    require(all(run['status'] == 'completed' for run in solo.values()), '两侧单独预演应各自通过')
+    require(all(run['waves'][0]['moves'][0]['to_node'] == 'pool-1' for run in solo.values()),
+            '两侧单独预演都应落向共享节点池')
+
+    def merge(first, second, sources=None):
+        return client.request('merges', dict(
+            sources=sources or [dict(snapshot=alpha['id'], alias='alpha'),
+                                dict(snapshot=beta['id'], alias='beta')],
+            waves=[dict(nodes=[first], wait=0), dict(nodes=[second], wait=0)], pressure={}))
+
+    alpha_first = merge('alpha:alpha-1', 'beta:beta-1')
+    beta_first = merge('beta:beta-1', 'alpha:alpha-1')
+    require(alpha_first['merged'] == beta_first['merged'], '相同来源应合并出相同快照')
+    for record, loser in ((alpha_first, 'beta:reef/api-0'), (beta_first, 'alpha:reef/api-0')):
+        waves = record['result']['waves']
+        require(record['result']['status'] == 'blocked' and waves[0]['status'] == 'completed',
+                '合并后先迁一波应完成、后迁一波被阻断')
+        require(waves[0]['moves'][0]['to_node'] == 'pool-1', '先迁一方应占用共享节点')
+        blocker = waves[1]['blocker']
+        require(blocker['code'] == 'no_placement' and blocker['pod'] == loser,
+                '后迁一方应因争抢同一共享目标受阻')
+    require(merge('alpha:alpha-1', 'beta:beta-1')['id'] == alpha_first['id'], '重复合并应返回相同档案')
+    require(client.request(f"rehearsals/{alpha_first['id']}/replay")['matches'], '合并预演应可复算')
+
+    merged = client.request(f"snapshots/{alpha_first['merged']}")
+    pods = {f"{pod['namespace']}/{pod['name']}" for pod in merged['pods']}
+    require(pods == {'alpha:reef/api-0', 'alpha:reef/data-0', 'beta:reef/api-0', 'beta:reef/data-0'},
+            '任一方的副本都不应被同名覆盖')
+    budgets = {f"{row['namespace']}/{row['name']}" for row in merged['budgets']}
+    require(budgets == {'alpha:reef/api-floor', 'beta:reef/api-floor'}, '双方预算记录都应保留')
+    nodes = {node['name'] for node in merged['nodes']}
+    require(nodes == {'alpha:alpha-1', 'alpha:alpha-2', 'beta:beta-1', 'beta:beta-2', 'pool-1'},
+            '共享节点应只计一次容量')
+    rows = {row['budget']: row for row in alpha_first['result']['availability']}
+    require(set(rows) == budgets and all(row['desired'] == 1 for row in rows.values()),
+            '预算应按来源分别核算')
+
+    report = alpha_first['report']
+    require({entry['node'] for entry in report['nodes']['shared']} == {'pool-1'},
+            '共享节点应按 UID 归并并可追溯')
+    collisions = {entry['volume']: entry['relation'] for entry in report['volumes']['name_collisions']}
+    require(collisions == {'reef/api': 'shared_storage', 'reef/data': 'distinct'},
+            '同名卷应区分共享存储与碰巧同名')
+    shared = report['volumes']['shared_storage']
+    require(len(shared) == 1 and shared[0]['storage'] == 'san-shared-01'
+            and {item['source'] for item in shared[0]['volumes']} == {'alpha', 'beta'},
+            '共享存储应追溯到双方来源')
+    require({entry['workload'] for entry in report['workloads']['name_collisions']}
+            == {'reef/api', 'reef/data'}, '同名工作负载应各自有效并列明')
+    require({entry['budget'] for entry in report['budgets']['name_collisions']}
+            == {'reef/api-floor'}, '同名预算应各自有效并列明')
+
+    view = client.request('inspect', dict(snapshot=alpha_first['merged'], pod='beta:reef/data-0'))
+    reasons = {row['node']: {reason['code'] for reason in row['reasons']} for row in view['candidates']}
+    require('volume_zone' in reasons['pool-1'] and 'volume_zone' not in reasons['beta:beta-1'],
+            '乙侧 data 卷应按自己的允许区判断目标节点')
+    view = client.request('inspect', dict(snapshot=alpha_first['merged'], pod='alpha:reef/api-0'))
+    require(all('volume_zone' not in {reason['code'] for reason in row['reasons']}
+                for row in view['candidates']), '共享存储卷对两侧区域都应可挂载')
+
+    skewed = deepcopy(cluster('beta', '西', 'san-beta-07'))
+    skewed['volumes'][0]['zones'] = ['东']
+    skew_id = client.request('snapshots', skewed)['id']
+    record = merge('alpha:alpha-1', 'beta:beta-1',
+                   sources=[dict(snapshot=alpha['id'], alias='alpha'), dict(snapshot=skew_id, alias='beta')])
+    conflicts = record['report']['volumes']['zone_conflicts']
+    require(len(conflicts) == 1 and conflicts[0]['storage'] == 'san-shared-01'
+            and conflicts[0]['reconciled'] == ['东'], '共享存储允许区不一致应取交集并上报')
+    zones = {f"{vol['namespace']}/{vol['name']}": vol['zones']
+             for vol in client.request(f"snapshots/{record['merged']}")['volumes']}
+    require(zones['alpha:reef/api'] == ['东'] and zones['beta:reef/api'] == ['东'],
+            '两侧同名共享卷应使用一致的调和结果')
+
+    defaulted = client.request('merges', dict(
+        sources=[dict(snapshot=alpha['id']), dict(snapshot=beta['id'])],
+        waves=[dict(nodes=['left:alpha-1'], wait=0), dict(nodes=['right:beta-1'], wait=0)], pressure={}))
+    require(defaulted['result']['waves'][1]['blocker']['pod'] == 'right:reef/api-0',
+            '未指定别名时应默认 left/right')
+    client.request('merges', dict(sources=[dict(snapshot=alpha['id'], alias='x'),
+                                         dict(snapshot=alpha['id'], alias='x')],
+                                  waves=[dict(nodes=['x:alpha-1'], wait=0)]), 400)
+    client.request('merges', dict(sources=[dict(snapshot=alpha['id'])],
+                                  waves=[dict(nodes=['left:alpha-1'], wait=0)]), 400)
+    return {'merged': alpha_first['merged'], 'archive': alpha_first['id'],
+            'alpha_first': alpha_first['result']['waves'][1]['blocker']['pod'],
+            'beta_first': beta_first['result']['waves'][1]['blocker']['pod'],
+            'shared_storage': shared[0]['storage'], 'zone_conflicts': len(conflicts)}
+
+
 def explore(client, kind):
+    if kind == 'merge':
+        return merge_rehearsal(client)
     original = client.request('example')
     snapshot = client.request('snapshots', original)
     key = snapshot['id']
@@ -134,7 +271,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'web', 'merge') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)
