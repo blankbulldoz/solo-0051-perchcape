@@ -1,0 +1,91 @@
+[
+ {
+  "case": "B-two-4",
+  "phase": "offline-replay",
+  "rehearsal_id": "78ce06a18edf380b45718561d8ff4ab99c253037d674d4ba015beea45cfd375a",
+  "result_sha256": "dc057f176a9e30c1ef190eb2b7f14ac05b2dd49658be15cc128386938f70fe88",
+  "matches_index": true
+ },
+ {
+  "case": "B-one-ink",
+  "phase": "offline-replay",
+  "rehearsal_id": "627c082436c2d9a50276d9836937199775d29427e91cab91bfd75d24636e3edd",
+  "result_sha256": "2ff3368c12c4882ba8132cd4a2be4e2eb18175348b674f3e7c05cd98397c9da8",
+  "matches_index": true
+ },
+ {
+  "case": "Z-one-ink",
+  "phase": "offline-replay",
+  "rehearsal_id": "326fc1cb235bd86c3430165162a0d9f51585df11d20ae2f084a9182bf39f27e9",
+  "result_sha256": "33a6b97518512e3f99afa84febafe3565eb30125b38d2c5320ceb056941e1f2d",
+  "matches_index": true
+ },
+ {
+  "case": "W-two-3",
+  "phase": "offline-replay",
+  "rehearsal_id": "5ff0d83e41dbbab1b4ee14bed334173fd27af8d0f1a2c9acdbc15b644e9ae2d6",
+  "result_sha256": "6f8a0e0be971b72ad0d67a2758d459fa4cf92499d82748bb4b58bd797b37fcfb",
+  "matches_index": true
+ },
+ {
+  "case": "B-two-3",
+  "phase": "offline-replay",
+  "rehearsal_id": "f8cb2c40fef11bc21ac3790b32b05e4344290d8a12a9bd06bd4d1d01a4022e87",
+  "result_sha256": "f17dc18136363e32a6af2c430b0e782dc519cba49aca71973ce28f05604b8ac5",
+  "matches_index": true
+ },
+ {
+  "case": "B-rev-4",
+  "phase": "offline-replay",
+  "rehearsal_id": "41637834301af2d713f943cf9207a7203357336935b2f5b140dd8a52434ef463",
+  "result_sha256": "36fbb262bbbd3cea104d4e7075008ab582bb89983d5453cb782a32983aa4bfdb",
+  "matches_index": true
+ },
+ {
+  "case": "Z-two-4",
+  "phase": "offline-replay",
+  "rehearsal_id": "7095e309e9a9180dbbd8ed703c71be3a3299b2fb8fd2d3c8c0b8f46e282fdbf7",
+  "result_sha256": "e1b092b11bf59843d451dffac226e0d001f03d16d7b360b99cc37a4e4a0c37bb",
+  "matches_index": true
+ },
+ {
+  "pair": [
+   "B-two-4",
+   "B-two-3"
+  ],
+  "distinguishing_field": "status",
+  "why": "同快照、同目标；低谷 3 分钟时第二波阻断，4 分钟时通过。"
+ },
+ {
+  "pair": [
+   "B-two-4",
+   "B-rev-4"
+  ],
+  "distinguishing_field": "itinerary",
+  "why": "同快照、同目标；倒序后 beacon-1 第 4 分钟回暖、beacon-0 第 8 分钟，末态就绪数相同但落位与回暖时刻不同。"
+ },
+ {
+  "pair": [
+   "B-one-ink",
+   "Z-one-ink"
+  ],
+  "distinguishing_field": "zone",
+  "why": "同目标、同末态就绪数 2/4/1；鹤滩改判河西后 beacon-0 改落 gull-sand。"
+ },
+ {
+  "case": "L-sand-1",
+  "phase": "refuse-claim",
+  "missing": [
+   "原快照文件（reference 为空）",
+   "原规范波次输入（仅存线索，不可复算）"
+  ]
+ },
+ {
+  "case": "L-sand-1",
+  "phase": "fetch-by-index",
+  "snapshot": "ac19cdc78e93bac3f2480e67c0ccb5e652db1f6ea47ff033a063dba04c8b0cea",
+  "rehearsal_id": "b67bf127ce32b0f0ccd238e1a4275ffef561baf26ed2067c0e77ef0046b757f2",
+  "replay_matches": true,
+  "matches_summary_digest": true
+ }
+]
