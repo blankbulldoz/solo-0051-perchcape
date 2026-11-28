@@ -14,8 +14,10 @@ class Replica:
     def ready(self, minute):
         return self.ready_at is not None and self.ready_at <= minute
 
-    def replace_on(self, node, minute, warmup):
-        return replace(self, node=node, ready_at=minute + warmup, generation=self.generation + 1)
+    def replace_on(self, node, minute, warmup, ready_at=None):
+        return replace(self, node=node,
+                       ready_at=minute + warmup if ready_at is None else ready_at,
+                       generation=self.generation + 1)
 
 
 @dataclass

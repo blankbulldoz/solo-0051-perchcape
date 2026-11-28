@@ -66,5 +66,12 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:0; color:var(-
 .evidence-row { display:flex; flex-wrap:wrap; align-items:center; gap:9px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; }
 .evidence-row code { margin-right:auto; }
 #replay-result { color:var(--muted); font-size:13px; }
+.heat-button { background:var(--accent); }
+.heat-button:hover { background:#0a7d74; }
+.heat-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:8px; }
+.heat-warn { color:#862e1a; background:#fbe6df; padding:4px 9px; border-radius:6px; font-weight:700; font-size:12px; }
+.heat-meter { border:1px solid var(--line); border-radius:8px; padding:6px 12px; margin:10px 0; background:#f8fbfa; }
+.heat-jobs { margin:10px 0; padding-left:20px; display:grid; gap:8px; }
+.heat-skip { border-left:3px solid #c1624a; padding-left:8px; }
 @media (max-width:780px) { .layout { grid-template-columns:1fr; } .workspace { padding-top:20px; } }
 @media (max-width:410px) { .zones { grid-template-columns:1fr; } .header-caption { display:none; } }

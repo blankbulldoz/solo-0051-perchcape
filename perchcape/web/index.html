@@ -32,6 +32,7 @@
             <textarea id="reserve" rows="3" placeholder='{"gull-sand":{"cpu":300}}'></textarea>
           </details>
           <button class="main-button" type="submit">运行预演 <span aria-hidden="true">→</span></button>
+          <button type="button" id="preheat-run" class="main-button heat-button">镜像预热安排 <span aria-hidden="true">⏳</span></button>
         </form>
         <p id="notice" role="status"></p>
       </aside>
@@ -39,6 +40,11 @@
         <section class="topology" aria-labelledby="topology-title">
           <div class="section-head"><h2 id="topology-title">撤离前节点拓扑</h2><span class="legend">余量 / CPU 毫核</span></div>
           <div id="nodes" class="zones"></div>
+        </section>
+        <section class="results" aria-labelledby="preheat-title" id="preheat-panel" hidden>
+          <div class="section-head"><h2 id="preheat-title">镜像预热安排</h2><span id="preheat-badge" class="badge">待安排</span></div>
+          <p id="preheat-summary" class="summary">运行预热安排后查看预拉节点、共享层复用与跨区流量对比。</p>
+          <div id="preheat-result"></div>
         </section>
         <section class="results" aria-labelledby="results-title">
           <div class="section-head"><h2 id="results-title">波次记录</h2><span id="result-badge" class="badge">待预演</span></div>

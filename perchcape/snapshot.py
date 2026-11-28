@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from . import budget_policy, nodes, pods, volumes, workloads
+from . import budget_policy, images, nodes, pods, volumes, workloads
 from .canonical import fingerprint
 from .errors import InputError
 from .fields import array, integer, obj, text
@@ -38,7 +38,11 @@ def read(raw):
         normalized[kind] = sorted(records, key=key)
     snapshot = Snapshot(normalized)
     verify_references(snapshot)
-    return snapshot
+    node_names = {node['name'] for node in normalized['nodes']}
+    zones = {node['zone'] for node in normalized['nodes']}
+    normalized['preheat'] = images.read(
+        data.get('preheat', {}), node_names, zones, snapshot.by('workloads'), normalized['pods'])
+    return Snapshot(normalized)
 
 
 def verify_references(snapshot):

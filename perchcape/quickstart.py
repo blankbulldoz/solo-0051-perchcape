@@ -121,6 +121,27 @@ def explore(client, kind):
                 '历史档案不一致或不可复算')
         client.request(f'rehearsals/{"b" * 64}/bundle', status=404)
         return {'id': identity, 'matches': replay['matches']}
+    if kind == 'preheat':
+        report = client.request('preheats', dict(snapshot=key, waves=[first, second]))
+        result = report['result']
+        require(result['status'] == 'ready' and result['window_met'], '预热方案未在准备窗口内达标')
+        # 不预热基线被预算阻断，预热后两波均可推进。
+        require(result['baseline']['status'] == 'blocked' and result['preheat']['status'] == 'completed',
+                '未体现预热对回暖预算的挽救')
+        # 预热把窗口内拉取流量降为零（层已在承接节点就绪）。
+        require(result['traffic']['runtime_baseline_local_mib'] > 0
+                and result['traffic']['runtime_preheat_local_mib'] == 0
+                and result['traffic']['runtime_local_avoided_mib'] > 0, '跨区/区内拉取流量对比错误')
+        # 只给真正承接替身的节点安排预热。
+        landed = {move['to_node'] for wave in result['preheat']['waves'] for move in wave.get('moves', [])}
+        require({job['node'] for job in result['schedule']} <= landed, '预热落到了不承接替身的节点')
+        replay = client.request(f'preheats/{report["id"]}/replay')
+        require(replay['matches'], '预热档案复算不一致')
+        client.request('preheats', dict(snapshot='a' * 64, waves=[first]), status=404)
+        return dict(status=result['status'],
+                    local_avoided=result['traffic']['runtime_local_avoided_mib'],
+                    cross_avoided=result['traffic']['runtime_cross_avoided_mib'],
+                    jobs=len(result['schedule']))
     if kind == 'web':
         html = client.request('/', api=False)
         client.request('/app.js', api=False)
@@ -134,7 +155,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'preheat', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

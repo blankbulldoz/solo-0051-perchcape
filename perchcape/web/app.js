@@ -1,4 +1,4 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, rehearsal, preheat as renderPreheat } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
@@ -64,6 +64,9 @@ async function load(raw, demo = false) {
   el('result').replaceChildren();
   el('result-badge').textContent = '待预演';
   delete el('result-badge').dataset.state;
+  el('preheat-panel').hidden = true;
+  el('preheat-result').replaceChildren();
+  el('preheat-badge').textContent = '待安排';
   el('summary').textContent = '运行预演后查看落位、可用性预算和替身回暖时间。';
   el('checks').hidden = true;
   topology(el('nodes'), state.nodes);
@@ -89,6 +92,29 @@ async function submit() {
   topology(el('nodes'), census.nodes);
   rehearsal(el('result'), result);
   await archiveList(record.id);
+}
+
+async function planPreheat() {
+  if (!base) throw new Error('请先导入快照');
+  if (!base.preheat) throw new Error('该快照缺少镜像预热事实（preheat）');
+  const waves = Array.from(el('waves').children).map(row => {
+    const [nodes, wait] = row.querySelectorAll('input');
+    return {nodes:words(nodes.value), wait:Number(wait.value)};
+  });
+  const record = await http('preheats', {snapshot:base.id, waves, pressure:pressure()});
+  const result = record.result;
+  el('preheat-panel').hidden = false;
+  el('preheat-badge').dataset.state = result.status === 'ready' ? 'completed' : 'blocked';
+  const label = {ready:'窗口可达', at_risk:'窗口存疑', infeasible:'预热前已阻断'}[result.status] || result.status;
+  el('preheat-badge').textContent = label;
+  if (result.status !== 'infeasible') {
+    const t = result.traffic;
+    el('preheat-summary').textContent =
+      `规避窗口内跨区 ${t.runtime_cross_avoided_mib} MiB、区内 ${t.runtime_local_avoided_mib} MiB · 全周期跨区净省 ${t.lifecycle_cross_saved_mib} MiB`;
+  } else {
+    el('preheat-summary').textContent = '落位或预算在预热前已阻断，请先解除阻断。';
+  }
+  renderPreheat(el('preheat-result'), result);
 }
 
 async function archiveList(latest) {
@@ -125,6 +151,7 @@ handle(el('file'),'change',async e => {
 });
 handle(el('append'),'click',() => addWave());
 handle(el('form'),'submit',submit);
+handle(el('preheat-run'),'click',planPreheat);
 handle(el('list'),'click',() => archiveList());
 handle(el('inspect-form'),'submit',async () => {
   const view = await http('inspect',{snapshot:base.id,pod:el('pod').value,pressure:pressure()});

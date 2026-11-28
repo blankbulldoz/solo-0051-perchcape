@@ -321,5 +321,44 @@
       },
       "min_available": 1
     }
-  ]
+  ],
+  "preheat": {
+    "layers": [
+      {"name": "base-os", "size": 400},
+      {"name": "jre-17", "size": 260},
+      {"name": "beacon-app", "size": 340},
+      {"name": "sounder-app", "size": 180},
+      {"name": "relay-app", "size": 120}
+    ],
+    "images": [
+      {"name": "registry/perchcape/beacon:1.4", "layers": ["base-os", "jre-17", "beacon-app"]},
+      {"name": "registry/perchcape/sounder:2.0", "layers": ["base-os", "jre-17", "sounder-app"]},
+      {"name": "registry/perchcape/relay:0.9", "layers": ["base-os", "relay-app"]}
+    ],
+    "workload_images": [
+      {"namespace": "estuary", "workload": "beacon", "image": "registry/perchcape/beacon:1.4"},
+      {"namespace": "estuary", "workload": "sounder", "image": "registry/perchcape/sounder:2.0"},
+      {"namespace": "estuary", "workload": "relay", "image": "registry/perchcape/relay:0.9"}
+    ],
+    "caches": [
+      {"node": "gull-ink", "images": ["registry/perchcape/beacon:1.4", "registry/perchcape/sounder:2.0"]},
+      {"node": "gull-sand", "images": ["registry/perchcape/beacon:1.4"]},
+      {"node": "heron-shale", "images": []},
+      {"node": "tern-reed", "images": ["registry/perchcape/sounder:2.0"]},
+      {"node": "tern-flint", "images": []},
+      {"node": "rail-mist", "images": []}
+    ],
+    "throughput": [
+      {"zone": "河东", "local": 600, "cross": 250},
+      {"zone": "河西", "local": 500, "cross": 200}
+    ],
+    "windows": [
+      {"node": "heron-shale", "minutes": 6},
+      {"node": "gull-sand", "minutes": 4},
+      {"node": "gull-ink", "minutes": 0},
+      {"node": "tern-reed", "minutes": 3},
+      {"node": "tern-flint", "minutes": 0},
+      {"node": "rail-mist", "minutes": 0}
+    ]
+  }
 }

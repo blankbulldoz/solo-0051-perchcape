@@ -22,6 +22,8 @@ class API:
                 return inspection.compare(self.archive, data.get('left'), data.get('right'))
             if route == 'rehearsals':
                 return self.archive.record(data.get('snapshot'), data, data.get('pressure', {}))
+            if route == 'preheats':
+                return self.archive.plan_preheat(data.get('snapshot'), data, data.get('pressure', {}))
         if verb == 'GET':
             if route == 'health':
                 return {'status': 'ok'}
@@ -29,12 +31,19 @@ class API:
                 return example.sample()
             if route == 'rehearsals':
                 return {'ids': self.archive.store.keys('rehearsals')}
+            if route == 'preheats':
+                return {'ids': self.archive.store.keys('preheats')}
             group, _, key = route.partition('/')
             if group == 'snapshots' and key:
                 return {'id': key, **self.archive.input(key).data}
             if group == 'rehearsals' and key:
                 identity, _, action = key.partition('/')
                 operations = {'': self.archive.get, 'bundle': self.archive.bundle, 'replay': self.archive.replay}
+                if action in operations:
+                    return operations[action](identity)
+            if group == 'preheats' and key:
+                identity, _, action = key.partition('/')
+                operations = {'': self.archive.get_preheat, 'replay': self.archive.replay_preheat}
                 if action in operations:
                     return operations[action](identity)
         raise MissingError('接口不存在')
