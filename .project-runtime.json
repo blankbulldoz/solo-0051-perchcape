@@ -51,6 +51,10 @@
       "command": "python3 -m perchcape --quick archive"
     },
     {
+      "workflow_id": "switch",
+      "command": "python3 -m perchcape --quick switch"
+    },
+    {
       "workflow_id": "web",
       "command": "python3 -m perchcape --quick web"
     }

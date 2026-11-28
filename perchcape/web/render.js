@@ -1,5 +1,6 @@
-export const statusLabel = {completed:'可推进', blocked:'已阻断', skipped:'未执行'};
-const causes = {node_offline:'节点不可用', node_closed:'节点已关闭调度', node_selector:'节点标签不匹配', taints:'缺少污点容忍', volume_zone:'卷不可在该区挂载', resources:'资源余量不足', target_offline:'维护目标已不可用', pinned_pod:'目标含固定 Pod', budget:'可用性预算阻断', no_placement:'未找到完整落位'};
+export const statusLabel = {completed:'可推进', blocked:'已阻断', skipped:'未执行', inherited:'已继承', dropped:'已放弃', held:'待处置'};
+export const originLabel = {previous:'沿用上次方案', planned:'本次新算'};
+const causes = {node_offline:'节点不可用', node_closed:'节点已关闭调度', node_selector:'节点标签不匹配', taints:'缺少污点容忍', volume_zone:'卷不可在该区挂载', resources:'资源余量不足', target_offline:'维护目标已不可用', target_absent:'新快照中没有维护目标', pinned_pod:'目标含固定 Pod', budget:'可用性预算阻断', no_placement:'未找到完整落位', node_absent:'节点已从快照消失', node_unknown:'旧预演未记录该节点', node_replaced:'同名节点已重建', managed_pods_present:'节点上仍有托管 Pod', pod_absent:'Pod 已不存在', still_on_source:'Pod 仍在原节点', wrong_node:'Pod 不在预测落点', mode_changed:'Pod 模式已变化', owner_changed:'Pod 归属已变化'};
 
 export function put(parent, tag, message, className) {
   const item = document.createElement(tag);
@@ -38,8 +39,12 @@ export function rehearsal(root, result) {
   root.replaceChildren();
   for (const wave of result.waves) {
     const row = put(root, 'li', '');
-    put(row, 'strong', `${wave.nodes.join('、')} · ${statusLabel[wave.status]}`);
-    if (wave.minute === null) continue;
+    const origin = wave.origin && wave.origin !== 'planned' ? ` · ${originLabel[wave.origin]}` : '';
+    put(row, 'strong', `${wave.nodes.join('、')} · ${statusLabel[wave.status]}${origin}`);
+    if (wave.minute === null) {
+      if (wave.status === 'inherited') put(row, 'p', '沿用上次已验证的撤离，不再重新计划。', 'wave-meta');
+      continue;
+    }
     put(row, 'p', `第 ${wave.minute} 分钟 · 等待 ${wave.wait} 分钟`, 'wave-meta');
     if (wave.blocker) {
       put(row, 'p', reason(wave.blocker), 'wave-meta');
@@ -50,7 +55,12 @@ export function rehearsal(root, result) {
       }
     }
     for (const move of wave.moves) {
-      put(row, 'p', `${move.pod}　${move.from_node} → ${move.to_node}　·　第 ${move.ready_at} 分钟就绪`, 'move');
+      if (move.inherited) {
+        const drift = move.drift && move.drift.length ? ` · 实测差异 ${move.drift.join('/')}` : '';
+        put(row, 'p', `${move.pod}　已在 ${move.to_node}${move.ready ? ' · 就绪' : ' · 未就绪'}${drift}`, 'move');
+      } else {
+        put(row, 'p', `${move.pod}　${move.from_node} → ${move.to_node}　·　第 ${move.ready_at} 分钟就绪`, 'move');
+      }
     }
     if (wave.retained.length) put(row, 'p', `原机保留 ${wave.retained.join('、')}`, 'wave-meta');
     if (wave.budgets.length || wave.recovered.length) {

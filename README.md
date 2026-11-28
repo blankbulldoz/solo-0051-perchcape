@@ -28,12 +28,29 @@ python3 -m perchcape --port 8768
 | POST | `inspect` | `{snapshot, pressure?, pod?}`，读容量、预算或指定 Pod 的替身候选 |
 | POST | `compare` | `{left, right}`，比较快照增删、变更及重建 |
 | POST | `rehearsals` | `{snapshot, waves, pressure?}`，逐波试算并保存证据 |
+| POST | `continuations` | `{snapshot, previous, decisions?}`，在新快照上续跑旧预演未完成的波次 |
 | GET | `rehearsals` | 档案摘要列表 |
 | GET | `rehearsals/{id}` | 输入及结果 |
 | GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
 
 `waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+
+## 中途续跑
+
+维护执行到一半时，集群可能已经换节点或发生容量漂移。`POST continuations` 用一份新快照接管旧档案里没跑完的波次：
+
+```json
+{"snapshot":"新快照摘要","previous":"旧预演摘要","decisions":{"2":"retry"}}
+```
+
+服务不会相信旧结论，而是逐条核对新快照里真实存在的 Pod、节点和卷：
+
+- 旧记录标记完成、且新快照仍能对上证据的动作记为 `inherited`，直接计入已撤离节点与容量占用，本轮不再重新计划。
+- 证据对不上（节点同名重建、托管 Pod 回到原机、Pod 消失或已改挂别处、卷落区不再成立）的波次记为 `rejected`，暂不推进，必须用 `decisions` 显式选择 `retry`（按新快照重做）或 `drop`（放弃该波）。
+- 尚未开始的波次按新快照继续，正常受预算、放置和等待约束。
+
+未给出处置时返回 `status: "needs_decision"` 与 `decisions_required`，此时只返回预演视图而不入档。给出完整处置后结果写入档案，`replay` 只凭新旧两份冻结输入即可复算出相同结果。继承与否决的逐项理由在 `result.inheritance` 中，包含 UID、就绪状态、请求量和卷的实测差异（`drift`）。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
@@ -44,4 +61,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive`、`switch` 或 `web`。`switch` 使用 `examples/estuary.json` 与 `examples/estuary-resume.json` 演示一次部分继承、部分被否决的续跑。正式自动化测试套件留待后续。

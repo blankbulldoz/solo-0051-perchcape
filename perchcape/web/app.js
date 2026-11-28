@@ -135,6 +135,58 @@ handle(el('compare-form'),'submit',async () => {
   const diff = await http('compare',{left:base.id,right:el('other').value.trim()});
   showCheck(JSON.stringify(diff.changes,null,2));
 });
+
+const inheritanceLabel = {inherited:'已继承', rejected:'需处置', unfinished:'未完成', dropped:'已放弃'};
+
+function decisions() {
+  const chosen = {};
+  for (const select of el('continue-controls').querySelectorAll('select')) {
+    if (select.value) chosen[select.dataset.index] = select.value;
+  }
+  return chosen;
+}
+
+function showInheritance(ledger) {
+  const root = el('continue-controls');
+  root.replaceChildren();
+  for (const wave of ledger.waves) {
+    const row = put(root, 'div', '', 'continue-row');
+    put(row, 'strong', `波次 ${wave.index} · ${wave.nodes.join('、')} · ${inheritanceLabel[wave.status] || wave.status}`);
+    if (wave.status === 'rejected') {
+      put(row, 'p', wave.reasons.map(reason).join('；'), 'wave-meta');
+      const select = put(put(row, 'label', '处置'), 'select');
+      select.dataset.index = String(wave.index);
+      for (const [value, text] of [['','未决定'],['retry','重试'],['drop','放弃']]) {
+        put(select, 'option', text).value = value;
+      }
+    } else if (wave.status === 'inherited') {
+      for (const move of wave.moves) {
+        const drift = move.drift.length ? ` · 与预测不同：${move.drift.join('/')}` : '';
+        put(row, 'p', `${move.pod} 已在 ${move.to_node}${move.ready ? ' · 就绪' : ' · 未就绪'}${drift}`, 'wave-meta');
+      }
+    } else {
+      put(row, 'p', `上次记录为 ${wave.previous}，本次按新快照重新计算`, 'wave-meta');
+    }
+  }
+}
+
+async function continueRun() {
+  const record = el('continue-record').value.trim();
+  const result = await http('continuations', {snapshot:base.id, previous:record, decisions:decisions()});
+  el('continue-result').textContent = '';
+  showInheritance(result.inheritance);
+  if (result.status === 'needs_decision') {
+    el('continue-result').textContent = `待处置波次：${result.decisions_required.join('、')}`;
+    return;
+  }
+  el('result-badge').dataset.state = result.result.status;
+  el('result-badge').textContent = statusLabel[result.result.status];
+  el('summary').textContent = `续跑至第 ${result.result.end_minute} 分钟 · 继承 ${result.result.inheritance.inherited.length} 波 · 已撤离 ${result.result.drained.length} 个节点`;
+  rehearsal(el('result'), result.result);
+  await archiveList(result.id);
+}
+
+handle(el('continue-form'),'submit',continueRun);
 Promise.all([http('example').then(raw => load(raw,true)),archiveList()]).catch(err => {
   el('notice').textContent = err.message;
 });

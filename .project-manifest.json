@@ -20,7 +20,8 @@
         "plan",
         "risk",
         "archive",
-        "web"
+        "web",
+        "switch"
       ]
     },
     {
@@ -50,7 +51,8 @@
       "consumed_by": [
         "snapshot",
         "compare",
-        "archive"
+        "archive",
+        "switch"
       ]
     },
     {
@@ -67,7 +69,8 @@
         "snapshot",
         "limits",
         "volume",
-        "placement"
+        "placement",
+        "switch"
       ]
     },
     {
@@ -83,7 +86,8 @@
         "volume",
         "placement",
         "wave-run",
-        "risk"
+        "risk",
+        "switch"
       ]
     },
     {
@@ -113,7 +117,8 @@
         "budget",
         "wave-run",
         "plan",
-        "risk"
+        "risk",
+        "switch"
       ]
     },
     {
@@ -135,6 +140,19 @@
       ]
     },
     {
+      "id": "continuation",
+      "name": "跨快照续跑",
+      "responsibility": "已完成动作的实际复核、继承与显式否决",
+      "source_paths": [
+        "perchcape/continuation.py"
+      ],
+      "consumed_by": [
+        "switch",
+        "archive",
+        "web"
+      ]
+    },
+    {
       "id": "timeline",
       "name": "运行态与回暖",
       "responsibility": "替身代次、就绪分钟、故障集合",
@@ -145,7 +163,8 @@
       "consumed_by": [
         "budget",
         "plan",
-        "risk"
+        "risk",
+        "switch"
       ]
     },
     {
@@ -160,7 +179,8 @@
         "compare",
         "limits",
         "volume",
-        "placement"
+        "placement",
+        "switch"
       ]
     },
     {
@@ -177,7 +197,8 @@
         "limits",
         "wave-run",
         "archive",
-        "web"
+        "web",
+        "switch"
       ]
     }
   ],
@@ -386,6 +407,29 @@
         "archive"
       ],
       "verification": "python3 -m perchcape --quick web"
+    },
+    {
+      "id": "switch",
+      "name": "跨快照续跑",
+      "entry": "POST continuations",
+      "success": "已确认进度继承并占用容量，未完成波次从新快照继续",
+      "failure": "已完成动作对不上实际证据时须显式重试或放弃",
+      "steps": [
+        "逐条用新快照核对旧档案的已完成动作与实际 Pod、节点和卷",
+        "能对上证据的动作记为继承，不再重复计划",
+        "对不上的波次记为被否决，处置后才推进后续波次"
+      ],
+      "module_ids": [
+        "transport",
+        "archive",
+        "ingest",
+        "observation",
+        "continuation",
+        "waves",
+        "capacity",
+        "availability"
+      ],
+      "verification": "python3 -m perchcape --quick switch"
     }
   ],
   "complexity": {

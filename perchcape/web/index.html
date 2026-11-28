@@ -59,6 +59,17 @@
           <div class="section-head"><h2 id="evidence-title">交接档案</h2><button id="list" type="button" class="subtle">刷新</button></div>
           <div id="evidence-list"></div>
           <p id="replay-result" role="status"></p>
+          <details id="continue-panel">
+            <summary>从新快照续跑</summary>
+            <p class="wave-meta">载入新快照后，对上一次未完成的预演续跑。已确认的撤离会被继承，不再重做。</p>
+            <div id="continue-controls" class="continue-controls"></div>
+            <form id="continue-form" class="inline-form">
+              <label for="continue-record">上一次档案</label>
+              <input id="continue-record" required placeholder="未完成预演的摘要">
+              <button>续跑</button>
+            </form>
+            <p id="continue-result" role="status"></p>
+          </details>
         </section>
       </div>
     </div>

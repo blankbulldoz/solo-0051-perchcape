@@ -121,6 +121,8 @@ def explore(client, kind):
                 '历史档案不一致或不可复算')
         client.request(f'rehearsals/{"b" * 64}/bundle', status=404)
         return {'id': identity, 'matches': replay['matches']}
+    if kind == 'switch':
+        return switch(client, key, original)
     if kind == 'web':
         html = client.request('/', api=False)
         client.request('/app.js', api=False)
@@ -132,9 +134,73 @@ def explore(client, kind):
     raise RuntimeError(f'未知示例 {kind}')
 
 
+def switch(client, key, original):
+    """Continue a half-run plan on a re-sampled cluster and inherit only evidence."""
+    from .example import resume_sample
+    successor = client.request('snapshots', resume_sample())['id']
+    plan = [dict(nodes=['gull-ink'], wait=0), dict(nodes=['gull-sand'], wait=4),
+            dict(nodes=['tern-reed'], wait=4)]
+    previous = client.request('rehearsals', dict(snapshot=key, waves=plan, pressure={}))
+    held = client.request('continuations', dict(snapshot=successor, previous=previous['id']))
+    require(held['status'] == 'needs_decision' and held['decisions_required'] == [2],
+            '被否决的完成记录没有要求显式处置')
+    heals = client.request('continuations',
+                           dict(snapshot=successor, previous=previous['id'],
+                                decisions={'2': 'retry'}))
+    drops = client.request('continuations',
+                           dict(snapshot=successor, previous=previous['id'],
+                                decisions={'2': 'drop'}))
+    inherited = heals['result']['inheritance']
+    require(inherited['inherited'] == [1] and inherited['rejected'] == [2]
+            and inherited['drained'] == ['gull-ink'], '继承判定或已撤离节点不正确')
+    confirmed = {row['pod']: row for row in inherited['confirmed']}
+    require(confirmed['estuary/beacon-0']['uid'] == 'pod-beacon-0-2'
+            and confirmed['estuary/beacon-0']['ready']
+            and set(confirmed['estuary/beacon-0']['volumes']) == {'soundings', 'tide-gauge'}
+            and confirmed['estuary/sounder-0']['request'] == {'cpu': 450, 'memory': 512},
+            '实际快照的替身容量、卷或就绪状态没有被继承')
+    first = heals['result']['waves'][0]
+    require(first['status'] == 'inherited' and first['origin'] == 'previous'
+            and all(move['inherited'] and move['ready_at'] is None for move in first['moves']),
+            '已完成的迁移被重新计划')
+    require(heals['result']['waves'][1]['status'] == 'completed'
+            and heals['result']['waves'][1]['origin'] == 'previous'
+            and heals['result']['waves'][1]['moves'],
+            '重试的波次没有按新快照再次撤离')
+    reasons = {reason['code'] for entry in inherited['waves'] for reason in entry['reasons']}
+    require({'node_replaced', 'managed_pods_present', 'still_on_source'} <= reasons,
+            '被否决波次的证据缺口没有逐项说明')
+    require(drops['result']['waves'][1]['status'] == 'dropped'
+            and drops['result']['status'] == 'completed'
+            and drops['result']['drained'] == ['gull-ink', 'tern-reed'],
+            '放弃被否决波次后未继续剩余波次')
+    for record in (heals, drops):
+        replay = client.request(f'rehearsals/{record["id"]}/replay')
+        bundle = client.request(f'rehearsals/{record["id"]}/bundle')
+        require(replay['matches'] and replay['result'] == record['result'],
+                '续跑档案不能仅凭两份输入复算')
+        require(bundle['continuation']['record'] == previous['id']
+                and bundle['continuation']['snapshot']['label'] == original['label']
+                and bundle['snapshot']['label'] == resume_sample()['label'],
+                '续跑档案未同时导出新旧两份输入')
+    require(heals['id'] != drops['id'] and heals['id']
+            == client.request('continuations',
+                              dict(snapshot=successor, previous=previous['id'],
+                                   decisions={'2': 'retry'}))['id'],
+            '续跑档案标识不稳定')
+    client.request('continuations',
+                   dict(snapshot=successor, previous=previous['id'], decisions={'1': 'drop'}), 400)
+    client.request('continuations',
+                   dict(snapshot=key, previous=previous['id']), 400)
+    return dict(previous=previous['result']['status'],
+                inherited=inherited['inherited'], rejected=inherited['rejected'],
+                dropped=drops['result']['status'], dropped_drained=drops['result']['drained'],
+                retried=heals['result']['waves'][1]['status'])
+
+
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'switch', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)
