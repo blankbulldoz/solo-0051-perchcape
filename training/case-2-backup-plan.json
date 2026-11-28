@@ -1,0 +1,568 @@
+{
+  "evidence": {
+    "id": "f12d60c0d40aa7b8dbd19d9ba7715996aaa9d8be6b16720fbe71d7c3f67d5446",
+    "inputs": {
+      "pressure": {
+        "offline": [],
+        "reserves": {}
+      },
+      "ruleset": "perchcape-1",
+      "snapshot": "697a54ed309ceb7806dbc99c2c7e5ab6b76b5bd10a88e3e178cd61fba8ce5049",
+      "waves": [
+        {
+          "nodes": [
+            "host-a"
+          ],
+          "wait": 0
+        },
+        {
+          "nodes": [
+            "host-c"
+          ],
+          "wait": 4
+        }
+      ]
+    },
+    "result": {
+      "availability": [
+        {
+          "affected": [],
+          "after": 4,
+          "allowed": true,
+          "budget": "estuary/core-floor",
+          "desired": 7,
+          "lost": [],
+          "minimum": 3,
+          "ready": 4
+        },
+        {
+          "affected": [],
+          "after": 3,
+          "allowed": true,
+          "budget": "estuary/tide-min",
+          "desired": 5,
+          "lost": [],
+          "minimum": 2,
+          "ready": 3
+        }
+      ],
+      "drained": [
+        "host-a",
+        "host-c"
+      ],
+      "end_minute": 4,
+      "pending": [
+        {
+          "minute": 6,
+          "node": "host-d",
+          "pod": "estuary/echo-0"
+        },
+        {
+          "minute": 7,
+          "node": "host-b",
+          "pod": "estuary/tide-0"
+        },
+        {
+          "minute": 7,
+          "node": "host-b",
+          "pod": "estuary/tide-2"
+        }
+      ],
+      "ruleset": "perchcape-1",
+      "status": "completed",
+      "waves": [
+        {
+          "blocker": null,
+          "budgets": [
+            {
+              "affected": [
+                "estuary/echo-0",
+                "estuary/tide-0"
+              ],
+              "after": 5,
+              "allowed": true,
+              "budget": "estuary/core-floor",
+              "desired": 7,
+              "lost": [
+                "estuary/echo-0",
+                "estuary/tide-0"
+              ],
+              "minimum": 3,
+              "ready": 7
+            },
+            {
+              "affected": [
+                "estuary/tide-0"
+              ],
+              "after": 4,
+              "allowed": true,
+              "budget": "estuary/tide-min",
+              "desired": 5,
+              "lost": [
+                "estuary/tide-0"
+              ],
+              "minimum": 2,
+              "ready": 5
+            }
+          ],
+          "index": 1,
+          "minute": 0,
+          "moves": [
+            {
+              "from_node": "host-a",
+              "generation": 1,
+              "pod": "estuary/tide-0",
+              "ready_at": 3,
+              "to_node": "host-c"
+            },
+            {
+              "from_node": "host-a",
+              "generation": 1,
+              "pod": "estuary/echo-0",
+              "ready_at": 2,
+              "to_node": "host-c"
+            }
+          ],
+          "nodes": [
+            "host-a"
+          ],
+          "pending": [
+            {
+              "minute": 2,
+              "node": "host-c",
+              "pod": "estuary/echo-0"
+            },
+            {
+              "minute": 3,
+              "node": "host-c",
+              "pod": "estuary/tide-0"
+            }
+          ],
+          "recovered": [],
+          "retained": [
+            "estuary/shore-watch"
+          ],
+          "status": "completed",
+          "wait": 0
+        },
+        {
+          "blocker": null,
+          "budgets": [
+            {
+              "affected": [
+                "estuary/echo-0",
+                "estuary/tide-0",
+                "estuary/tide-2"
+              ],
+              "after": 4,
+              "allowed": true,
+              "budget": "estuary/core-floor",
+              "desired": 7,
+              "lost": [
+                "estuary/echo-0",
+                "estuary/tide-0",
+                "estuary/tide-2"
+              ],
+              "minimum": 3,
+              "ready": 7
+            },
+            {
+              "affected": [
+                "estuary/tide-0",
+                "estuary/tide-2"
+              ],
+              "after": 3,
+              "allowed": true,
+              "budget": "estuary/tide-min",
+              "desired": 5,
+              "lost": [
+                "estuary/tide-0",
+                "estuary/tide-2"
+              ],
+              "minimum": 2,
+              "ready": 5
+            }
+          ],
+          "index": 2,
+          "minute": 4,
+          "moves": [
+            {
+              "from_node": "host-c",
+              "generation": 2,
+              "pod": "estuary/tide-0",
+              "ready_at": 7,
+              "to_node": "host-b"
+            },
+            {
+              "from_node": "host-c",
+              "generation": 1,
+              "pod": "estuary/tide-2",
+              "ready_at": 7,
+              "to_node": "host-b"
+            },
+            {
+              "from_node": "host-c",
+              "generation": 2,
+              "pod": "estuary/echo-0",
+              "ready_at": 6,
+              "to_node": "host-d"
+            }
+          ],
+          "nodes": [
+            "host-c"
+          ],
+          "pending": [
+            {
+              "minute": 6,
+              "node": "host-d",
+              "pod": "estuary/echo-0"
+            },
+            {
+              "minute": 7,
+              "node": "host-b",
+              "pod": "estuary/tide-0"
+            },
+            {
+              "minute": 7,
+              "node": "host-b",
+              "pod": "estuary/tide-2"
+            }
+          ],
+          "recovered": [
+            {
+              "minute": 2,
+              "node": "host-c",
+              "pod": "estuary/echo-0"
+            },
+            {
+              "minute": 3,
+              "node": "host-c",
+              "pod": "estuary/tide-0"
+            }
+          ],
+          "retained": [],
+          "status": "completed",
+          "wait": 4
+        }
+      ]
+    }
+  },
+  "snapshot": {
+    "budgets": [
+      {
+        "max_unavailable": 4,
+        "name": "core-floor",
+        "namespace": "estuary",
+        "selector": {
+          "tier": "core"
+        }
+      },
+      {
+        "min_available": 2,
+        "name": "tide-min",
+        "namespace": "estuary",
+        "selector": {
+          "app": "tide"
+        }
+      }
+    ],
+    "label": "栖岬培训 · 内置集群（必撤 host-a，候选 host-b / host-c）",
+    "nodes": [
+      {
+        "capacity": {
+          "cpu": 2000,
+          "memory": 4096,
+          "slots": 8
+        },
+        "labels": {
+          "pool": "shore"
+        },
+        "name": "host-a",
+        "schedulable": true,
+        "taints": [],
+        "uid": "node-host-a-1",
+        "zone": "zone-east"
+      },
+      {
+        "capacity": {
+          "cpu": 4000,
+          "memory": 8192,
+          "slots": 16
+        },
+        "labels": {
+          "pool": "shore"
+        },
+        "name": "host-b",
+        "schedulable": true,
+        "taints": [
+          "east-tide"
+        ],
+        "uid": "node-host-b-1",
+        "zone": "zone-east"
+      },
+      {
+        "capacity": {
+          "cpu": 2000,
+          "memory": 4096,
+          "slots": 8
+        },
+        "labels": {
+          "pool": "shore"
+        },
+        "name": "host-c",
+        "schedulable": true,
+        "taints": [],
+        "uid": "node-host-c-1",
+        "zone": "zone-east"
+      },
+      {
+        "capacity": {
+          "cpu": 4000,
+          "memory": 8192,
+          "slots": 16
+        },
+        "labels": {
+          "pool": "shore"
+        },
+        "name": "host-d",
+        "schedulable": true,
+        "taints": [],
+        "uid": "node-host-d-1",
+        "zone": "zone-west"
+      },
+      {
+        "capacity": {
+          "cpu": 2000,
+          "memory": 4096,
+          "slots": 8
+        },
+        "labels": {
+          "pool": "shore"
+        },
+        "name": "host-e",
+        "schedulable": true,
+        "taints": [
+          "dedicated"
+        ],
+        "uid": "node-host-e-1",
+        "zone": "zone-west"
+      }
+    ],
+    "pods": [
+      {
+        "labels": {
+          "app": "echo",
+          "tier": "core"
+        },
+        "mode": "managed",
+        "name": "echo-0",
+        "namespace": "estuary",
+        "node": "host-a",
+        "node_selector": {
+          "pool": "shore"
+        },
+        "owner": "echo",
+        "ready": true,
+        "request": {
+          "cpu": 400,
+          "memory": 500
+        },
+        "tolerations": [],
+        "uid": "pod-echo-0-1",
+        "volumes": []
+      },
+      {
+        "labels": {
+          "app": "echo",
+          "tier": "core"
+        },
+        "mode": "managed",
+        "name": "echo-1",
+        "namespace": "estuary",
+        "node": "host-d",
+        "node_selector": {
+          "pool": "shore"
+        },
+        "owner": "echo",
+        "ready": true,
+        "request": {
+          "cpu": 400,
+          "memory": 500
+        },
+        "tolerations": [],
+        "uid": "pod-echo-1-1",
+        "volumes": []
+      },
+      {
+        "labels": {
+          "app": "agent",
+          "tier": "core"
+        },
+        "mode": "daemon",
+        "name": "shore-watch",
+        "namespace": "estuary",
+        "node": "host-a",
+        "node_selector": {},
+        "owner": null,
+        "ready": true,
+        "request": {
+          "cpu": 100,
+          "memory": 128
+        },
+        "tolerations": [],
+        "uid": "pod-shore-watch-1",
+        "volumes": []
+      },
+      {
+        "labels": {
+          "app": "tide",
+          "tier": "core"
+        },
+        "mode": "managed",
+        "name": "tide-0",
+        "namespace": "estuary",
+        "node": "host-a",
+        "node_selector": {
+          "pool": "shore"
+        },
+        "owner": "tide",
+        "ready": true,
+        "request": {
+          "cpu": 500,
+          "memory": 600
+        },
+        "tolerations": [
+          "east-tide"
+        ],
+        "uid": "pod-tide-0-1",
+        "volumes": [
+          "journal"
+        ]
+      },
+      {
+        "labels": {
+          "app": "tide",
+          "tier": "core"
+        },
+        "mode": "managed",
+        "name": "tide-1",
+        "namespace": "estuary",
+        "node": "host-b",
+        "node_selector": {
+          "pool": "shore"
+        },
+        "owner": "tide",
+        "ready": true,
+        "request": {
+          "cpu": 500,
+          "memory": 600
+        },
+        "tolerations": [
+          "east-tide"
+        ],
+        "uid": "pod-tide-1-1",
+        "volumes": [
+          "journal"
+        ]
+      },
+      {
+        "labels": {
+          "app": "tide",
+          "tier": "core"
+        },
+        "mode": "managed",
+        "name": "tide-2",
+        "namespace": "estuary",
+        "node": "host-c",
+        "node_selector": {
+          "pool": "shore"
+        },
+        "owner": "tide",
+        "ready": true,
+        "request": {
+          "cpu": 500,
+          "memory": 600
+        },
+        "tolerations": [
+          "east-tide"
+        ],
+        "uid": "pod-tide-2-1",
+        "volumes": [
+          "journal"
+        ]
+      },
+      {
+        "labels": {
+          "app": "tide",
+          "tier": "core"
+        },
+        "mode": "managed",
+        "name": "tide-3",
+        "namespace": "estuary",
+        "node": "host-d",
+        "node_selector": {
+          "pool": "shore"
+        },
+        "owner": "tide",
+        "ready": true,
+        "request": {
+          "cpu": 500,
+          "memory": 600
+        },
+        "tolerations": [
+          "east-tide"
+        ],
+        "uid": "pod-tide-3-1",
+        "volumes": []
+      },
+      {
+        "labels": {
+          "app": "tide",
+          "tier": "core"
+        },
+        "mode": "managed",
+        "name": "tide-4",
+        "namespace": "estuary",
+        "node": "host-d",
+        "node_selector": {
+          "pool": "shore"
+        },
+        "owner": "tide",
+        "ready": true,
+        "request": {
+          "cpu": 500,
+          "memory": 600
+        },
+        "tolerations": [
+          "east-tide"
+        ],
+        "uid": "pod-tide-4-1",
+        "volumes": []
+      }
+    ],
+    "schema": 1,
+    "volumes": [
+      {
+        "name": "journal",
+        "namespace": "estuary",
+        "zones": [
+          "zone-east"
+        ]
+      }
+    ],
+    "workloads": [
+      {
+        "desired": 2,
+        "name": "echo",
+        "namespace": "estuary",
+        "warmup": 2
+      },
+      {
+        "desired": 5,
+        "name": "tide",
+        "namespace": "estuary",
+        "warmup": 3
+      }
+    ]
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "normal": {
+    "host-a": {
+      "zone": "zone-east",
+      "free": {
+        "cpu": 1000,
+        "memory": 2868,
+        "slots": 5
+      },
+      "offline": false,
+      "schedulable": true
+    },
+    "host-b": {
+      "zone": "zone-east",
+      "free": {
+        "cpu": 3500,
+        "memory": 7592,
+        "slots": 15
+      },
+      "offline": false,
+      "schedulable": true
+    },
+    "host-c": {
+      "zone": "zone-east",
+      "free": {
+        "cpu": 1500,
+        "memory": 3496,
+        "slots": 7
+      },
+      "offline": false,
+      "schedulable": true
+    },
+    "host-d": {
+      "zone": "zone-west",
+      "free": {
+        "cpu": 2600,
+        "memory": 6492,
+        "slots": 13
+      },
+      "offline": false,
+      "schedulable": true
+    },
+    "host-e": {
+      "zone": "zone-west",
+      "free": {
+        "cpu": 2000,
+        "memory": 4096,
+        "slots": 8
+      },
+      "offline": false,
+      "schedulable": true
+    }
+  },
+  "host_c_offline": {
+    "host-a": {
+      "zone": "zone-east",
+      "free": {
+        "cpu": 1000,
+        "memory": 2868,
+        "slots": 5
+      },
+      "offline": false,
+      "schedulable": true
+    },
+    "host-b": {
+      "zone": "zone-east",
+      "free": {
+        "cpu": 3500,
+        "memory": 7592,
+        "slots": 15
+      },
+      "offline": false,
+      "schedulable": true
+    },
+    "host-c": {
+      "zone": "zone-east",
+      "free": {
+        "cpu": 1500,
+        "memory": 3496,
+        "slots": 7
+      },
+      "offline": true,
+      "schedulable": true
+    },
+    "host-d": {
+      "zone": "zone-west",
+      "free": {
+        "cpu": 2600,
+        "memory": 6492,
+        "slots": 13
+      },
+      "offline": false,
+      "schedulable": true
+    },
+    "host-e": {
+      "zone": "zone-west",
+      "free": {
+        "cpu": 2000,
+        "memory": 4096,
+        "slots": 8
+      },
+      "offline": false,
+      "schedulable": true
+    }
+  }
+}

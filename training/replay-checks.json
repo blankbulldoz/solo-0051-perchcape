@@ -1,0 +1,341 @@
+{
+  "snapshot_id": "697a54ed309ceb7806dbc99c2c7e5ab6b76b5bd10a88e3e178cd61fba8ce5049",
+  "replay_matches": {
+    "primary": true,
+    "backup": true,
+    "pressure": true,
+    "backup_under_stress": true
+  },
+  "primary_normal": {
+    "id": "9d9369e5adb4236d83c4ba2b6d615d8c85b904ac983bc4d7a9bca29c42c8339b",
+    "status": "completed",
+    "end_minute": 4,
+    "drained": [
+      "host-a",
+      "host-b"
+    ],
+    "waves": [
+      {
+        "index": 1,
+        "nodes": [
+          "host-a"
+        ],
+        "wait": 0,
+        "status": "completed",
+        "moves": [
+          {
+            "pod": "estuary/tide-0",
+            "from": "host-a",
+            "to": "host-c",
+            "ready_at": 3
+          },
+          {
+            "pod": "estuary/echo-0",
+            "from": "host-a",
+            "to": "host-c",
+            "ready_at": 2
+          }
+        ],
+        "retained": [
+          "estuary/shore-watch"
+        ],
+        "recovered": []
+      },
+      {
+        "index": 2,
+        "nodes": [
+          "host-b"
+        ],
+        "wait": 4,
+        "status": "completed",
+        "moves": [
+          {
+            "pod": "estuary/tide-1",
+            "from": "host-b",
+            "to": "host-c",
+            "ready_at": 7
+          }
+        ],
+        "retained": [],
+        "recovered": [
+          "estuary/echo-0",
+          "estuary/tide-0"
+        ]
+      }
+    ]
+  },
+  "backup_normal": {
+    "id": "f12d60c0d40aa7b8dbd19d9ba7715996aaa9d8be6b16720fbe71d7c3f67d5446",
+    "status": "completed",
+    "end_minute": 4,
+    "drained": [
+      "host-a",
+      "host-c"
+    ],
+    "waves": [
+      {
+        "index": 1,
+        "nodes": [
+          "host-a"
+        ],
+        "wait": 0,
+        "status": "completed",
+        "moves": [
+          {
+            "pod": "estuary/tide-0",
+            "from": "host-a",
+            "to": "host-c",
+            "ready_at": 3
+          },
+          {
+            "pod": "estuary/echo-0",
+            "from": "host-a",
+            "to": "host-c",
+            "ready_at": 2
+          }
+        ],
+        "retained": [
+          "estuary/shore-watch"
+        ],
+        "recovered": []
+      },
+      {
+        "index": 2,
+        "nodes": [
+          "host-c"
+        ],
+        "wait": 4,
+        "status": "completed",
+        "moves": [
+          {
+            "pod": "estuary/tide-0",
+            "from": "host-c",
+            "to": "host-b",
+            "ready_at": 7
+          },
+          {
+            "pod": "estuary/tide-2",
+            "from": "host-c",
+            "to": "host-b",
+            "ready_at": 7
+          },
+          {
+            "pod": "estuary/echo-0",
+            "from": "host-c",
+            "to": "host-d",
+            "ready_at": 6
+          }
+        ],
+        "retained": [],
+        "recovered": [
+          "estuary/echo-0",
+          "estuary/tide-0"
+        ]
+      }
+    ]
+  },
+  "primary_pressure": {
+    "id": "31ac8d0d7ade3f611dd43cb819661f21610286f6c8f27847949053a77b3cd3c3",
+    "status": "blocked",
+    "end_minute": 4,
+    "drained": [
+      "host-a"
+    ],
+    "waves": [
+      {
+        "index": 1,
+        "nodes": [
+          "host-a"
+        ],
+        "wait": 0,
+        "status": "completed",
+        "moves": [
+          {
+            "pod": "estuary/tide-0",
+            "from": "host-a",
+            "to": "host-b",
+            "ready_at": 3
+          },
+          {
+            "pod": "estuary/echo-0",
+            "from": "host-a",
+            "to": "host-d",
+            "ready_at": 2
+          }
+        ],
+        "retained": [
+          "estuary/shore-watch"
+        ],
+        "recovered": []
+      },
+      {
+        "index": 2,
+        "nodes": [
+          "host-b"
+        ],
+        "wait": 4,
+        "status": "blocked",
+        "moves": [],
+        "retained": [],
+        "recovered": [
+          "estuary/echo-0",
+          "estuary/tide-0"
+        ],
+        "blocker": {
+          "code": "no_placement",
+          "pod": "estuary/tide-0",
+          "candidates": {
+            "host-a": [
+              "node_closed"
+            ],
+            "host-b": [
+              "node_closed"
+            ],
+            "host-c": [
+              "node_offline"
+            ],
+            "host-d": [
+              "volume_zone"
+            ],
+            "host-e": [
+              "taints",
+              "volume_zone"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "backup_under_primary_offline": {
+    "id": "6eab9cfd294b761304e2649e75077ff3812a8a4ead5d25a3ee6dda251e01abb0",
+    "status": "blocked",
+    "end_minute": 4,
+    "drained": [
+      "host-a"
+    ],
+    "waves": [
+      {
+        "index": 1,
+        "nodes": [
+          "host-a"
+        ],
+        "wait": 0,
+        "status": "completed",
+        "moves": [
+          {
+            "pod": "estuary/tide-0",
+            "from": "host-a",
+            "to": "host-c",
+            "ready_at": 3
+          },
+          {
+            "pod": "estuary/echo-0",
+            "from": "host-a",
+            "to": "host-c",
+            "ready_at": 2
+          }
+        ],
+        "retained": [
+          "estuary/shore-watch"
+        ],
+        "recovered": []
+      },
+      {
+        "index": 2,
+        "nodes": [
+          "host-c"
+        ],
+        "wait": 4,
+        "status": "blocked",
+        "moves": [],
+        "retained": [],
+        "recovered": [
+          "estuary/echo-0",
+          "estuary/tide-0"
+        ],
+        "blocker": {
+          "code": "no_placement",
+          "pod": "estuary/tide-0",
+          "candidates": {
+            "host-a": [
+              "node_closed"
+            ],
+            "host-b": [
+              "node_offline"
+            ],
+            "host-c": [
+              "node_closed"
+            ],
+            "host-d": [
+              "volume_zone"
+            ],
+            "host-e": [
+              "taints",
+              "volume_zone"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "tide0_candidates_normal": {
+    "host-a": {
+      "eligible": false,
+      "reasons": [
+        "node_closed"
+      ]
+    },
+    "host-b": {
+      "eligible": true,
+      "reasons": []
+    },
+    "host-c": {
+      "eligible": true,
+      "reasons": []
+    },
+    "host-d": {
+      "eligible": false,
+      "reasons": [
+        "volume_zone"
+      ]
+    },
+    "host-e": {
+      "eligible": false,
+      "reasons": [
+        "taints",
+        "volume_zone"
+      ]
+    }
+  },
+  "tide0_candidates_with_host_c_offline": {
+    "host-a": {
+      "eligible": false,
+      "reasons": [
+        "node_closed"
+      ]
+    },
+    "host-b": {
+      "eligible": true,
+      "reasons": []
+    },
+    "host-c": {
+      "eligible": false,
+      "reasons": [
+        "node_offline"
+      ]
+    },
+    "host-d": {
+      "eligible": false,
+      "reasons": [
+        "volume_zone"
+      ]
+    },
+    "host-e": {
+      "eligible": false,
+      "reasons": [
+        "taints",
+        "volume_zone"
+      ]
+    }
+  }
+}
