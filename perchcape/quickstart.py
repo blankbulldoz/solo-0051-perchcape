@@ -68,6 +68,51 @@ def explore(client, kind):
         require(result[0]['status'] == 'replaced', '未区分同名复建')
         client.request('compare', dict(left=key, right='a' * 64), 404)
         return result
+    if kind == 'inherit':
+        evidence = plan(first)['id']
+
+        def inherit(raw):
+            other = client.request('snapshots', raw)['id']
+            diff = client.request('compare', dict(left=key, right=other, evidence=evidence))
+            return other, diff['inheritance']
+
+        def variant(name, edit):
+            changed = deepcopy(original)
+            edit(next(node for node in changed['nodes'] if node['name'] == name))
+            return changed
+
+        moves = plan(first)['result']['waves'][0]['moves']
+        require(len(moves) == 2 and {move['to_node'] for move in moves} == {'heron-shale'},
+                '示例落位前提变化，继承检查需要更新')
+
+        # 对照一：同名节点只换 UID，硬条件不变，落位证据仍可重新证明。
+        rebuilt, kept = inherit(variant('heron-shale', lambda node: node.update(uid='node-heron-shale-2')))
+        require(kept['status'] == 'kept' and [m['verdict'] for m in kept['moves']] == ['kept', 'kept']
+                and all('仅身份变化' in m['proof'][0] for m in kept['moves']), '仅换身份的重建应可重新证明')
+
+        # 对照二：节点外观未换但容量收缩，依赖其空闲量的两个落点无法同时维持。
+        _, contended = inherit(variant('heron-shale', lambda node: node['capacity'].update(cpu=1500)))
+        verdicts = {m['pod']: m['verdict'] for m in contended['moves']}
+        require(verdicts == {'estuary/beacon-0': 'review', 'estuary/sounder-0': 'broken'}
+                and contended['contention'] == [dict(node='heron-shale', missing={'cpu': 150},
+                                                     moves=['estuary/beacon-0', 'estuary/sounder-0'])],
+                '容量收缩应使同期落点冲突')
+
+        # 附属卷许可收窄：未重建的卷变化同样使落位不可继承。
+        rezoned = deepcopy(original)
+        rezoned['volumes'][0]['zones'] = ['河西']
+        _, volume_case = inherit(rezoned)
+        beacon = next(m for m in volume_case['moves'] if m['pod'] == 'estuary/beacon-0')
+        sounder = next(m for m in volume_case['moves'] if m['pod'] == 'estuary/sounder-0')
+        require(beacon['verdict'] == 'broken' and beacon['reasons'][0]['code'] == 'volume_zone'
+                and sounder['verdict'] == 'kept', '卷许可变化应只阻断受影响的落位')
+
+        entries = client.request('rehearsals')['entries']
+        require(any(entry['id'] == evidence and entry['snapshot'] == key for entry in entries),
+                '档案摘要应标注证据绑定的快照')
+        error = client.request('compare', dict(left=rebuilt, right=key, evidence=evidence), 400)['error']
+        require('未绑定' in error, '证据与左侧快照不符时应拒绝')
+        return dict(kept=kept['summary'], contended=contended['summary'], volume=beacon['reasons'][0]['code'])
     if kind in ('limits', 'volume', 'placement'):
         normal = inspect(pod)
         stressed = inspect(pod, reserves={'gull-sand': {'cpu': 1900}})
@@ -133,7 +178,7 @@ def explore(client, kind):
 
 
 def demonstrate(kind):
-    names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
+    names = ('snapshot', 'compare', 'inherit', 'limits', 'volume', 'placement', 'budget',
              'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:

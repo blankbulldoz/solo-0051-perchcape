@@ -19,7 +19,8 @@ class API:
                 return inspection.inspect(self.archive.input(data.get('snapshot')), data.get('pressure', {}),
                                           data.get('pod'))
             if route == 'compare':
-                return inspection.compare(self.archive, data.get('left'), data.get('right'))
+                return inspection.compare(self.archive, data.get('left'), data.get('right'),
+                                          data.get('evidence'))
             if route == 'rehearsals':
                 return self.archive.record(data.get('snapshot'), data, data.get('pressure', {}))
         if verb == 'GET':
@@ -28,7 +29,7 @@ class API:
             if route == 'example':
                 return example.sample()
             if route == 'rehearsals':
-                return {'ids': self.archive.store.keys('rehearsals')}
+                return {'ids': self.archive.store.keys('rehearsals'), 'entries': self.archive.summaries()}
             group, _, key = route.partition('/')
             if group == 'snapshots' and key:
                 return {'id': key, **self.archive.input(key).data}

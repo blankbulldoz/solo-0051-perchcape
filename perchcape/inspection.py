@@ -1,4 +1,4 @@
-from . import difference, scenario
+from . import difference, inheritance, scenario
 from .availability import check
 from .candidates import evaluate
 from .capacity import NodeCapacity
@@ -29,5 +29,12 @@ def inspect(snapshot, raw, pod_key=None):
     return result
 
 
-def compare(archive, left, right):
-    return difference.compare(archive.input(left), archive.input(right))
+def compare(archive, left, right, evidence=None):
+    old, new = archive.input(left), archive.input(right)
+    result = difference.compare(old, new)
+    if evidence is not None:
+        record = archive.get(text(evidence, '预演证据'))
+        if record['inputs']['snapshot'] != old.id:
+            raise InputError('预演证据未绑定左侧快照')
+        result['inheritance'] = inheritance.prove(old, new, record)
+    return result

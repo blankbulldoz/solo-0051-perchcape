@@ -34,6 +34,14 @@ class Archive:
             raise IntegrityError('预演档案摘要与引用不同')
         return {'id': key, **payload}
 
+    def summaries(self):
+        entries = []
+        for key in self.store.keys('rehearsals'):
+            record = self.get(key)
+            entries.append(dict(id=key, snapshot=record['inputs']['snapshot'],
+                                status=record['result']['status']))
+        return entries
+
     def bundle(self, key):
         record = self.get(key)
         return dict(evidence=record, snapshot=self.input(record['inputs']['snapshot']).data)

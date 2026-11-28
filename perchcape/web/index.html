@@ -51,7 +51,9 @@
             <label for="pod">替身候选</label><select id="pod" required></select><button>核对</button>
           </form>
           <form id="compare-form" class="inline-form">
-            <label for="other">对比快照</label><input id="other" required placeholder="另一份快照的摘要"><button>比较</button>
+            <label for="other">对比快照</label><input id="other" required placeholder="另一份快照的摘要">
+            <label for="evidence">落位证据</label><select id="evidence"><option value="">不使用历史证据</option></select>
+            <button>比较</button>
           </form>
           <details id="checks" hidden><summary>核对详情</summary><pre id="check-result"></pre></details>
         </section>

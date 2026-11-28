@@ -1,8 +1,8 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, inheritanceLines, rehearsal } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
-let base;
+let base, records = [];
 
 async function http(route, body) {
   const options = body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)};
@@ -67,6 +67,17 @@ async function load(raw, demo = false) {
   el('summary').textContent = '运行预演后查看落位、可用性预算和替身回暖时间。';
   el('checks').hidden = true;
   topology(el('nodes'), state.nodes);
+  evidenceOptions();
+}
+
+function evidenceOptions() {
+  const select = el('evidence');
+  select.replaceChildren();
+  put(select, 'option', '不使用历史证据').value = '';
+  if (!base) return;
+  for (const record of records.filter(entry => entry.snapshot === base.id)) {
+    put(select, 'option', `${record.id.slice(0,16)}… · ${statusLabel[record.status]}`).value = record.id;
+  }
 }
 
 async function submit() {
@@ -92,7 +103,8 @@ async function submit() {
 }
 
 async function archiveList(latest) {
-  const { ids } = await http('rehearsals');
+  const { ids, entries } = await http('rehearsals');
+  records = entries;
   const target = el('evidence-list');
   target.replaceChildren();
   if (!ids.length) put(target,'p','暂未生成预演证据。','wave-meta');
@@ -108,6 +120,7 @@ async function archiveList(latest) {
       el('replay-result').textContent = `${id.slice(0,16)} · ${replay.matches ? '与历史结果一致' : '与历史结果存在差异'}`;
     });
   }
+  evidenceOptions();
 }
 
 function showCheck(text) {
@@ -132,8 +145,11 @@ handle(el('inspect-form'),'submit',async () => {
   showCheck(candidateLines(view.candidates));
 });
 handle(el('compare-form'),'submit',async () => {
-  const diff = await http('compare',{left:base.id,right:el('other').value.trim()});
-  showCheck(JSON.stringify(diff.changes,null,2));
+  const payload = {left:base.id, right:el('other').value.trim()};
+  if (el('evidence').value) payload.evidence = el('evidence').value;
+  const diff = await http('compare', payload);
+  const inheritance = diff.inheritance ? inheritanceLines(diff.inheritance).join('\n') + '\n\n' : '';
+  showCheck(inheritance + JSON.stringify(diff.changes,null,2));
 });
 Promise.all([http('example').then(raw => load(raw,true)),archiveList()]).catch(err => {
   el('notice').textContent = err.message;
