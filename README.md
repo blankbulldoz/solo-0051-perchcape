@@ -32,6 +32,16 @@ python3 -m perchcape --port 8768
 | GET | `rehearsals/{id}` | 输入及结果 |
 | GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
+| POST | `proposals` | 多团队提交替代维护候选，返回候选标识与单独预演证据 |
+| GET | `proposals` | 候选登记列表（含状态、合并冲突与可确认标记） |
+| GET | `proposals/{id}` | 读取单个候选档案 |
+| POST | `proposals/preview` | 单独预演与并入共享时刻表的合并预演对比 |
+| POST | `proposals/confirm` | 确认候选进入共享时刻表，冲突时返回 409 及可读理由 |
+| POST | `proposals/reject` | 驳回待决候选 |
+| POST | `proposals/revoke` | 撤销已确认安排并触发待决候选重新评估 |
+| GET | `schedule` | 当前已确认安排合并出的共享维护时刻表 |
+
+候选档案提交后保持原样：同一团队再次提交只会把旧待决候选标记为 `superseded` 留作证据，已确认（`confirmed`）安排不会被新候选悄悄替换。确认时把候选与现有已确认安排拼成一条共享波次序列，复用逐波预演引擎核对维护目标重叠与合并容量。两份候选各自可执行、合起来却阻断第二份计划时，确认请求以 HTTP `409` 返回 `maintenance_overlap` 或 `merged_rehearsal_blocked` 冲突明细。撤销已确认安排后，所有待决候选立即按新时刻表重新评估。审批写入由登记处串行化，两个同时确认同一节点的请求恰好一成一拒，落选方的冲突与其合并预演一致。互不影响的波次可以并行共存于同一时刻表。
 
 `waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
 
@@ -44,4 +54,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive`、`web` 或 `approvals`。其中 `approvals` 覆盖多团队候选提交、同团队重提保留证据、可读审批冲突、撤销后重评，以及两个同时确认请求的一成一拒与合并预演一致性。正式自动化测试套件留待后续。

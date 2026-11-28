@@ -60,6 +60,22 @@
           <div id="evidence-list"></div>
           <p id="replay-result" role="status"></p>
         </section>
+        <section id="approval" class="tools" aria-labelledby="approval-title">
+          <div class="section-head"><h2 id="approval-title">多团队维护审批</h2><button id="approval-refresh" type="button" class="subtle">刷新</button></div>
+          <form id="approval-form" class="approval-form">
+            <label>团队 <input id="proposal-team" required placeholder="team-a"></label>
+            <label>候选标题 <input id="proposal-title" placeholder="可选"></label>
+            <label>维护节点 <input id="proposal-nodes" required placeholder="空格分隔，如 gull-ink"></label>
+            <label>波次前等待 · 分钟 <input id="proposal-wait" type="number" min="0" max="10080" value="0"></label>
+            <button type="submit">提交候选安排</button>
+          </form>
+          <p id="approval-notice" class="approval-notice" role="status"></p>
+          <div id="proposal-list"></div>
+          <details id="schedule-box" hidden>
+            <summary>共享维护时刻表</summary>
+            <div id="schedule-view"></div>
+          </details>
+        </section>
       </div>
     </div>
   </main>

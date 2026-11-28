@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 from .api import PREFIX
 from .canonical import encode
-from .errors import InputError, IntegrityError, MissingError
+from .errors import ConflictError, InputError, IntegrityError, MissingError
 
 
 ASSETS = Path(__file__).parent / 'web'
@@ -52,10 +52,14 @@ class Handler(BaseHTTPRequestHandler):
             if route.endswith('/bundle'):
                 download = f'perchcape-{result["evidence"]["id"][:12]}.json'
             self.respond(HTTPStatus.OK, encode(result), download=download)
-        except (InputError, MissingError, IntegrityError) as exc:
+        except (InputError, MissingError, IntegrityError, ConflictError) as exc:
             status = {InputError: HTTPStatus.BAD_REQUEST, MissingError: HTTPStatus.NOT_FOUND,
-                      IntegrityError: HTTPStatus.CONFLICT}[type(exc)]
-            self.respond(status, encode({'error': str(exc)}))
+                      IntegrityError: HTTPStatus.CONFLICT,
+                      ConflictError: HTTPStatus.CONFLICT}[type(exc)]
+            payload = {'error': str(exc)}
+            if isinstance(exc, ConflictError) and exc.conflicts:
+                payload['conflicts'] = exc.conflicts
+            self.respond(status, encode(payload))
 
     do_GET = do_POST = handle_request
 

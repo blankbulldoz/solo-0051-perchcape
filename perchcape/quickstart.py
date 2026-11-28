@@ -1,5 +1,6 @@
 """Run the bundled scenario through the production HTTP interface in a temp directory."""
 import json
+import threading
 from copy import deepcopy
 from tempfile import TemporaryDirectory
 from threading import Thread
@@ -129,12 +130,102 @@ def explore(client, kind):
         found = client.request('rehearsals')['ids']
         require('节点撤离预演' in html and record['id'] in found, '交接入口无法发现预演')
         return {'page': '节点撤离预演', 'evidence': found}
+    if kind == 'approvals':
+        return explore_approvals(client, key)
     raise RuntimeError(f'未知示例 {kind}')
+
+
+def explore_approvals(client, key):
+    """多团队替代维护安排的合并审批与撤销重评。"""
+    def submit(team, waves, pressure=None, title=None):
+        payload = dict(team=team, title=title or team, snapshot=key, waves=waves,
+                       pressure=pressure or {})
+        return client.request('proposals', payload)
+
+    def post(route, pid, status=200):
+        return client.request(route, dict(proposal=pid), status)
+
+    def view(pid):
+        return next(row for row in client.request('proposals')['proposals']
+                    if row['proposal'] == pid)
+
+    # 两份候选单独都可执行；team-b 的等待让替身先回暖。
+    alpha = submit('team-a', [dict(nodes=['gull-ink'], wait=0)])
+    beta = submit('team-b', [dict(nodes=['gull-sand'], wait=4)])
+    preview = client.request('proposals/preview', dict(proposal=beta['proposal']))
+    require(preview['standalone']['result']['status'] == 'completed', '候选单独预演应可执行')
+    require(preview['merged']['result']['status'] == 'completed' and preview['confirmable'],
+            '互不影响的波次应能共存')
+
+    # 同一团队重新提交：旧候选留作证据，状态变为 superseded。
+    alpha_v2 = submit('team-a', [dict(nodes=['gull-ink'], wait=1)], title='team-a-v2')
+    old = view(alpha['proposal'])
+    require(old['status'] == 'superseded' and old['supersede'] == alpha_v2['proposal'],
+            '旧候选未作为被取代证据保留')
+
+    # 两个请求同时确认同一节点：恰有一个成功，另一个的冲突与合并预演一致。
+    rival_a = submit('team-d', [dict(nodes=['heron-shale'], wait=0)])
+    rival_b = submit('team-e', [dict(nodes=['heron-shale'], wait=0)])
+    outcomes = {}
+    barrier = threading.Barrier(2)
+
+    def race(ident, pid):
+        barrier.wait()
+        try:
+            post('proposals/confirm', pid)
+            outcomes[ident] = 'confirmed'
+        except RuntimeError:
+            outcomes[ident] = 'conflict'
+
+    threads = [Thread(target=race, args=('d', rival_a['proposal'])),
+               Thread(target=race, args=('e', rival_b['proposal']))]
+    for worker in threads:
+        worker.start()
+    for worker in threads:
+        worker.join()
+    require(sorted(outcomes.values()) == ['confirmed', 'conflict'], '并行确认必须恰好一成一拒')
+    winner = rival_a['proposal'] if outcomes['d'] == 'confirmed' else rival_b['proposal']
+    loser = rival_b['proposal'] if winner == rival_a['proposal'] else rival_a['proposal']
+    loser_preview = client.request('proposals/preview', dict(proposal=loser))
+    require(not loser_preview['confirmable']
+            and {row['code'] for row in loser_preview['conflicts']} == {'maintenance_overlap'},
+            '审批结果与合并预演不一致')
+
+    # 撤销胜出安排后，落选候选按新共享时刻表立即重评为可确认。
+    post('proposals/revoke', winner)
+    require(view(loser)['confirmable'] and not view(loser)['conflicts'], '撤销后未重新评估候选')
+
+    # 第三份候选与 team-b 承诺同一节点，构成同一时段容量占用冲突。
+    gamma = submit('team-c', [dict(nodes=['gull-sand'], wait=4)])
+    post('proposals/confirm', alpha_v2['proposal'])
+    post('proposals/confirm', beta['proposal'])
+    blocked = post('proposals/confirm', gamma['proposal'], 409)
+    codes = {row['code'] for row in blocked['conflicts']}
+    require('maintenance_overlap' in codes and '维护目标重叠' in blocked['error'],
+            '审批冲突不可读或未识别同一时段承诺')
+    gamma_view = view(gamma['proposal'])
+    require(gamma_view['status'] == 'pending' and not gamma_view['confirmable'],
+            '被阻断的候选不应改变原状态')
+
+    # 撤销已确认安排后，待决候选按新共享时刻表立即重评并可确认。
+    shared_before = client.request('schedule')
+    require(set(shared_before['proposals']) == {alpha_v2['proposal'], beta['proposal']},
+            '共享时刻表应只含已确认安排')
+    post('proposals/revoke', beta['proposal'])
+    gamma_after = view(gamma['proposal'])
+    require(gamma_after['confirmable'] and not gamma_after['conflicts'], '撤销后未重新评估候选')
+    post('proposals/confirm', gamma['proposal'])
+    shared = client.request('schedule')
+    waves = [(row['team'], row['nodes'], row['status']) for row in shared['merged']['result']['waves']]
+    require(all(row[2] == 'completed' for row in waves) and not shared['conflicts'],
+            '并行且互不影响的波次未能共存')
+    return dict(conflict=sorted(codes), race=outcomes, waves=waves,
+                schedule=shared['proposals'])
 
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'web', 'approvals') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

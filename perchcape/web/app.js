@@ -67,6 +67,8 @@ async function load(raw, demo = false) {
   el('summary').textContent = '运行预演后查看落位、可用性预算和替身回暖时间。';
   el('checks').hidden = true;
   topology(el('nodes'), state.nodes);
+  proposalList().catch(err => { el('approval-notice').textContent = err.message; });
+  scheduleView().catch(() => {});
 }
 
 async function submit() {
@@ -135,6 +137,96 @@ handle(el('compare-form'),'submit',async () => {
   const diff = await http('compare',{left:base.id,right:el('other').value.trim()});
   showCheck(JSON.stringify(diff.changes,null,2));
 });
+
+const proposalStatus = {pending:'待审批', confirmed:'已确认', rejected:'已驳回',
+  superseded:'已被取代', revoked:'已撤销'};
+const conflictText = {
+  maintenance_overlap: row => `同一时段承诺重叠 · 节点 ${row.node}（${(row.teams || []).join('、')}）`,
+  merged_rehearsal_blocked: row => `合并预演第 ${row.wave} 波阻断 · ${row.blocker?.code || ''}`,
+  snapshot_mismatch: () => '候选基于不同快照，不能进入同一时刻表',
+};
+
+function conflictLine(row) {
+  return (conflictText[row.code] || (() => row.code))(row);
+}
+
+async function proposalList() {
+  if (!base) return;
+  const { proposals } = await http('proposals');
+  const root = el('proposal-list');
+  root.replaceChildren();
+  for (const item of proposals) {
+    const row = put(root, 'div', '', 'evidence-row proposal-row');
+    const head = put(row, 'div', '', 'proposal-head');
+    put(head, 'code', `${item.team} · ${item.proposal.slice(0,10)}`);
+    const badge = put(head, 'span', proposalStatus[item.status] || item.status, 'badge');
+    badge.dataset.state = item.status === 'confirmed' ? 'completed'
+      : item.status === 'pending' ? 'blocked' : '';
+    put(row, 'p', `${item.title} · 节点 ${item.waves.map(w => w.nodes.join('/')).join('，')}`, 'wave-meta');
+    if (item.supersede) put(row, 'p', `已被候选 ${item.supersede.slice(0,10)} 取代，原档案保留为证据`, 'wave-meta');
+    if (item.conflicts?.length) {
+      for (const conflict of item.conflicts) put(row, 'p', `冲突：${conflictLine(conflict)}`, 'wave-meta');
+    }
+    if (item.status === 'pending') {
+      const actions = put(row, 'div', '', 'proposal-actions');
+      const confirmBtn = put(actions, 'button', item.confirmable ? '确认' : '确认（有冲突）');
+      confirmBtn.disabled = !item.confirmable;
+      handle(confirmBtn, 'click', async () => {
+        await http('proposals/confirm', {proposal: item.proposal});
+        await Promise.all([proposalList(), scheduleView()]);
+      });
+      const rejectBtn = put(actions, 'button', '驳回', 'subtle');
+      handle(rejectBtn, 'click', async () => {
+        await http('proposals/reject', {proposal: item.proposal});
+        await proposalList();
+      });
+    }
+    if (item.status === 'confirmed') {
+      const revokeBtn = put(put(row, 'div', '', 'proposal-actions'), 'button', '撤销', 'subtle');
+      handle(revokeBtn, 'click', async () => {
+        await http('proposals/revoke', {proposal: item.proposal});
+        await Promise.all([proposalList(), scheduleView()]);
+      });
+    }
+  }
+}
+
+async function scheduleView() {
+  const box = el('schedule-box');
+  const view = el('schedule-view');
+  const schedule = await http('schedule');
+  if (!schedule.merged) { box.hidden = true; return; }
+  box.hidden = false;
+  view.replaceChildren();
+  for (const conflict of schedule.conflicts) put(view, 'p', `冲突：${conflictLine(conflict)}`, 'wave-meta');
+  for (const wave of schedule.merged.result.waves) {
+    put(view, 'p', `第 ${wave.index} 波 · ${wave.team} · ${wave.nodes.join('、')} · ${statusLabel[wave.status]}`,
+        'wave-meta');
+  }
+}
+
+handle(el('approval-form'), 'submit', async e => {
+  e.preventDefault();
+  const notice = el('approval-notice');
+  notice.textContent = '';
+  try {
+    const payload = {
+      team: el('proposal-team').value.trim(),
+      title: el('proposal-title').value.trim() || el('proposal-team').value.trim(),
+      snapshot: base.id,
+      waves: [{nodes: words(el('proposal-nodes').value), wait: Number(el('proposal-wait').value)}],
+      pressure: {},
+    };
+    await http('proposals', payload);
+    el('approval-form').reset();
+    el('proposal-wait').value = 0;
+    await Promise.all([proposalList(), scheduleView()]);
+  } catch (err) {
+    notice.textContent = err.message;
+  }
+});
+handle(el('approval-refresh'), 'click', () => Promise.all([proposalList(), scheduleView()]));
+
 Promise.all([http('example').then(raw => load(raw,true)),archiveList()]).catch(err => {
   el('notice').textContent = err.message;
 });
