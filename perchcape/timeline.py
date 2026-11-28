@@ -2,6 +2,10 @@
 def advance(state, delay):
     start = state.minute
     state.minute += delay
+    return start
+
+
+def recovered(state, start):
     return sorted((dict(pod=key, node=replica.node, minute=replica.ready_at)
                    for key, replica in state.replicas.items()
                    if replica.ready_at is not None and start < replica.ready_at <= state.minute

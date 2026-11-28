@@ -1,13 +1,16 @@
 from .availability import check
 from .placement import assign
-from .timeline import advance, pending
+from .timeline import advance, pending, recovered
 
 
-def rehearse(snapshot, state, wave, reserves):
+def rehearse(snapshot, state, wave, reserves, log, delay):
     targets = set(wave['nodes'])
-    recovery = advance(state, wave['wait'])
-    facts = dict(nodes=wave['nodes'], wait=wave['wait'], minute=state.minute, recovered=recovery,
-                 moves=[], retained=[], budgets=[], blocker=None)
+    start = advance(state, delay)
+    observed = log.apply(state, state.minute)
+    facts = dict(nodes=wave['nodes'], wait=wave['wait'], minute=state.minute,
+                 recovered=recovered(state, start), moves=[], retained=[], budgets=[], blocker=None)
+    if observed:
+        facts['observed'] = observed
     offline = targets & state.offline
     if offline:
         return state, facts | dict(status='blocked', blocker=dict(code='target_offline', nodes=sorted(offline)))

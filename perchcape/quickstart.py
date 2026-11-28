@@ -121,6 +121,46 @@ def explore(client, kind):
                 '历史档案不一致或不可复算')
         client.request(f'rehearsals/{"b" * 64}/bundle', status=404)
         return {'id': identity, 'matches': replay['matches']}
+    if kind == 'continue':
+        root = plan(first, second)
+        require(root['result']['status'] == 'completed', '原方案两波应全部可推进')
+        late = dict(pod='estuary/beacon-0', generation=1, minute=4, kind='unready')
+        stale = dict(pod='estuary/beacon-0', generation=0, minute=4, kind='ready')
+        marked = client.request(f"rehearsals/{root['id']}/continue",
+                                {'from': 2, 'observations': [late, late, stale]})
+        result = marked['result']
+        wave2 = result['waves'][1]
+        dispositions = sorted(row['disposition'] for row in result['observations'])
+        budgets = {row['budget']: row for row in wave2['budgets']}
+        require(result['status'] == 'blocked' and wave2['blocker']['code'] == 'budget',
+                '新观察应阻断原可通过的下一波')
+        require(dispositions == ['applied', 'duplicate', 'stale'], '观察台账应区分采用、重复与过时')
+        require(result['inherited'] == 1 and result['waves'][0].get('inherited') is True,
+                '接续应继承父档案已完成的波次')
+        require(budgets['estuary/beacon-min']['ready'] == 2 and budgets['estuary/beacon-min']['after'] == 1,
+                '重复或过时报告不应多扣一次或凭空恢复预算')
+        confirmed = dict(pod='estuary/beacon-0', generation=1, minute=7, kind='ready')
+        resumed = client.request(f"rehearsals/{marked['id']}/continue",
+                                 {'from': 2, 'observations': [confirmed]})
+        wave2 = resumed['result']['waves'][1]
+        used = {(row['minute'], row['kind'], row['disposition']) for row in resumed['result']['observations']}
+        require(resumed['result']['status'] == 'completed' and wave2['minute'] == 7,
+                '确证恢复后应可从断点继续')
+        require((7, 'ready', 'applied') in used and (4, 'unready', 'applied') in used,
+                '每次接续应能回看用了哪些有效观察')
+        dropped = dict(pod='estuary/beacon-0', generation=1, minute=9, kind='relapsed')
+        again = client.request(f"rehearsals/{resumed['id']}/continue",
+                               {'from': 2, 'observations': [dropped]})
+        require(again['result']['status'] == 'blocked', '回暖后再次掉线应重新阻断下一波')
+        for identity in (root['id'], marked['id'], resumed['id']):
+            require(client.request(f'rehearsals/{identity}/replay')['matches'],
+                    '历史预演应按它当时的条件复算')
+        halted = plan(first, second | {'wait': 3}, dict(nodes=['tern-reed'], wait=4))['id']
+        client.request(f"rehearsals/{halted}/continue", {'from': 3, 'observations': [confirmed]}, 400)
+        client.request(f"rehearsals/{root['id']}/continue",
+                       {'from': 2, 'observations': [dict(pod='estuary/none', generation=0, minute=1, kind='ready')]}, 400)
+        client.request(f"rehearsals/{'c' * 64}/continue", {'from': 1, 'observations': [confirmed]}, 404)
+        return {'blocked': marked['id'], 'resumed': resumed['id'], 'relapsed': again['id']}
     if kind == 'web':
         html = client.request('/', api=False)
         client.request('/app.js', api=False)
@@ -134,7 +174,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'continue', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

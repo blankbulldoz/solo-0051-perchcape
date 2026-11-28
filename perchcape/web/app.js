@@ -1,4 +1,4 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, kindLabel, topology, candidateLines, rehearsal } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
@@ -42,8 +42,39 @@ function addWave(nodes = '', wait = 0) {
   });
 }
 
+function addObservation(minute = 0, kind = 'unready') {
+  const root = el('observations');
+  const row = put(root, 'fieldset', '', 'wave-form');
+  put(row, 'legend', `观察 ${root.children.length}`);
+  const pod = put(put(row, 'label', 'Pod'), 'select', '');
+  for (const option of el('pod').options) put(pod, 'option', option.value).value = option.value;
+  const generation = put(put(row, 'label', '世代'), 'input', '');
+  Object.assign(generation, {type:'number', min:0, max:10000, value:1, required:true});
+  const at = put(put(row, 'label', '分钟'), 'input', '');
+  Object.assign(at, {type:'number', min:0, max:10080, value:minute, required:true});
+  const kindSelect = put(put(row, 'label', '类型'), 'select', '');
+  for (const [value, label] of Object.entries(kindLabel)) {
+    const option = put(kindSelect, 'option', label);
+    option.value = value;
+    option.selected = value === kind;
+  }
+  const remove = put(row, 'button', '移除', 'subtle');
+  remove.type = 'button';
+  remove.addEventListener('click', () => {
+    row.remove();
+    Array.from(root.children).forEach((entry,index) => { entry.querySelector('legend').textContent = `观察 ${index+1}`; });
+  });
+}
+
 function pressure() {
   return {offline:words(el('offline').value), reserves:JSON.parse(el('reserve').value || '{}')};
+}
+
+function showResult(result) {
+  el('result-badge').dataset.state = result.status;
+  el('result-badge').textContent = statusLabel[result.status];
+  el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖`;
+  rehearsal(el('result'), result);
 }
 
 async function load(raw, demo = false) {
@@ -61,6 +92,9 @@ async function load(raw, demo = false) {
   addWave(demo ? 'gull-ink' : '');
   if (demo) addWave('gull-sand', 4);
   el('offline').value = el('reserve').value = '';
+  el('observations').replaceChildren();
+  addObservation(4);
+  el('parent').value = '';
   el('result').replaceChildren();
   el('result-badge').textContent = '待预演';
   delete el('result-badge').dataset.state;
@@ -82,12 +116,23 @@ async function submit() {
     http('inspect', {snapshot:active, pressure:stress}),
   ]);
   if (active !== base.id) return;
-  const { result } = record;
-  el('result-badge').dataset.state = result.status;
-  el('result-badge').textContent = statusLabel[result.status];
-  el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖`;
+  el('parent').value = record.id;
+  showResult(record.result);
   topology(el('nodes'), census.nodes);
-  rehearsal(el('result'), result);
+  await archiveList(record.id);
+}
+
+async function resume() {
+  const parent = el('parent').value.trim();
+  if (!parent) throw new Error('请先运行预演或选择父档案');
+  const observations = Array.from(el('observations').children).map(row => {
+    const [pod, generation, minute, kind] = row.querySelectorAll('select,input');
+    return {pod:pod.value, generation:Number(generation.value), minute:Number(minute.value), kind:kind.value};
+  });
+  if (!observations.length) throw new Error('请至少添加一条观察');
+  const record = await http(`rehearsals/${parent}/continue`, {from:Number(el('from').value), observations});
+  el('parent').value = record.id;
+  showResult(record.result);
   await archiveList(record.id);
 }
 
@@ -102,6 +147,8 @@ async function archiveList(latest) {
     put(row,'code',id.slice(0,16)).title = id;
     const bundle = put(row,'a','下载证据');
     bundle.href = `/api/perchcape/rehearsals/${id}/bundle`;
+    const pick = put(row,'button','接续');
+    handle(pick,'click',() => { el('parent').value = id; });
     const button = put(row,'button','复算');
     handle(button,'click',async () => {
       const replay = await http(`rehearsals/${id}/replay`);
@@ -124,7 +171,9 @@ handle(el('file'),'change',async e => {
   e.target.value = '';
 });
 handle(el('append'),'click',() => addWave());
+handle(el('add-observation'),'click',() => addObservation());
 handle(el('form'),'submit',submit);
+handle(el('continue-form'),'submit',resume);
 handle(el('list'),'click',() => archiveList());
 handle(el('inspect-form'),'submit',async () => {
   const view = await http('inspect',{snapshot:base.id,pod:el('pod').value,pressure:pressure()});

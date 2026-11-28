@@ -22,6 +22,11 @@ class API:
                 return inspection.compare(self.archive, data.get('left'), data.get('right'))
             if route == 'rehearsals':
                 return self.archive.record(data.get('snapshot'), data, data.get('pressure', {}))
+            group, _, key = route.partition('/')
+            if group == 'rehearsals' and key:
+                identity, _, action = key.partition('/')
+                if action == 'continue':
+                    return self.archive.continue_(identity, data)
         if verb == 'GET':
             if route == 'health':
                 return {'status': 'ok'}
