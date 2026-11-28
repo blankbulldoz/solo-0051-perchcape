@@ -51,6 +51,8 @@ class Handler(BaseHTTPRequestHandler):
             download = None
             if route.endswith('/bundle'):
                 download = f'perchcape-{result["evidence"]["id"][:12]}.json'
+            elif route == 'redactions':
+                download = f'perchcape-redaction-{result["profile"]}-{result["fingerprints"]["redacted_snapshot"][:12]}.json'
             self.respond(HTTPStatus.OK, encode(result), download=download)
         except (InputError, MissingError, IntegrityError) as exc:
             status = {InputError: HTTPStatus.BAD_REQUEST, MissingError: HTTPStatus.NOT_FOUND,

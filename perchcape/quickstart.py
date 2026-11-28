@@ -8,7 +8,9 @@ from urllib.request import Request, urlopen
 
 from .api import API, PREFIX
 from .archive import Archive
+from .example import EXAMPLES
 from .http import server
+from .redaction import PROFILES
 from .store import Store
 
 
@@ -129,12 +131,33 @@ def explore(client, kind):
         found = client.request('rehearsals')['ids']
         require('节点撤离预演' in html and record['id'] in found, '交接入口无法发现预演')
         return {'page': '节点撤离预演', 'evidence': found}
+    if kind == 'redaction':
+        crosswater = json.loads((EXAMPLES / 'crosswater.json').read_bytes())
+        redacted_snapshot = client.request('snapshots', crosswater)
+        blocked = client.request('rehearsals', dict(
+            snapshot=redacted_snapshot['id'], waves=[dict(nodes=['inlet-north'], wait=0)]))
+        require(blocked['result']['waves'][0]['blocker']['code'] == 'budget', '跨河区示例应先触发预算阻断')
+        outcomes = {}
+        for profile in PROFILES:
+            bundle = client.request('redactions', dict(rehearsal=blocked['id'], profile=profile))
+            report = client.request('redactions/verify', dict(bundle=bundle))
+            require(report['ok'], f'{profile} 资料包离线验证失败')
+            require(report['conclusion'] == 'blocked' and report['blocker_codes'] == ['budget'],
+                    f'{profile} 资料包阻断结论改变')
+            outcomes[profile] = report['checks']
+        minimum = client.request('redactions', dict(rehearsal=blocked['id'], profile='minimum'))
+        volumes = minimum['aliases']['scoped']['volumes']
+        require(volumes['inlet/ledger'] != volumes['basin/ledger'], '跨命名空间同名卷别名冲突')
+        require(minimum['verification']['candidates_match'], '候选集合关系不一致')
+        require(not minimum['verification']['leaks'], '最小披露资料残留原始值')
+        client.request('redactions', dict(rehearsal=blocked['id'], profile='secret'), status=400)
+        return {'profiles': list(PROFILES), 'checks_per_profile': {p: len(rows) for p, rows in outcomes.items()}}
     raise RuntimeError(f'未知示例 {kind}')
 
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'web', 'redaction') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

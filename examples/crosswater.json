@@ -1,0 +1,163 @@
+{
+  "schema": 1,
+  "label": "跨河区 · r1（含跨命名空间同名卷）",
+  "nodes": [
+    {
+      "name": "inlet-north",
+      "uid": "node-inlet-north-1",
+      "zone": "北区",
+      "capacity": {"cpu": 2000, "memory": 4096, "slots": 6},
+      "labels": {"pool": "edge", "rack": "north"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "inlet-south",
+      "uid": "node-inlet-south-1",
+      "zone": "南区",
+      "capacity": {"cpu": 2000, "memory": 4096, "slots": 6},
+      "labels": {"pool": "edge", "rack": "south"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "bay-west",
+      "uid": "node-bay-west-1",
+      "zone": "西区",
+      "capacity": {"cpu": 1600, "memory": 3072, "slots": 4},
+      "labels": {"pool": "edge", "rack": "west"},
+      "taints": ["dedicated-bay"],
+      "schedulable": true
+    },
+    {
+      "name": "bay-east",
+      "uid": "node-bay-east-1",
+      "zone": "东区",
+      "capacity": {"cpu": 2400, "memory": 4096, "slots": 6},
+      "labels": {"pool": "edge", "rack": "east"},
+      "taints": [],
+      "schedulable": true
+    }
+  ],
+  "workloads": [
+    {"namespace": "inlet", "name": "beacon", "desired": 2, "warmup": 3},
+    {"namespace": "inlet", "name": "probe", "desired": 1, "warmup": 1},
+    {"namespace": "basin", "name": "beacon", "desired": 3, "warmup": 3},
+    {"namespace": "basin", "name": "gauge", "desired": 1, "warmup": 1}
+  ],
+  "pods": [
+    {
+      "name": "beacon-0",
+      "namespace": "inlet",
+      "uid": "pod-inlet-beacon-0-1",
+      "node": "inlet-north",
+      "owner": "beacon",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "beacon"},
+      "request": {"cpu": 500, "memory": 512},
+      "node_selector": {"pool": "edge"},
+      "volumes": ["ledger"]
+    },
+    {
+      "name": "beacon-1",
+      "namespace": "inlet",
+      "uid": "pod-inlet-beacon-1-1",
+      "node": "bay-east",
+      "owner": "beacon",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "beacon"},
+      "request": {"cpu": 500, "memory": 512},
+      "node_selector": {"pool": "edge"},
+      "volumes": ["ledger"]
+    },
+    {
+      "name": "probe-0",
+      "namespace": "inlet",
+      "uid": "pod-inlet-probe-0-1",
+      "node": "inlet-south",
+      "owner": "probe",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "probe"},
+      "request": {"cpu": 800, "memory": 1024},
+      "node_selector": {"pool": "edge"},
+      "volumes": []
+    },
+    {
+      "name": "inlet-watch",
+      "namespace": "inlet",
+      "uid": "pod-inlet-watch-1",
+      "node": "inlet-north",
+      "owner": null,
+      "mode": "daemon",
+      "ready": true,
+      "labels": {"app": "agent"},
+      "request": {"cpu": 100, "memory": 128},
+      "node_selector": {},
+      "volumes": []
+    },
+    {
+      "name": "beacon-0",
+      "namespace": "basin",
+      "uid": "pod-basin-beacon-0-1",
+      "node": "inlet-south",
+      "owner": "beacon",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "beacon"},
+      "request": {"cpu": 500, "memory": 512},
+      "node_selector": {"pool": "edge"},
+      "volumes": ["ledger"]
+    },
+    {
+      "name": "beacon-1",
+      "namespace": "basin",
+      "uid": "pod-basin-beacon-1-1",
+      "node": "bay-east",
+      "owner": "beacon",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "beacon"},
+      "request": {"cpu": 500, "memory": 512},
+      "node_selector": {"pool": "edge"},
+      "volumes": ["ledger"]
+    },
+    {
+      "name": "beacon-2",
+      "namespace": "basin",
+      "uid": "pod-basin-beacon-2-1",
+      "node": "bay-west",
+      "owner": "beacon",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "beacon"},
+      "request": {"cpu": 500, "memory": 512},
+      "node_selector": {"pool": "edge"},
+      "tolerations": ["dedicated-bay"],
+      "volumes": ["ledger"]
+    },
+    {
+      "name": "gauge-0",
+      "namespace": "basin",
+      "uid": "pod-basin-gauge-0-1",
+      "node": "inlet-north",
+      "owner": "gauge",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "gauge"},
+      "request": {"cpu": 300, "memory": 384},
+      "node_selector": {"pool": "edge"},
+      "volumes": []
+    }
+  ],
+  "volumes": [
+    {"namespace": "inlet", "name": "ledger", "zones": ["北区", "东区"]},
+    {"namespace": "basin", "name": "ledger", "zones": ["南区", "东区"]}
+  ],
+  "budgets": [
+    {"namespace": "inlet", "name": "beacon-min", "selector": {"app": "beacon"}, "min_available": 2},
+    {"namespace": "basin", "name": "beacon-min", "selector": {"app": "beacon"}, "min_available": 2}
+  ]
+}

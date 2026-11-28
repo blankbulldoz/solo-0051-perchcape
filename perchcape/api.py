@@ -1,4 +1,4 @@
-from . import example, inspection
+from . import example, inspection, redaction
 from .errors import MissingError
 from .fields import obj
 
@@ -22,6 +22,11 @@ class API:
                 return inspection.compare(self.archive, data.get('left'), data.get('right'))
             if route == 'rehearsals':
                 return self.archive.record(data.get('snapshot'), data, data.get('pressure', {}))
+            if route == 'redactions':
+                rehearsal_id, profile = redaction.read_profile(data)
+                return redaction.build_bundle(self.archive, rehearsal_id, profile)
+            if route == 'redactions/verify':
+                return redaction.verify_bundle(data.get('bundle'))
         if verb == 'GET':
             if route == 'health':
                 return {'status': 'ok'}

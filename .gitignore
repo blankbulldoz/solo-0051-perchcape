@@ -1,4 +1,5 @@
 __pycache__/
 *.pyc
 .perchcape-state/
+redactions/
 .DS_Store
