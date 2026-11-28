@@ -151,10 +151,11 @@
     {
       "id": "observation",
       "name": "快照核对",
-      "responsibility": "快照差异与容量、预算核对结果",
+      "responsibility": "快照核对、更正影响范围与候选变化",
       "source_paths": [
         "perchcape/difference.py",
-        "perchcape/inspection.py"
+        "perchcape/inspection.py",
+        "perchcape/impact.py"
       ],
       "consumed_by": [
         "compare",
@@ -166,10 +167,11 @@
     {
       "id": "archive",
       "name": "冻结证据",
-      "responsibility": "内容摘要、版本、归档发布与复算",
+      "responsibility": "冻结证据、部分更正与父子快照链",
       "source_paths": [
         "perchcape/archive.py",
-        "perchcape/store.py"
+        "perchcape/store.py",
+        "perchcape/correction.py"
       ],
       "consumed_by": [
         "snapshot",
@@ -350,6 +352,26 @@
         "capacity"
       ],
       "verification": "python3 -m perchcape --quick risk"
+    },
+    {
+      "id": "correction",
+      "name": "部分更正与影响范围",
+      "entry": "POST corrections",
+      "success": "针对父快照撤回或补订少量对象，结果与按完整目标内容导入一致，并列出改变的候选、预算与待复核预演",
+      "failure": "删除仍被 Pod 引用的对象返回 400，父快照保持可读",
+      "steps": [
+        "在已冻结父快照上应用撤回与补订，整体校验引用闭合",
+        "以子快照内容摘要归档，重复提交返回同一更正标识",
+        "列出变化的候选、预算、容量与需要重新核对的预演"
+      ],
+      "module_ids": [
+        "transport",
+        "archive",
+        "ingest",
+        "observation",
+        "waves"
+      ],
+      "verification": "python3 -m perchcape --quick correction"
     },
     {
       "id": "archive",

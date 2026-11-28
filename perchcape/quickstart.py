@@ -111,6 +111,44 @@ def explore(client, kind):
         require(unhealthy['waves'][0]['blocker']['code'] == 'budget' and unavailable['waves'][0]['blocker']['code'] == 'target_offline',
                 '故障节点规则未影响预算或撤离目标')
         return dict(unavailable=unavailable['waves'][0]['blocker'], unhealthy=unhealthy['waves'][0]['blocker'])
+    if kind == 'correction':
+        father = plan(first)['id']
+        change = dict(label='撤回 sounder-0', withdraw=dict(pods=['estuary/sounder-0']))
+        corrected = client.request('corrections', dict(snapshot=key, correction=change))
+        repeat = client.request('corrections', dict(snapshot=key, correction=change))
+        require(corrected['id'] == repeat['id'], '重复提交的更正没有识别为同一记录')
+        require(corrected['parent'] == key and corrected['snapshot_id'] != key, '更正未绑定父快照')
+        child = client.request(f'snapshots/{corrected["snapshot_id"]}')
+        require(child['label'] == original['label'] and len(child['pods']) == len(original['pods']) - 1,
+                '更正快照没有以父快照为基础')
+        again = plan(first)
+        require(again['id'] == father and again['result']['status'] == 'completed',
+                '更正后父快照预演不可用或不稳定')
+        moved = {row['pod']: row for row in corrected['impact']['candidates']}
+        require(moved['estuary/sounder-0']['lost'] and not moved['estuary/sounder-0']['after'],
+                '更正影响范围未反映候选变化')
+        budgets = {row['budget']: row for row in corrected['impact']['budgets']}
+        require('estuary/sounder-floor' in budgets, '更正影响范围未反映预算依据')
+        require(any(row['rehearsal'] == father for row in corrected['affected']),
+                '更正记录未列出需要复核的预演')
+        dangling = client.request('corrections', dict(snapshot=key, correction=dict(
+            label='删节点', withdraw=dict(nodes=['gull-ink']))), 400)['error']
+        require('悬空' in dangling, '引用悬空理由不明确')
+        client.request(f'corrections/{corrected["id"]}', status=200)
+        review = client.request('review')
+        require(any(row['correction'] == corrected['id'] for row in review['items']),
+                '待复核清单缺少更正')
+        child_record = client.request('rehearsals', dict(snapshot=corrected['snapshot_id'], waves=[first]))['id']
+        bundle = client.request(f'rehearsals/{child_record}/bundle')
+        require(bundle['lineage'] and bundle['lineage'][0]['parent'] == key,
+                '更正后预演的导出证据缺少父快照链')
+        refreshed = client.request(f'corrections/{corrected["id"]}/refresh')
+        rows = {row['rehearsal']: row for row in refreshed['rehearsals']}
+        require(father in rows and rows[father]['changed']
+                and all(move['pod'] != 'estuary/sounder-0' for move in rows[father]['result']['waves'][0]['moves']),
+                '更正后复核未按更正快照复算受影响的预演')
+        return {'id': corrected['id'], 'parent': corrected['parent'], 'dangling': dangling,
+                'affected': len(corrected['affected']), 'refreshed': len(refreshed['rehearsals'])}
     if kind == 'archive':
         report = plan(first, second)
         identity = report['id']
@@ -134,7 +172,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'correction', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

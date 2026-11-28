@@ -59,6 +59,19 @@
           <div class="section-head"><h2 id="evidence-title">交接档案</h2><button id="list" type="button" class="subtle">刷新</button></div>
           <div id="evidence-list"></div>
           <p id="replay-result" role="status"></p>
+          <div class="section-head"><h2>待复核更正</h2><button id="review" type="button" class="subtle">列出</button></div>
+          <div id="review-result"></div>
+          <details id="correction-panel"><summary>针对当前快照提交更正</summary>
+            <form id="correction-form">
+              <label for="correction-label">更正标记</label>
+              <input id="correction-label" required maxlength="200" placeholder="例如：撤回 sounder-0，tern-reed 已复建">
+              <label for="correction-json">撤回与补订 · JSON</label>
+              <textarea id="correction-json" rows="5" spellcheck="false" required>{"withdraw":{"pods":["estuary/sounder-0"]},"assert":{}}</textarea>
+              <p class="wave-meta">withdraw 填对象键；assert 填完整对象。父快照保持不变，更正作为子快照归档。</p>
+              <button class="main-button" type="submit">提交更正 <span aria-hidden="true">→</span></button>
+            </form>
+            <pre id="correction-result" hidden></pre>
+          </details>
         </section>
       </div>
     </div>

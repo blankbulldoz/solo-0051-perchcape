@@ -27,13 +27,29 @@ python3 -m perchcape --port 8768
 | GET | `snapshots/{id}` | 读取已冻结快照 |
 | POST | `inspect` | `{snapshot, pressure?, pod?}`，读容量、预算或指定 Pod 的替身候选 |
 | POST | `compare` | `{left, right}`，比较快照增删、变更及重建 |
+| POST | `corrections` | `{snapshot, correction:{label, withdraw?, assert?}}`，在父快照上撤回或补订少量对象，返回子快照与影响范围 |
+| GET | `corrections` | 更正记录摘要列表 |
+| GET | `corrections/{id}` | 更正内容、影响的候选/预算/容量及待复核预演 |
+| GET | `corrections/{id}/refresh` | 在更正后的快照上重跑受影响的归档预演 |
+| GET | `review` | 交接待复核清单：每条更正改变了哪些候选、预算与预演 |
 | POST | `rehearsals` | `{snapshot, waves, pressure?}`，逐波试算并保存证据 |
 | GET | `rehearsals` | 档案摘要列表 |
 | GET | `rehearsals/{id}` | 输入及结果 |
 | GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
 
-`waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+`waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。
+
+`correction` 示例：撤回 `sounder-0` 并补订同名复建的 `tern-reed`：
+
+```json
+{"label":"撤回 sounder-0","withdraw":{"pods":["estuary/sounder-0"]},
+ "assert":{"nodes":[{"name":"tern-reed","uid":"node-tern-reed-2", ...}]}}
+```
+
+`withdraw` 按对象键撤回，`assert` 给完整对象；两者可空但至少一项。父快照内容不变，更正另存为内容寻址的子快照：同一父快照与同一组改动重复提交返回同一更正标识，按子快照运行的预演与直接导入完整目标快照的试算一致。删除仍被 Pod 引用的节点、卷或工作负载会使引用悬空，整次更正返回 `400`，父快照继续可用。同名复建（UID 改变）在影响范围中与普通字段修改分开，历史档案仍绑定原父快照。
+
+HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
@@ -44,4 +60,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`correction`、`archive` 或 `web`。正式自动化测试套件留待后续。

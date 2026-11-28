@@ -47,6 +47,10 @@
       "command": "python3 -m perchcape --quick risk"
     },
     {
+      "workflow_id": "correction",
+      "command": "python3 -m perchcape --quick correction"
+    },
+    {
       "workflow_id": "archive",
       "command": "python3 -m perchcape --quick archive"
     },

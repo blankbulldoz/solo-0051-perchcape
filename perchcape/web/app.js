@@ -1,4 +1,4 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, rehearsal, correction } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
@@ -126,6 +126,23 @@ handle(el('file'),'change',async e => {
 handle(el('append'),'click',() => addWave());
 handle(el('form'),'submit',submit);
 handle(el('list'),'click',() => archiveList());
+handle(el('review'),'click',async () => {
+  const { items } = await http('review');
+  el('review-result').replaceChildren();
+  if (!items.length) put(el('review-result'),'p','暂无待复核更正。','wave-meta');
+  for (const item of items) {
+    const row = put(el('review-result'),'div','','evidence-row');
+    put(row,'code',item.correction.slice(0,12)).title = item.correction;
+    put(row,'span',item.label);
+    put(row,'span',`候选 ${item.candidates.length} · 预算 ${item.budgets.length} · 预演 ${item.affected.length}`,'wave-meta');
+    const button = put(row,'button','重跑受影响预演');
+    handle(button,'click',async () => {
+      const report = await http(`corrections/${item.correction}/refresh`);
+      const changed = report.rehearsals.filter(entry => entry.changed).length;
+      el('replay-result').textContent = `${item.correction.slice(0,12)} · 重跑 ${report.rehearsals.length} 份，${changed} 份结果改变`;
+    });
+  }
+});
 handle(el('inspect-form'),'submit',async () => {
   const view = await http('inspect',{snapshot:base.id,pod:el('pod').value,pressure:pressure()});
   topology(el('nodes'),view.nodes);
@@ -134,6 +151,17 @@ handle(el('inspect-form'),'submit',async () => {
 handle(el('compare-form'),'submit',async () => {
   const diff = await http('compare',{left:base.id,right:el('other').value.trim()});
   showCheck(JSON.stringify(diff.changes,null,2));
+});
+handle(el('correction-form'),'submit',async () => {
+  if (!base) throw new Error('请先导入快照');
+  let change;
+  try { change = JSON.parse(el('correction-json').value); }
+  catch (err) { throw new Error('撤回与补订必须是合法 JSON'); }
+  const record = await http('corrections',{snapshot:base.id,correction:{...change,label:el('correction-label').value}});
+  const panel = el('correction-result');
+  panel.hidden = false;
+  correction(panel, record);
+  await archiveList();
 });
 Promise.all([http('example').then(raw => load(raw,true)),archiveList()]).catch(err => {
   el('notice').textContent = err.message;
