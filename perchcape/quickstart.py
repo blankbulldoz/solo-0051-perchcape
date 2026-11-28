@@ -85,6 +85,87 @@ def explore(client, kind):
         normal_fits = {row['node']: row['eligible'] for row in normal['candidates']}
         require(normal_fits['gull-sand'] and not fits['gull-sand']['eligible'], '候选未随容量变化')
         return list(fits.values())
+    if kind == 'attachments':
+        def volume_sample(attachments, extra_pods=(), extra_volumes=(), relocate=(),
+                          zones=('河东',), prune=True):
+            sample = deepcopy(original)
+            sample['label'] = f'附件采样 · {len(attachments)}'
+            if prune:
+                kept = ('beacon-0', 'shore-watch', *extra_pods)
+                sample['pods'] = [pod for pod in sample['pods'] if pod['name'] in kept]
+            for name, node in relocate:
+                holder = next(pod for pod in sample['pods'] if pod['name'] == name)
+                holder['node'] = node
+            for name in extra_volumes:
+                holder = next(pod for pod in sample['pods'] if pod['name'] == name)
+                if 'soundings' not in holder['volumes']:
+                    holder['volumes'].append('soundings')
+            sample['volumes'] = [dict(namespace='estuary', name='soundings',
+                                      zones=list(zones), attachments=attachments)]
+            return sample
+
+        def verdict(view, node):
+            row = next(item for item in view['candidates'] if item['node'] == node)
+            return row, next(item for item in row['volumes']['verdicts']
+                             if item['volume'] == 'soundings')
+
+        # 多工作负载共用附件：另一个仍在使用的持有者把预计释放推到最晚持有者。
+        shared = client.request('snapshots', volume_sample(
+            [{'node': 'gull-sand', 'detach_at': 3,
+              'holders': [{'pod': 'estuary/beacon-1', 'release_at': 5},
+                          {'pod': 'estuary/shore-watch', 'release_at': 9}]}],
+            extra_pods=('beacon-1',), extra_volumes=('shore-watch',),
+            relocate=(('shore-watch', 'gull-sand'),)))['id']
+        shared_view = client.request('inspect', dict(snapshot=shared, pod='estuary/beacon-0'))
+        same_row, same_node = verdict(shared_view, 'gull-sand')
+        waiting_row, waiting = verdict(shared_view, 'heron-shale')
+        require(same_node['status'] == 'ready' and same_node['mode'] == 'same_node'
+                and same_row['eligible'], '附件所在节点应允许同节点立即重挂')
+        require(waiting['status'] == 'waiting' and waiting['available_at'] == 9
+                and any(r['code'] == 'volume_attached' for r in waiting_row['reasons'])
+                and not waiting_row['eligible'], '共用附件未按最晚持有者推迟释放')
+
+        # 已终止副本留下的孤儿附件：无持有者，仅按解绑时刻判断；同节点替身可立即重挂。
+        stale = client.request('snapshots', volume_sample(
+            [{'node': 'gull-sand', 'detach_at': 6, 'holders': []}]))['id']
+        stale_view = client.request('inspect', dict(snapshot=stale, pod='estuary/beacon-0'))
+        _, orphan = verdict(stale_view, 'gull-ink')
+        require(orphan['status'] == 'waiting' and orphan['available_at'] == 6,
+                '孤儿附件应按预计解绑时刻等待')
+        same_row, same_node = verdict(stale_view, 'gull-sand')
+        require(same_node['status'] == 'ready' and same_node['mode'] == 'same_node',
+                '同节点替身应可立即重新挂载附件')
+
+        # 附件留在正在撤离的原节点：其他允许区节点都要等跨节点重挂，整波放置失败并撤销。
+        bound = client.request('snapshots', volume_sample(
+            [{'node': 'gull-ink', 'detach_at': 6, 'holders': []}],
+            prune=False))['id']
+        bound_view = client.request('inspect', dict(snapshot=bound, pod='estuary/beacon-0'))
+        bound_row, bound_verdict = verdict(bound_view, 'heron-shale')
+        require(bound_verdict['status'] == 'waiting' and not bound_row['eligible'],
+                '原节点附件未释放时，允许区节点也应等待')
+        blocked = client.request('rehearsals',
+                                 dict(snapshot=bound, waves=[dict(nodes=['gull-ink'], wait=0)]))['result']
+        require(blocked['status'] == 'blocked' and blocked['waves'][0]['blocker']['code'] == 'no_placement',
+                '等待释放的附件应使整波试算阻断')
+        # 检查与试算对同一时点（第 0 分钟）必须给出一致结论。
+        rehearsal_row = next(item for item in blocked['waves'][0]['blocker']['candidates']
+                             if item['node'] == 'heron-shale')
+        require(rehearsal_row['volumes']['status'] == bound_row['volumes']['status']
+                and rehearsal_row['eligible'] == bound_row['eligible'], '检查与试算的卷结论不一致')
+
+        # 旧采样（仅许可区字段）：候选结构保持原样，仍能读出旧候选及原有含义。
+        legacy = deepcopy(original)
+        for volume in legacy['volumes']:
+            volume.pop('attachments', None)
+        legacy_id = client.request('snapshots', legacy)['id']
+        legacy_view = client.request('inspect', dict(snapshot=legacy_id, pod='estuary/beacon-0'))
+        legacy_row = next(item for item in legacy_view['candidates'] if item['node'] == 'tern-reed')
+        require('volumes' not in legacy_row and set(legacy_row) == {'node', 'eligible', 'reasons'}
+                and legacy_row['reasons'][0]['code'] == 'volume_zone', '旧卷许可字段的候选含义发生变化')
+        return dict(shared=waiting, orphan=orphan, same_node=same_node,
+                    blocked_at=bound_verdict['available_at'],
+                    legacy_reason=legacy_row['reasons'][0])
     if kind == 'budget':
         result = plan(dict(nodes=['gull-ink', 'heron-shale'], wait=0))['result']['waves'][0]
         budgets = {entry['budget']: entry for entry in result['budgets']}
@@ -134,7 +215,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'web', 'attachments') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

@@ -45,6 +45,7 @@ def verify_references(snapshot):
     known_nodes = snapshot.by('nodes')
     known_volumes = snapshot.by('volumes')
     known_workloads = snapshot.by('workloads')
+    known_pods = snapshot.by('pods')
     for pod in snapshot.data['pods']:
         prefix = pod['namespace'] + '/'
         if pod['node'] not in known_nodes:
@@ -54,3 +55,19 @@ def verify_references(snapshot):
         for name in pod['volumes']:
             if prefix + name not in known_volumes:
                 raise InputError(f'{scoped(pod)} 引用了未知卷 {name}')
+    for volume in snapshot.data['volumes']:
+        scope = scoped(volume)
+        seen_nodes = set()
+        for attachment in volume.get('attachments', []):
+            if attachment['node'] not in known_nodes:
+                raise InputError(f'卷 {scope} 的附件引用了未知节点 {attachment["node"]}')
+            if attachment['node'] in seen_nodes:
+                raise InputError(f'卷 {scope} 在节点 {attachment["node"]} 上登记了多个附件')
+            seen_nodes.add(attachment['node'])
+            for holder in attachment['holders']:
+                holder_pod = known_pods.get(holder['pod'])
+                if holder_pod is None:
+                    raise InputError(f'卷 {scope} 的附件引用了未知 Pod {holder["pod"]}')
+                if holder_pod['node'] != attachment['node']:
+                    raise InputError(
+                        f'卷 {scope} 的附件持有 Pod {holder["pod"]} 不在附件节点 {attachment["node"]}')

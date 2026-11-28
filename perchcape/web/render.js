@@ -1,5 +1,7 @@
 export const statusLabel = {completed:'可推进', blocked:'已阻断', skipped:'未执行'};
-const causes = {node_offline:'节点不可用', node_closed:'节点已关闭调度', node_selector:'节点标签不匹配', taints:'缺少污点容忍', volume_zone:'卷不可在该区挂载', resources:'资源余量不足', target_offline:'维护目标已不可用', pinned_pod:'目标含固定 Pod', budget:'可用性预算阻断', no_placement:'未找到完整落位'};
+const causes = {node_offline:'节点不可用', node_closed:'节点已关闭调度', node_selector:'节点标签不匹配', taints:'缺少污点容忍', volume_zone:'卷不可在该区挂载', volume_attached:'卷附件未释放，暂不可重挂', resources:'资源余量不足', target_offline:'维护目标已不可用', pinned_pod:'目标含固定 Pod', budget:'可用性预算阻断', no_placement:'未找到完整落位'};
+
+const volumeStatus = {ready:'可立即挂载', waiting:'等待释放后可挂', blocked:'不能挂载'};
 
 export function put(parent, tag, message, className) {
   const item = document.createElement(tag);
@@ -27,11 +29,22 @@ export function topology(root, nodes) {
 function reason(data) {
   const numbers = Object.entries(data.missing || {}).map(([k,v]) => `${k} ${v}`);
   const specifics = data.volumes || data.budgets || data.pods || data.nodes || data.values || numbers;
-  return `${causes[data.code] || data.code}${specifics.length ? ` · ${specifics.join(' / ')}` : ''}`;
+  const when = data.available_at !== undefined ? ` · 第 ${data.available_at} 分钟可挂` : '';
+  return `${causes[data.code] || data.code}${specifics.length ? ` · ${specifics.join(' / ')}` : ''}${when}`;
 }
 
 export function candidateLines(candidates) {
-  return candidates.map(item => `${item.node}　${item.eligible ? '符合约束' : item.reasons.map(reason).join('；')}`).join('\n');
+  return candidates.map(item => {
+    const head = `${item.node}　${item.eligible ? '符合约束' : item.reasons.map(reason).join('；')}`;
+    if (!item.volumes) return head;
+    const detail = item.volumes.verdicts.map(verdict => {
+      const suffix = verdict.available_at !== undefined
+        ? `（第 ${verdict.available_at} 分钟可挂）`
+        : verdict.released_at !== undefined ? `（第 ${verdict.released_at} 分钟已释放）` : '';
+      return `${verdict.volume}:${volumeStatus[verdict.status] || verdict.status}${suffix}`;
+    }).join('；');
+    return `${head}　【卷 ${volumeStatus[item.volumes.status] || item.volumes.status} · ${detail}】`;
+  }).join('\n');
 }
 
 export function rehearsal(root, result) {

@@ -293,6 +293,38 @@
       "name": "soundings",
       "zones": [
         "河东"
+      ],
+      "attachments": [
+        {
+          "node": "gull-ink",
+          "detach_at": 2,
+          "holders": [
+            {
+              "pod": "estuary/beacon-0",
+              "release_at": 1
+            }
+          ]
+        },
+        {
+          "node": "gull-sand",
+          "detach_at": 3,
+          "holders": [
+            {
+              "pod": "estuary/beacon-1",
+              "release_at": 2
+            }
+          ]
+        },
+        {
+          "node": "heron-shale",
+          "detach_at": 1,
+          "holders": [
+            {
+              "pod": "estuary/beacon-2",
+              "release_at": 1
+            }
+          ]
+        }
       ]
     }
   ],
