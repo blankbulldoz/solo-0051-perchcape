@@ -60,6 +60,22 @@
           <div id="evidence-list"></div>
           <p id="replay-result" role="status"></p>
         </section>
+        <section id="reconciliation" class="tools" aria-labelledby="reconciliation-title">
+          <div class="section-head"><h2 id="reconciliation-title">维护后对账</h2><span class="legend">证据分级 · 版本可追溯</span></div>
+          <form id="recon-form">
+            <label class="recon-line" for="recon-rehearsal">预演档案摘要
+              <input id="recon-rehearsal" required placeholder="已批准预演的 64 位摘要">
+            </label>
+            <label class="recon-line" for="recon-anchor">时间锚点 · 可选
+              <input id="recon-anchor" placeholder="ISO 8601，如 2026-11-20T02:00:00+00:00">
+            </label>
+            <div id="recon-samples" class="recon-samples"></div>
+            <button type="button" id="recon-add" class="subtle">＋ 添加采样</button>
+            <button class="main-button recon-submit" type="submit">建立对账 <span aria-hidden="true">→</span></button>
+          </form>
+          <p id="recon-notice" role="status"></p>
+          <div id="recon-cases"></div>
+        </section>
       </div>
     </div>
   </main>

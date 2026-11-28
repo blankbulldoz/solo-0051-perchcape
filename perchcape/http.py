@@ -50,7 +50,9 @@ class Handler(BaseHTTPRequestHandler):
             result = self.server.api.route(self.command, route, payload)
             download = None
             if route.endswith('/bundle'):
-                download = f'perchcape-{result["evidence"]["id"][:12]}.json'
+                evidence = result['evidence']
+                prefix = 'reconciliation' if 'rehearsal' in evidence and 'samples' in evidence else 'perchcape'
+                download = f'{prefix}-{evidence["id"][:12]}.json'
             self.respond(HTTPStatus.OK, encode(result), download=download)
         except (InputError, MissingError, IntegrityError) as exc:
             status = {InputError: HTTPStatus.BAD_REQUEST, MissingError: HTTPStatus.NOT_FOUND,

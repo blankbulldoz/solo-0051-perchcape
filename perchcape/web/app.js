@@ -1,4 +1,4 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, rehearsal, reconciliation, reconStatusLabel } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
@@ -135,6 +135,88 @@ handle(el('compare-form'),'submit',async () => {
   const diff = await http('compare',{left:base.id,right:el('other').value.trim()});
   showCheck(JSON.stringify(diff.changes,null,2));
 });
+
+// ---- maintenance reconciliation -------------------------------------------
+function addSampleRow(minute = '', snapshot = '', note = '') {
+  const root = el('recon-samples');
+  const row = put(root, 'fieldset', '', 'wave-form recon-row');
+  put(row, 'legend', `采样 ${root.children.length}`);
+  const minuteInput = put(put(row, 'label', '采样分钟（维护起点为 0）'), 'input', '');
+  Object.assign(minuteInput, {type:'number', min:0, max:10080, required:true, placeholder:'如 9'});
+  minuteInput.value = minute;
+  const snapInput = put(put(row, 'label', '采样快照摘要'), 'input', '');
+  snapInput.value = snapshot;
+  snapInput.required = true;
+  snapInput.placeholder='已上传快照的 64 位摘要';
+  const noteInput = put(put(row, 'label', '备注 · 可选'), 'input', '');
+  noteInput.value = note;
+  const remove = put(row, 'button', '移除此采样', 'subtle');
+  remove.type = 'button';
+  remove.addEventListener('click', () => {
+    row.remove();
+    Array.from(root.children).forEach((entry, index) => { entry.querySelector('legend').textContent = `采样 ${index + 1}`; });
+  });
+}
+
+function reconPayload(predecessor) {
+  const observations = Array.from(el('recon-samples').children).map(row => {
+    const [minuteInput, snapInput, noteInput] = row.querySelectorAll('input');
+    const item = {snapshot: snapInput.value.trim(), note: noteInput.value.trim()};
+    if (minuteInput.value !== '') item.minute = Number(minuteInput.value);
+    return item;
+  });
+  const payload = {rehearsal: el('recon-rehearsal').value.trim(), observations};
+  const anchor = el('recon-anchor').value.trim();
+  if (anchor) payload.anchor = anchor;
+  if (predecessor) payload.predecessor = predecessor;
+  return payload;
+}
+
+async function reconCases() {
+  const { cases } = await http('reconciliations');
+  const target = el('recon-cases');
+  target.replaceChildren();
+  if (!cases.length) return put(target, 'p', '暂无对账案例。', 'wave-meta');
+  for (const group of cases) {
+    const block = put(target, 'div', '', 'evidence-row recon-case');
+    put(block, 'code', `案例 ${group.case}`);
+    const select = put(block, 'select', '');
+    for (const version of group.versions) {
+      const option = put(select, 'option',
+        `v${version.version} · ${reconStatusLabel[version.status] || version.status}`);
+      option.value = version.id;
+    }
+    const open = put(block, 'button', '打开');
+    handle(open, 'click', async () => {
+      const report = await http(`reconciliations/${select.value}`);
+      const panel = put(target, 'div', '', 'recon-report');
+      reconciliation(panel, report);
+    });
+    const latest = group.versions[group.versions.length - 1];
+    const append = put(block, 'button', '补交采样');
+    handle(append, 'click', async () => {
+      const report = await http('reconciliations/append', reconPayload(latest.id));
+      el('recon-notice').textContent = `案例 ${report.case} 已生成版本 ${report.version}`;
+      await reconCases();
+      const panel = put(target, 'div', '', 'recon-report');
+      reconciliation(panel, report);
+    });
+    const bundle = put(block, 'a', '下载证据包');
+    bundle.href = `/api/perchcape/reconciliations/${latest.id}/bundle`;
+  }
+}
+
+handle(el('recon-add'), 'click', () => addSampleRow());
+handle(el('recon-form'), 'submit', async () => {
+  const report = await http('reconciliations', reconPayload());
+  el('recon-notice').textContent = `案例 ${report.case} · 版本 ${report.version} · ${reconStatusLabel[report.status] || report.status}`;
+  await reconCases();
+  const panel = put(el('recon-cases'), 'div', '', 'recon-report');
+  reconciliation(panel, report);
+});
+addSampleRow();
+reconCases().catch(err => { el('recon-notice').textContent = err.message; });
+
 Promise.all([http('example').then(raw => load(raw,true)),archiveList()]).catch(err => {
   el('notice').textContent = err.message;
 });

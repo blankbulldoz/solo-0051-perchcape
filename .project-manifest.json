@@ -177,6 +177,20 @@
         "limits",
         "wave-run",
         "archive",
+        "reconcile",
+        "web"
+      ]
+    },
+    {
+      "id": "reconciliation",
+      "name": "维护后对账",
+      "responsibility": "实际采样受理、证据分级、同名替换与观测空档",
+      "source_paths": [
+        "perchcape/observations.py",
+        "perchcape/reconcile.py"
+      ],
+      "consumed_by": [
+        "reconcile",
         "web"
       ]
     }
@@ -368,6 +382,27 @@
         "waves"
       ],
       "verification": "python3 -m perchcape --quick archive"
+    },
+    {
+      "id": "reconcile",
+      "name": "维护后对账",
+      "entry": "POST reconciliations 与 reconciliations/append",
+      "success": "同一 UID 源→目过渡被证实，同名替换记偏离，空档窗口记缺证据，补交生成新版本且旧版保留",
+      "failure": "同分钟冲突采样、跨预演补交与未知档案分别返回 400 或 404",
+      "steps": [
+        "受理带相对分钟或时间锚点的实际采样并冻结对账档案",
+        "按 UID 区分证实迁移、同名替换、可能发生与缺证据四档结论",
+        "沿版本链补交采样，保留先前交接所见并给出可追溯时间线"
+      ],
+      "module_ids": [
+        "transport",
+        "reconciliation",
+        "archive",
+        "ingest",
+        "availability",
+        "timeline"
+      ],
+      "verification": "python3 -m perchcape --quick reconcile"
     },
     {
       "id": "web",

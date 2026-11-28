@@ -12,6 +12,14 @@ from .http import server
 from .store import Store
 
 
+def _sample_variant(original, pods):
+    variant = deepcopy(original)
+    index = {p['name']: p for p in variant['pods']}
+    for name, changes in pods.items():
+        index[name].update(changes)
+    return variant
+
+
 class QuickClient:
     def __init__(self, port):
         self.url = f'http://127.0.0.1:{port}'
@@ -121,6 +129,79 @@ def explore(client, kind):
                 '历史档案不一致或不可复算')
         client.request(f'rehearsals/{"b" * 64}/bundle', status=404)
         return {'id': identity, 'matches': replay['matches']}
+    if kind == 'reconcile':
+        def freeze_variant(pods):
+            return client.request('snapshots', _sample_variant(original, pods))['id']
+
+        rehearsal = plan(first, second)
+        rid = rehearsal['id']
+
+        # 案例一：同名替换。交班时只拿到 t=9 的晚采样，随后补交 t=1 中间采样。
+        late = freeze_variant({
+            'beacon-0': {'node': 'heron-shale', 'uid': 'pod-beacon-0-actual', 'ready': True},
+            'beacon-1': {'node': 'heron-shale', 'uid': 'pod-beacon-1-actual', 'ready': True},
+            'sounder-0': {'node': 'heron-shale', 'uid': 'pod-sounder-0-actual', 'ready': True},
+        })
+        v1 = client.request('reconciliations', {
+            'rehearsal': rid, 'anchor': '2026-11-20T02:00:00+00:00',
+            'observations': [{'snapshot': late, 'timestamp': '2026-11-20T02:09:00+00:00',
+                              'note': '交班后普查'}]})
+        v1_kinds = {bucket: [e['kind'] for e in v1[bucket]]
+                    for bucket in ('confirmed', 'deviations', 'possible', 'missing_evidence')}
+        require(v1['status'] == 'deviation_found' and v1['version'] == 1, '同名替换案 v1 状态错误')
+        require(v1_kinds['possible'].count('move_possible') == 3, '缺少中间过程时迁移只能判可能')
+        require(v1_kinds['deviations'].count('same_name_replaced') == 3, '同名替换未记为偏离')
+        require(all(e == 'budget_unprovable' or e == 'observation_gap' for e in v1_kinds['missing_evidence']),
+                '空档与预算不可证明分类错误')
+
+        middle = freeze_variant({
+            'beacon-0': {'node': 'heron-shale', 'ready': False},
+            'sounder-0': {'node': 'heron-shale', 'ready': False},
+        })
+        v2 = client.request('reconciliations/append', {
+            'rehearsal': rid, 'predecessor': v1['id'],
+            'observations': [{'snapshot': middle, 'timestamp': '2026-11-20T02:01:00+00:00',
+                              'note': '补交的中间采样'}]})
+        v2_kinds = {bucket: [e['kind'] for e in v2[bucket]]
+                    for bucket in ('confirmed', 'deviations', 'possible', 'missing_evidence')}
+        require(v2['case'] == v1['case'] and v2['version'] == 2 and v2['predecessor'] == v1['id'],
+                '补交未形成同案例版本链')
+        require(v2_kinds['confirmed'].count('move_confirmed') == 2, '补交后波 1 迁移仍无法确认')
+        require(v2_kinds['possible'].count('move_possible') == 1, '波 2 迁移在空档下仍只能判可能')
+        require(v2_kinds['deviations'].count('same_name_replaced') == 3, '替换偏离应继续保留')
+        repeat = client.request('reconciliations/append', {
+            'rehearsal': rid, 'predecessor': v1['id'],
+            'observations': [{'snapshot': middle, 'timestamp': '2026-11-20T02:01:00+00:00',
+                              'note': '补交的中间采样'}]})
+        require(repeat['id'] == v2['id'], '相同补交应返回同一对账档案')
+        conflicting = freeze_variant({'beacon-0': {'node': 'heron-shale', 'ready': True}})
+        error = client.request('reconciliations/append', {
+            'rehearsal': rid, 'predecessor': v2['id'],
+            'observations': [{'snapshot': conflicting, 'minute': 1}]}, 400)['error']
+        require('不能覆盖' in error, '同分钟冲突采样未被拒绝')
+        frozen_v1 = client.request(f'reconciliations/{v1["id"]}')
+        require(frozen_v1['counts'] == v1['counts'], '先前交接版本被补交覆盖')
+
+        # 案例二：记录空档。只有维护后一份采样，所有迁移都无法被证据确认。
+        gap_case = client.request('reconciliations', {
+            'rehearsal': rid,
+            'observations': [{'snapshot': late, 'minute': 9, 'note': '唯一的维护后普查'}]})
+        gap_kinds = {bucket: [e['kind'] for e in gap_case[bucket]]
+                     for bucket in ('confirmed', 'deviations', 'possible', 'missing_evidence')}
+        require(gap_case['case'] != v1['case'] and gap_case['version'] == 1, '两案未分开建档')
+        require(gap_kinds['confirmed'] == ['retained_confirmed'], '空档案不应确认任何迁移')
+        require(gap_kinds['possible'].count('move_possible') == 3, '空档案迁移应全部判可能')
+        require(gap_kinds['missing_evidence'].count('budget_unprovable') == 3,
+                '最终就绪不能证明预算从未被踩穿')
+        risky_gaps = [g for g in gap_case['gaps'] if g['risk_window']]
+        require(risky_gaps and risky_gaps[0]['from_minute'] == 0, '风险窗口空档未标注')
+        bundle = client.request(f'reconciliations/{gap_case["id"]}/bundle')
+        require(set(bundle['snapshots']) == {late, gap_case['baseline_snapshot']}
+                and bundle['evidence']['id'] == gap_case['id'], '对账包缺少可追溯采样')
+        index = client.request('reconciliations')
+        require(len(index['cases']) == 2, '档案索引未按案例归并版本')
+        return {'replacement_case': {'v1': v1['counts'], 'v2': v2['counts']},
+                'gap_case': gap_case['counts'], 'cases': len(index['cases'])}
     if kind == 'web':
         html = client.request('/', api=False)
         client.request('/app.js', api=False)
@@ -128,13 +209,21 @@ def explore(client, kind):
         record = plan(first)
         found = client.request('rehearsals')['ids']
         require('节点撤离预演' in html and record['id'] in found, '交接入口无法发现预演')
-        return {'page': '节点撤离预演', 'evidence': found}
+        require('维护后对账' in html, '对账区块未出现在值班台')
+        late_snapshot = client.request('snapshots', _sample_variant(original, {
+            'beacon-0': {'node': 'heron-shale', 'uid': 'pod-beacon-0-web', 'ready': True}}))['id']
+        report = client.request('reconciliations', {'rehearsal': record['id'],
+            'observations': [{'snapshot': late_snapshot, 'minute': 6, 'note': '值班台对账'}]})
+        cases = client.request('reconciliations')['cases']
+        require(report['case'] and any(group['case'] == report['case'] for group in cases),
+                '对账案例未进入索引')
+        return {'page': '节点撤离预演', 'evidence': found, 'reconciliation': report['status']}
     raise RuntimeError(f'未知示例 {kind}')
 
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'reconcile', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

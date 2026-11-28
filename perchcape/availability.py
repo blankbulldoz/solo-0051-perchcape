@@ -14,5 +14,5 @@ def check(budgets, workloads, state, evicted):
         affected = sorted(set(selected).intersection(evicted))
         rows.append(dict(budget=scoped(budget), desired=desired, minimum=minimum, ready=len(ready),
                          after=len(ready) - len(losses), lost=losses, affected=affected,
-                         allowed=not losses or len(ready) - len(losses) >= minimum))
+                         allowed=len(ready) - len(losses) >= minimum))
     return rows
