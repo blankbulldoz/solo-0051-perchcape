@@ -1,0 +1,110 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "Node",
+      "metadata": {"name": "fog-1", "uid": "node-fog-1-uid", "labels": {"pool": "fog"}},
+      "spec": {"taints": [{"key": "opaque", "effect": "NoSchedule"}]},
+      "status": {"capacity": {"cpu": "1", "memory": "2048Mi", "pods": "4"}}
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Node",
+      "metadata": {"name": "fog-2", "uid": "node-fog-2-uid",
+                   "labels": {"topology.kubernetes.io/zone": "zone-b", "pool": "fog"}},
+      "spec": {},
+      "status": {"allocatable": {"cpu": "1", "memory": "2048Mi", "pods": "4"}}
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "namespace": "fog",
+        "name": "orphan-job-pod",
+        "uid": "pod-orphan-uid",
+        "labels": {"job-name": "sweep"},
+        "ownerReferences": [
+          {"apiVersion": "batch/v1", "kind": "Job", "name": "sweep",
+           "uid": "job-sweep-uid", "controller": true}
+        ]
+      },
+      "spec": {
+        "nodeName": "fog-2",
+        "containers": [{"name": "sweep", "resources": {"requests": {"cpu": "200m"}}}]
+      },
+      "status": {"conditions": [{"type": "Ready", "status": "True"}]}
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {"namespace": "fog", "name": "standalone", "uid": "pod-standalone-uid",
+                   "labels": {"app": "standalone"}},
+      "spec": {
+        "nodeName": "fog-2",
+        "containers": [{"name": "only", "resources": {"requests": {"memory": "128Mi"}}}]
+      },
+      "status": {"conditions": [{"type": "Ready", "status": "False"}]}
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {"namespace": "fog", "name": "ghost", "uid": "pod-ghost-uid",
+                   "labels": {"app": "ghost"}},
+      "spec": {
+        "nodeName": "fog-missing",
+        "containers": [{"name": "ghost", "resources": {}}]
+      },
+      "status": {"conditions": [{"type": "Ready", "status": "True"}]}
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolumeClaim",
+      "metadata": {"namespace": "fog", "name": "no-zone", "uid": "pvc-nozone-uid"},
+      "spec": {"accessModes": ["ReadWriteOnce"], "resources": {"requests": {"storage": "1Gi"}}},
+      "status": {"phase": "Pending"}
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolume",
+      "metadata": {"name": "pv-expression", "uid": "pv-expr-uid"},
+      "spec": {
+        "claimRef": {"namespace": "fog", "name": "expr-vol"},
+        "nodeAffinity": {
+          "required": {
+            "nodeSelectorTerms": [
+              {"matchExpressions": [
+                {"key": "topology.kubernetes.io/zone", "operator": "NotIn", "values": ["zone-a"]}
+              ]}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolumeClaim",
+      "metadata": {"namespace": "fog", "name": "expr-vol", "uid": "pvc-expr-uid"},
+      "spec": {"volumeName": "pv-expression"},
+      "status": {"phase": "Bound"}
+    },
+    {
+      "apiVersion": "policy/v1",
+      "kind": "PodDisruptionBudget",
+      "metadata": {"namespace": "fog", "name": "expression-budget"},
+      "spec": {
+        "selector": {"matchExpressions": [
+          {"key": "app", "operator": "In", "values": ["standalone"]}
+        ]},
+        "maxUnavailable": 1
+      }
+    },
+    {
+      "apiVersion": "policy/v1",
+      "kind": "PodDisruptionBudget",
+      "metadata": {"namespace": "fog", "name": "simple-budget"},
+      "spec": {"selector": {"matchLabels": {"app": "standalone"}}, "minAvailable": 1}
+    }
+  ]
+}

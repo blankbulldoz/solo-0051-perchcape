@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "label": "潮汐池 · 手工快照（对照）",
+  "nodes": [
+    {
+      "name": "kelp-a",
+      "uid": "node-kelp-a-uid",
+      "zone": "zone-a",
+      "capacity": {"cpu": 2000, "memory": 4096, "slots": 8},
+      "labels": {
+        "topology.kubernetes.io/zone": "zone-a",
+        "kubernetes.io/os": "linux",
+        "pool": "tide"
+      },
+      "taints": ["dedicated=tide:NoSchedule"],
+      "schedulable": true
+    },
+    {
+      "name": "kelp-b",
+      "uid": "node-kelp-b-uid",
+      "zone": "zone-b",
+      "capacity": {"cpu": 2000, "memory": 4096, "slots": 8},
+      "labels": {
+        "topology.kubernetes.io/zone": "zone-b",
+        "kubernetes.io/os": "linux",
+        "pool": "tide"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "kelp-c",
+      "uid": "node-kelp-c-uid",
+      "zone": "zone-c",
+      "capacity": {"cpu": 1500, "memory": 3072, "slots": 6},
+      "labels": {
+        "topology.kubernetes.io/zone": "zone-c",
+        "kubernetes.io/os": "linux",
+        "pool": "tide"
+      },
+      "taints": [],
+      "schedulable": false
+    }
+  ],
+  "workloads": [
+    {"namespace": "tidepool", "name": "current", "desired": 2, "warmup": 3},
+    {"namespace": "tidepool", "name": "tide-gauge", "desired": 1, "warmup": 1}
+  ],
+  "pods": [
+    {
+      "namespace": "tidepool",
+      "name": "current-7d9f8b6c4-aa111",
+      "uid": "pod-current-a-uid",
+      "node": "kelp-a",
+      "owner": "current",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "current", "tier": "core", "pod-template-hash": "7d9f8b6c4"},
+      "request": {"cpu": 400, "memory": 512},
+      "node_selector": {"pool": "tide"},
+      "tolerations": ["dedicated=tide:NoSchedule"],
+      "volumes": ["soundings"]
+    },
+    {
+      "namespace": "tidepool",
+      "name": "current-7d9f8b6c4-bb222",
+      "uid": "pod-current-b-uid",
+      "node": "kelp-b",
+      "owner": "current",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "current", "tier": "core", "pod-template-hash": "7d9f8b6c4"},
+      "request": {"cpu": 500, "memory": 640},
+      "node_selector": {"pool": "tide"},
+      "tolerations": ["dedicated=tide:NoSchedule"],
+      "volumes": ["soundings"]
+    },
+    {
+      "namespace": "tidepool",
+      "name": "tide-gauge-0",
+      "uid": "pod-gauge-uid",
+      "node": "kelp-b",
+      "owner": "tide-gauge",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "tide-gauge", "tier": "core"},
+      "request": {"cpu": 300, "memory": 384},
+      "node_selector": {"pool": "tide"},
+      "tolerations": [],
+      "volumes": ["gauge-data"]
+    },
+    {
+      "namespace": "tidepool",
+      "name": "node-watch-aaa",
+      "uid": "pod-watch-a-uid",
+      "node": "kelp-a",
+      "owner": null,
+      "mode": "daemon",
+      "ready": true,
+      "labels": {"app": "node-watch"},
+      "request": {"cpu": 80, "memory": 96},
+      "node_selector": {},
+      "tolerations": ["dedicated=tide:NoSchedule"],
+      "volumes": []
+    },
+    {
+      "namespace": "tidepool",
+      "name": "node-watch-bbb",
+      "uid": "pod-watch-b-uid",
+      "node": "kelp-b",
+      "owner": null,
+      "mode": "daemon",
+      "ready": true,
+      "labels": {"app": "node-watch"},
+      "request": {"cpu": 80, "memory": 96},
+      "node_selector": {},
+      "tolerations": [],
+      "volumes": []
+    }
+  ],
+  "volumes": [
+    {"namespace": "lagoon", "name": "soundings", "zones": ["zone-c"]},
+    {"namespace": "tidepool", "name": "drift-log", "zones": ["zone-a", "zone-b"]},
+    {"namespace": "tidepool", "name": "gauge-data", "zones": ["zone-b", "zone-c"]},
+    {"namespace": "tidepool", "name": "soundings", "zones": ["zone-a", "zone-b"]}
+  ],
+  "budgets": [
+    {"namespace": "tidepool", "name": "core-floor", "selector": {"tier": "core"},
+     "max_unavailable": 1},
+    {"namespace": "tidepool", "name": "current-floor", "selector": {"app": "current"},
+     "min_available": "50%"}
+  ]
+}

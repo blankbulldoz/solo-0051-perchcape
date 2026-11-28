@@ -24,6 +24,8 @@ python3 -m perchcape --port 8768
 | --- | --- | --- |
 | GET | `example` | 本地示例 |
 | POST | `snapshots` | 上传 Schema 1，获得稳定摘要 `id` |
+| POST | `imports` | 导入原生 Kubernetes 清单，返回 Schema 1 快照与转换发现 |
+| POST | `imports/decisions` | 对导入发现做受理或重开决定 |
 | GET | `snapshots/{id}` | 读取已冻结快照 |
 | POST | `inspect` | `{snapshot, pressure?, pod?}`，读容量、预算或指定 Pod 的替身候选 |
 | POST | `compare` | `{left, right}`，比较快照增删、变更及重建 |
@@ -37,6 +39,25 @@ python3 -m perchcape --port 8768
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
+## 离线导入原生清单
+
+采集团队可以直接交一套原生 Kubernetes JSON，而不必手工抄成 Schema 1。导入器读取 Node、Pod、Deployment/ReplicaSet/StatefulSet/DaemonSet/Job、PodDisruptionBudget、PersistentVolume 与 PersistentVolumeClaim（支持单对象、数组和 `v1/List`，可传多个文件或整个目录）：
+
+```bash
+python3 -m perchcape --import-manifest path/to/manifests --notes path/to/notes.json \
+  --output report.json
+```
+
+清单推不出来的预演参数放在采集说明里：未绑定 PVC 的可挂载区（`volume_zones`）、工作负载回暖时长（`workload_warmup`）、个别 Pod 的模式覆盖（`pod_modes`）、快照标记（`label`）和自由附言（`comments`）。说明中的每个取值都会在报告里留下 `*_from_notes` 发现，便于追溯。
+
+报告含三部分：通过同一 Schema 1 契约校验的 `snapshot`、逐条 `findings`（级别、原因、可回到原文件的 `locator`）和 `status`。无法无损转换的对象不会伪造数据：无区可推的卷被省略并剥离 Pod 引用、控制器链断裂或节点缺失的 Pod 转为 `pinned` 或省略、含 `matchExpressions` 的 PDB 省略，全部记为 `error` 级发现并将状态置为 `review`，退出码为 3。维护人员核对原清单后可按发现 ID 受理：
+
+```bash
+python3 -m perchcape --import-manifest path/to/manifests --accept <finding-id> ...
+```
+
+HTTP 接口提供 `POST /api/perchcape/imports`（`{"documents":[...], "notes":{...}}`）与 `POST /api/perchcape/imports/decisions`（受理或重开发现）。`examples/imports/tidepool` 是一套真实结构的小清单及等价手工快照，`examples/imports/review-case` 覆盖各类有损转换；`--quick import` 会验证两者的预算、落区结论与受理流程。
+
 ## 验证
 
 ```bash
@@ -44,4 +65,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive`、`web` 或 `import`。正式自动化测试套件留待后续。

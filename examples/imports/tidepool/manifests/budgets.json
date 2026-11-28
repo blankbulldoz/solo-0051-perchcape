@@ -1,0 +1,24 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "policy/v1",
+      "kind": "PodDisruptionBudget",
+      "metadata": {"namespace": "tidepool", "name": "current-floor"},
+      "spec": {
+        "selector": {"matchLabels": {"app": "current"}},
+        "minAvailable": "50%"
+      }
+    },
+    {
+      "apiVersion": "policy/v1",
+      "kind": "PodDisruptionBudget",
+      "metadata": {"namespace": "tidepool", "name": "core-floor"},
+      "spec": {
+        "selector": {"matchLabels": {"tier": "core"}},
+        "maxUnavailable": 1
+      }
+    }
+  ]
+}

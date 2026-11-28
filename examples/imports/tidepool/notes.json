@@ -1,0 +1,14 @@
+{
+  "label": "潮汐池 · 原生清单导入",
+  "volume_zones": {
+    "tidepool/drift-log": ["zone-a", "zone-b"]
+  },
+  "workload_warmup": {
+    "tidepool/current": 3,
+    "tidepool/tide-gauge": 1
+  },
+  "comments": [
+    "drift-log 在采集时尚未绑定，存储团队确认 sc-fast 只会落到 zone-a/zone-b。",
+    "current 部署历史暖机约 3 分钟，来自发布记录而非 Kubernetes 清单。"
+  ]
+}

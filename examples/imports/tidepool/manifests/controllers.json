@@ -1,0 +1,54 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {"namespace": "tidepool", "name": "current", "uid": "deploy-current-uid"},
+      "spec": {
+        "replicas": 2,
+        "selector": {"matchLabels": {"app": "current"}},
+        "template": {"metadata": {"labels": {"app": "current", "tier": "core"}}}
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "metadata": {
+        "namespace": "tidepool",
+        "name": "current-7d9f8b6c4",
+        "uid": "rs-current-uid",
+        "ownerReferences": [
+          {"apiVersion": "apps/v1", "kind": "Deployment", "name": "current",
+           "uid": "deploy-current-uid", "controller": true, "blockOwnerDeletion": true}
+        ]
+      },
+      "spec": {
+        "replicas": 2,
+        "selector": {"matchLabels": {"app": "current", "pod-template-hash": "7d9f8b6c4"}},
+        "template": {"metadata": {"labels": {"app": "current", "tier": "core",
+                                              "pod-template-hash": "7d9f8b6c4"}}}
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "StatefulSet",
+      "metadata": {"namespace": "tidepool", "name": "tide-gauge", "uid": "sts-gauge-uid"},
+      "spec": {
+        "replicas": 1,
+        "selector": {"matchLabels": {"app": "tide-gauge"}},
+        "template": {"metadata": {"labels": {"app": "tide-gauge", "tier": "core"}}}
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "DaemonSet",
+      "metadata": {"namespace": "tidepool", "name": "node-watch", "uid": "ds-watch-uid"},
+      "spec": {
+        "selector": {"matchLabels": {"app": "node-watch"}},
+        "template": {"metadata": {"labels": {"app": "node-watch"}}}
+      }
+    }
+  ]
+}

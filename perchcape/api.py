@@ -1,4 +1,4 @@
-from . import example, inspection
+from . import example, importer, inspection
 from .errors import MissingError
 from .fields import obj
 
@@ -15,6 +15,10 @@ class API:
             data = obj(raw, '请求')
             if route == 'snapshots':
                 return self.archive.freeze(data)
+            if route == 'imports':
+                return importer.import_payload(data)
+            if route == 'imports/decisions':
+                return importer.import_decision(data)
             if route == 'inspect':
                 return inspection.inspect(self.archive.input(data.get('snapshot')), data.get('pressure', {}),
                                           data.get('pod'))

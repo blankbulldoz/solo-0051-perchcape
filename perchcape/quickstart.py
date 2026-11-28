@@ -1,6 +1,7 @@
 """Run the bundled scenario through the production HTTP interface in a temp directory."""
 import json
 from copy import deepcopy
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
 from urllib.error import HTTPError
@@ -8,8 +9,11 @@ from urllib.request import Request, urlopen
 
 from .api import API, PREFIX
 from .archive import Archive
+from .example import EXAMPLES
 from .http import server
 from .store import Store
+
+IMPORTS = EXAMPLES / 'imports'
 
 
 class QuickClient:
@@ -129,12 +133,79 @@ def explore(client, kind):
         found = client.request('rehearsals')['ids']
         require('节点撤离预演' in html and record['id'] in found, '交接入口无法发现预演')
         return {'page': '节点撤离预演', 'evidence': found}
+    if kind == 'import':
+        return explore_import(client)
     raise RuntimeError(f'未知示例 {kind}')
+
+
+def load_manifest_bundle(directory):
+    documents = []
+    for path in sorted(Path(directory).rglob('*.json')):
+        payload = json.loads(path.read_bytes())
+        if isinstance(payload, dict) and payload.get('kind') == 'List':
+            documents.extend(payload['items'])
+        elif isinstance(payload, list):
+            documents.extend(payload)
+        else:
+            documents.append(payload)
+    return documents
+
+
+def explore_import(client):
+    from . import manifest
+    from .rehearsal import simulate
+    from .scenario import pressure
+    from .snapshot import read
+
+    tide_dir = IMPORTS / 'tidepool'
+    notes = json.loads((tide_dir / 'notes.json').read_bytes())
+    documents = load_manifest_bundle(tide_dir / 'manifests')
+    report = client.request('imports', {'documents': documents, 'notes': notes})
+    require(report['status'] == 'ok' and report['finding_counts']['error'] == 0,
+            '等价清单不应产生错误级发现')
+    # Same-name PVCs across namespaces stay distinct, and multi-zone bindings survive.
+    volume_keys = {f'{v["namespace"]}/{v["name"]}': v['zones']
+                   for v in report['snapshot']['volumes']}
+    require(volume_keys['tidepool/soundings'] == ['zone-a', 'zone-b']
+            and volume_keys['lagoon/soundings'] == ['zone-c'], '卷落区转换错误')
+    require(any(f['code'] == 'pv_multi_zone_terms' for f in report['findings']),
+            '多组区域条件未留痕')
+    # The imported snapshot must be byte-equivalent (same fingerprint) to the hand-written one,
+    # label aside, and drive identical budget and placement conclusions.
+    manual = read(json.loads((tide_dir / 'snapshot.equivalent.json').read_bytes()))
+    imported = read(report['snapshot'])
+    for collection in ('nodes', 'workloads', 'pods', 'volumes', 'budgets'):
+        require(manual.data[collection] == imported.data[collection], f'{collection} 转换结果与手工快照不一致')
+    waves = [{'nodes': ['kelp-a'], 'wait': 0}, {'nodes': ['kelp-b'], 'wait': 4}]
+    stress = pressure({}, manual)
+    require(simulate(manual, waves, stress) == simulate(imported, waves, stress),
+            '导入快照的预演结论与手工快照不同')
+    # The frozen imported snapshot round-trips through the archive like any Schema 1 input.
+    frozen = client.request('snapshots', report['snapshot'])
+    require(frozen['id'] == imported.id, '导入快照无法按 Schema 1 冻结')
+
+    review_docs = load_manifest_bundle(IMPORTS / 'review-case' / 'manifests')
+    review = client.request('imports', {'documents': review_docs})
+    require(review['status'] == 'review' and review['finding_counts']['error'] >= 5,
+            '有损转换必须进入人工受理')
+    codes = {finding['code'] for finding in review['findings']}
+    require({'node_zone_missing', 'volume_unresolved', 'owner_unresolved',
+             'pod_node_missing', 'pdb_selector_unsupported'} <= codes, '有损场景发现不完整')
+    locator = next(finding['locator'] for finding in review['findings']
+                   if finding['code'] == 'owner_unresolved')
+    require(locator['file'] and locator['kind'] == 'Pod' and locator['name'], '发现无法定位原清单')
+    error_ids = [finding['id'] for finding in review['findings']
+                 if finding['severity'] == 'error']
+    accepted = client.request('imports/decisions',
+                              {'report': review, 'decision': 'accept', 'finding_ids': error_ids})
+    require(accepted['status'] == 'accepted', '受理决定未生效')
+    return {'equivalent_fingerprint': imported.id, 'review_errors': review['finding_counts']['error'],
+            'accepted': accepted['status']}
 
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'web', 'import') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

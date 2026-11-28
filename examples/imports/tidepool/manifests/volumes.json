@@ -1,0 +1,85 @@
+{
+  "apiVersion": "v1",
+  "kind": "List",
+  "items": [
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolume",
+      "metadata": {"name": "pv-soundings", "uid": "pv-soundings-uid",
+                   "labels": {"topology.kubernetes.io/zone": "zone-a"}},
+      "spec": {
+        "claimRef": {"namespace": "tidepool", "name": "soundings", "uid": "pvc-soundings-uid"},
+        "nodeAffinity": {
+          "required": {
+            "nodeSelectorTerms": [
+              {"matchExpressions": [
+                {"key": "topology.kubernetes.io/zone", "operator": "In", "values": ["zone-a", "zone-b"]}
+              ]},
+              {"matchExpressions": [
+                {"key": "topology.kubernetes.io/zone", "operator": "In", "values": ["zone-b"]}
+              ]}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolume",
+      "metadata": {"name": "pv-gauge-data", "uid": "pv-gauge-uid"},
+      "spec": {
+        "claimRef": {"namespace": "tidepool", "name": "gauge-data", "uid": "pvc-gauge-uid"},
+        "nodeAffinity": {
+          "required": {
+            "nodeSelectorTerms": [
+              {"matchExpressions": [
+                {"key": "topology.kubernetes.io/zone", "operator": "In", "values": ["zone-b", "zone-c"]}
+              ]}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolumeClaim",
+      "metadata": {"namespace": "tidepool", "name": "soundings", "uid": "pvc-soundings-uid"},
+      "spec": {"storageClassName": "sc-fast", "volumeName": "pv-soundings",
+               "accessModes": ["ReadWriteOnce"], "resources": {"requests": {"storage": "10Gi"}}},
+      "status": {"phase": "Bound"}
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolumeClaim",
+      "metadata": {"namespace": "tidepool", "name": "gauge-data", "uid": "pvc-gauge-uid"},
+      "spec": {"storageClassName": "sc-fast", "volumeName": "pv-gauge-data",
+               "accessModes": ["ReadWriteOnce"], "resources": {"requests": {"storage": "5Gi"}}},
+      "status": {"phase": "Bound"}
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolumeClaim",
+      "metadata": {"namespace": "tidepool", "name": "drift-log", "uid": "pvc-drift-uid"},
+      "spec": {"storageClassName": "sc-fast",
+               "accessModes": ["ReadWriteOnce"], "resources": {"requests": {"storage": "2Gi"}}},
+      "status": {"phase": "Pending"}
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolumeClaim",
+      "metadata": {"namespace": "lagoon", "name": "soundings", "uid": "pvc-lagoon-soundings-uid"},
+      "spec": {"storageClassName": "sc-fast", "volumeName": "pv-lagoon-soundings",
+               "accessModes": ["ReadWriteOnce"], "resources": {"requests": {"storage": "8Gi"}}},
+      "status": {"phase": "Bound"}
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolume",
+      "metadata": {"name": "pv-lagoon-soundings", "uid": "pv-lagoon-uid",
+                   "labels": {"topology.kubernetes.io/zone": "zone-c"}},
+      "spec": {
+        "claimRef": {"namespace": "lagoon", "name": "soundings", "uid": "pvc-lagoon-soundings-uid"}
+      }
+    }
+  ]
+}
