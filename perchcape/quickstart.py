@@ -127,14 +127,82 @@ def explore(client, kind):
         client.request('/style.css', api=False)
         record = plan(first)
         found = client.request('rehearsals')['ids']
-        require('节点撤离预演' in html and record['id'] in found, '交接入口无法发现预演')
+        require('节点撤离预演' in html and '换代预演' in html and record['id'] in found, '交接入口无法发现预演')
         return {'page': '节点撤离预演', 'evidence': found}
+    if kind == 'generation':
+        demo = client.request('example/crossover')
+        skey = client.request('snapshots', demo['snapshot'])['id']
+        plan = demo['generation']
+
+        def run(body):
+            return client.request('generations', dict(snapshot=skey, **body))
+
+        done = run(plan)
+        result = done['result']
+        require(result['status'] == 'completed', '换代预演应完成')
+        assess = {row['workload']: row for row in result['assessment']}
+        require(assess['crossing/beacon']['pools'][0]['status'] == 'ready', 'beacon 应可随首批迁走')
+        gates = assess['crossing/sounder']['pools'][0]['gates']
+        require(gates and gates[0]['code'] == 'component', 'sounder 应因节点组件受阻')
+        gates = assess['crossing/relay']['pools'][0]['gates']
+        require(gates and gates[0]['code'] == 'image', 'relay 应因镜像架构受阻')
+        volumes = assess['crossing/beacon']['pools'][0]['volumes']
+        require(volumes == [{'volume': 'crossing/soundings', 'zones': ['河东'], 'ok': True}], '评估应带上卷落区')
+        batches = result['batches']
+        require([batch['status'] for batch in batches] == ['completed'] * 3, '三批应全部完成')
+        moves = {pod['pod']: pod['to_node'] for batch in batches for step in batch['steps'] for pod in step['pods']}
+        require(moves['crossing/sounder-0'] == 'plover-bar' and moves['crossing/sounder-1'] == 'plover-bar',
+                'sounder 应落在补齐组件的节点')
+        require(batches[1]['patched'] == [{'node': 'plover-bar', 'components': {'csi': 2}}], '补丁记录不符')
+        require([entry['node'] for entry in batches[2]['retired']] == ['kite-dune', 'kite-foam', 'kite-marsh'],
+                '退役记录不符')
+        require(batches[0]['margin'] == {'cpu': 6700, 'memory': 11904, 'slots': 17}, '首批后旧池余量不符')
+        require(result['rollback_margin'] == {'cpu': 1600, 'memory': 2816, 'slots': 4}
+                and result['rollback_nodes'] == ['kite-cove'], '可退回旧池余量不符')
+        require([row['workload'] for row in result['held']] == ['crossing/relay'], '暂留工作负载不符')
+        require(result['end_minute'] == 12, '换代时间线不符')
+        early = deepcopy(plan)
+        early['batches'][1]['move'] = [{'workload': 'crossing/sounder', 'to': 'g2-arm'}]
+        del early['batches'][2]['move']
+        blocked = run(early)['result']
+        held = blocked['batches'][1]['blocker']
+        require(held['code'] == 'compat' and held['held'][0]['gates'][0]['code'] == 'component'
+                and blocked['batches'][2]['status'] == 'skipped', '补丁同批不应放行，须先补齐节点组件')
+        image = deepcopy(plan)
+        image['batches'][0]['move'].append({'workload': 'crossing/relay', 'to': 'g2-arm'})
+        held = run(image)['result']['batches'][0]['blocker']
+        require(held['code'] == 'compat' and held['held'][0]['gates'][0]['code'] == 'image', '须先准备新镜像')
+        cut = deepcopy(plan)
+        cut['batches'][1]['patch']['kite-cove'] = {'csi': 2}
+        breaker = run(cut)['result']['batches'][1]['blocker']
+        require(breaker['code'] == 'compat_break' and breaker['held'][0]['workload'] == 'crossing/relay',
+                '升级旧节点组件不应切断兼容路径')
+        floor = deepcopy(plan)
+        floor['rollback_floor'] = {'cpu': 1700}
+        halted = run(floor)['result']
+        require(halted['batches'][2]['blocker']['code'] == 'rollback_floor', '旧池余量不足应停住')
+        occupied = deepcopy(plan)
+        occupied['batches'][2]['retire'].append('kite-cove')
+        require(run(occupied)['result']['batches'][2]['blocker']['code'] == 'retire_occupied',
+                '退役仍有托管 Pod 的节点应停住')
+        broken = deepcopy(plan)
+        broken['matrix']['pools'][0]['nodes'].append('unknown-node')
+        error = client.request('generations', dict(snapshot=skey, **broken), 400)['error']
+        require('未知节点' in error, '矩阵引用闭合校验失效')
+        repeat = run(plan)
+        replay = client.request(f'generations/{done["id"]}/replay')
+        bundle = client.request(f'generations/{done["id"]}/bundle')
+        require(repeat['id'] == done['id'] and replay['matches']
+                and bundle['snapshot']['label'] == demo['snapshot']['label'], '换代档案不一致或不可复算')
+        client.request(f'generations/{"d" * 64}/replay', status=404)
+        return {'id': done['id'], 'margin': result['rollback_margin'],
+                'held': [row['workload'] for row in result['held']], 'matches': replay['matches']}
     raise RuntimeError(f'未知示例 {kind}')
 
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'web', 'generation') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

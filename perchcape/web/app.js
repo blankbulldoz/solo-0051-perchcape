@@ -1,4 +1,4 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, rehearsal, generation } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
@@ -65,6 +65,8 @@ async function load(raw, demo = false) {
   el('result-badge').textContent = '待预演';
   delete el('result-badge').dataset.state;
   el('summary').textContent = '运行预演后查看落位、可用性预算和替身回暖时间。';
+  el('generation-result').replaceChildren();
+  el('generation-summary').textContent = '运行换代预演后查看兼容评估、分批记录与可退回的旧池余量。';
   el('checks').hidden = true;
   topology(el('nodes'), state.nodes);
 }
@@ -110,6 +112,43 @@ async function archiveList(latest) {
   }
 }
 
+async function generationEvidence(latest) {
+  const { ids } = await http('generations');
+  const target = el('generation-evidence-list');
+  target.replaceChildren();
+  if (!ids.length) put(target,'p','暂未生成换代证据。','wave-meta');
+  ids.sort((a,b) => a === latest ? -1 : b === latest ? 1 : a.localeCompare(b));
+  for (const id of ids) {
+    const row = put(target,'div','','evidence-row');
+    put(row,'code',id.slice(0,16)).title = id;
+    const bundle = put(row,'a','下载证据');
+    bundle.href = `/api/perchcape/generations/${id}/bundle`;
+    const button = put(row,'button','复算');
+    handle(button,'click',async () => {
+      const replay = await http(`generations/${id}/replay`);
+      el('replay-result').textContent = `${id.slice(0,16)} · ${replay.matches ? '与历史结果一致' : '与历史结果存在差异'}`;
+    });
+  }
+}
+
+async function loadCrossover() {
+  const demo = await http('example/crossover');
+  await load(demo.snapshot);
+  el('generation-plan').value = JSON.stringify(demo.generation, null, 2);
+  el('generation-summary').textContent = '已载入换代示例：beacon、drift 可随首批迁走；sounder 需先补齐节点组件；relay 需先准备新镜像。';
+}
+
+async function submitGeneration() {
+  if (!base) throw new Error('请先导入快照');
+  const plan = JSON.parse(el('generation-plan').value);
+  const record = await http('generations', {snapshot:base.id, ...plan});
+  const { result } = record;
+  const done = result.batches.filter(batch => batch.status === 'completed').length;
+  el('generation-summary').textContent = `第 ${result.end_minute} 分钟 · ${done}/${result.batches.length} 批完成 · 旧池余量 CPU ${result.rollback_margin.cpu} m · 暂留 ${result.held.length} 个工作负载`;
+  generation(el('generation-result'), result);
+  await generationEvidence(record.id);
+}
+
 function showCheck(text) {
   const panel = el('checks');
   panel.hidden = false;
@@ -118,6 +157,8 @@ function showCheck(text) {
 }
 
 handle(el('seed'),'click',async () => load(await http('example'),true));
+handle(el('gen-seed'),'click',loadCrossover);
+handle(el('generation-form'),'submit',submitGeneration);
 handle(el('file'),'change',async e => {
   const file = e.target.files[0];
   if (file) await load(JSON.parse(await file.text()));
@@ -135,6 +176,6 @@ handle(el('compare-form'),'submit',async () => {
   const diff = await http('compare',{left:base.id,right:el('other').value.trim()});
   showCheck(JSON.stringify(diff.changes,null,2));
 });
-Promise.all([http('example').then(raw => load(raw,true)),archiveList()]).catch(err => {
+Promise.all([http('example').then(raw => load(raw,true)),archiveList(),generationEvidence()]).catch(err => {
   el('notice').textContent = err.message;
 });

@@ -1,0 +1,278 @@
+{
+  "snapshot": {
+    "schema": 1,
+    "label": "跨界池 · 换代 r1",
+    "nodes": [
+      {
+        "name": "kite-foam",
+        "uid": "node-kite-foam-1",
+        "zone": "河东",
+        "capacity": { "cpu": 2400, "memory": 4096, "slots": 6 },
+        "labels": { "pool": "g1-x86" },
+        "taints": [],
+        "schedulable": true
+      },
+      {
+        "name": "kite-dune",
+        "uid": "node-kite-dune-1",
+        "zone": "河东",
+        "capacity": { "cpu": 2400, "memory": 4096, "slots": 6 },
+        "labels": { "pool": "g1-x86" },
+        "taints": [],
+        "schedulable": true
+      },
+      {
+        "name": "kite-cove",
+        "uid": "node-kite-cove-1",
+        "zone": "河西",
+        "capacity": { "cpu": 1800, "memory": 3072, "slots": 5 },
+        "labels": { "pool": "g1-x86" },
+        "taints": [],
+        "schedulable": true
+      },
+      {
+        "name": "kite-marsh",
+        "uid": "node-kite-marsh-1",
+        "zone": "河西",
+        "capacity": { "cpu": 1200, "memory": 2048, "slots": 4 },
+        "labels": { "pool": "g1-arm" },
+        "taints": [],
+        "schedulable": true
+      },
+      {
+        "name": "plover-reef",
+        "uid": "node-plover-reef-1",
+        "zone": "河东",
+        "capacity": { "cpu": 2600, "memory": 4096, "slots": 6 },
+        "labels": { "pool": "g2-arm" },
+        "taints": [],
+        "schedulable": true
+      },
+      {
+        "name": "plover-bar",
+        "uid": "node-plover-bar-1",
+        "zone": "河西",
+        "capacity": { "cpu": 2600, "memory": 4096, "slots": 6 },
+        "labels": { "pool": "g2-arm" },
+        "taints": [],
+        "schedulable": true
+      },
+      {
+        "name": "plover-spit",
+        "uid": "node-plover-spit-1",
+        "zone": "河东",
+        "capacity": { "cpu": 1600, "memory": 2048, "slots": 4 },
+        "labels": { "pool": "g2-arm" },
+        "taints": [],
+        "schedulable": true
+      }
+    ],
+    "workloads": [
+      { "namespace": "crossing", "name": "beacon", "desired": 2, "warmup": 3 },
+      { "namespace": "crossing", "name": "sounder", "desired": 2, "warmup": 2 },
+      { "namespace": "crossing", "name": "relay", "desired": 1, "warmup": 0 },
+      { "namespace": "crossing", "name": "drift", "desired": 1, "warmup": 1 }
+    ],
+    "pods": [
+      {
+        "name": "beacon-0",
+        "namespace": "crossing",
+        "uid": "pod-beacon-0-1",
+        "node": "kite-foam",
+        "owner": "beacon",
+        "mode": "managed",
+        "ready": true,
+        "labels": { "app": "beacon", "tier": "core" },
+        "request": { "cpu": 500, "memory": 640 },
+        "node_selector": {},
+        "tolerations": [],
+        "volumes": ["soundings"]
+      },
+      {
+        "name": "beacon-1",
+        "namespace": "crossing",
+        "uid": "pod-beacon-1-1",
+        "node": "kite-dune",
+        "owner": "beacon",
+        "mode": "managed",
+        "ready": true,
+        "labels": { "app": "beacon", "tier": "core" },
+        "request": { "cpu": 500, "memory": 640 },
+        "node_selector": {},
+        "tolerations": [],
+        "volumes": ["soundings"]
+      },
+      {
+        "name": "sounder-0",
+        "namespace": "crossing",
+        "uid": "pod-sounder-0-1",
+        "node": "kite-cove",
+        "owner": "sounder",
+        "mode": "managed",
+        "ready": true,
+        "labels": { "app": "sounder", "tier": "core" },
+        "request": { "cpu": 400, "memory": 512 },
+        "node_selector": {},
+        "tolerations": [],
+        "volumes": ["traces"]
+      },
+      {
+        "name": "sounder-1",
+        "namespace": "crossing",
+        "uid": "pod-sounder-1-1",
+        "node": "kite-cove",
+        "owner": "sounder",
+        "mode": "managed",
+        "ready": true,
+        "labels": { "app": "sounder", "tier": "core" },
+        "request": { "cpu": 400, "memory": 512 },
+        "node_selector": {},
+        "tolerations": [],
+        "volumes": ["traces"]
+      },
+      {
+        "name": "relay-0",
+        "namespace": "crossing",
+        "uid": "pod-relay-0-1",
+        "node": "kite-cove",
+        "owner": "relay",
+        "mode": "managed",
+        "ready": true,
+        "labels": { "app": "relay", "tier": "edge" },
+        "request": { "cpu": 200, "memory": 256 },
+        "node_selector": {},
+        "tolerations": [],
+        "volumes": []
+      },
+      {
+        "name": "drift-0",
+        "namespace": "crossing",
+        "uid": "pod-drift-0-1",
+        "node": "kite-marsh",
+        "owner": "drift",
+        "mode": "managed",
+        "ready": true,
+        "labels": { "app": "drift", "tier": "edge" },
+        "request": { "cpu": 150, "memory": 192 },
+        "node_selector": {},
+        "tolerations": [],
+        "volumes": []
+      },
+      {
+        "name": "watch-foam",
+        "namespace": "crossing",
+        "uid": "pod-watch-foam-1",
+        "node": "kite-foam",
+        "owner": null,
+        "mode": "daemon",
+        "ready": true,
+        "labels": { "app": "agent" },
+        "request": { "cpu": 100, "memory": 128 },
+        "node_selector": {},
+        "tolerations": [],
+        "volumes": []
+      },
+      {
+        "name": "watch-reef",
+        "namespace": "crossing",
+        "uid": "pod-watch-reef-1",
+        "node": "plover-reef",
+        "owner": null,
+        "mode": "daemon",
+        "ready": true,
+        "labels": { "app": "agent" },
+        "request": { "cpu": 100, "memory": 128 },
+        "node_selector": {},
+        "tolerations": [],
+        "volumes": []
+      }
+    ],
+    "volumes": [
+      { "namespace": "crossing", "name": "soundings", "zones": ["河东"] },
+      { "namespace": "crossing", "name": "traces", "zones": ["河西"] }
+    ],
+    "budgets": [
+      {
+        "namespace": "crossing",
+        "name": "beacon-min",
+        "selector": { "app": "beacon" },
+        "min_available": 1
+      },
+      {
+        "namespace": "crossing",
+        "name": "sounder-floor",
+        "selector": { "app": "sounder" },
+        "min_available": "50%"
+      },
+      {
+        "namespace": "crossing",
+        "name": "core-floor",
+        "selector": { "tier": "core" },
+        "max_unavailable": 1
+      }
+    ]
+  },
+  "generation": {
+    "matrix": {
+      "pools": [
+        {
+          "name": "g1-x86",
+          "role": "source",
+          "arch": "x86",
+          "components": { "csi": 1, "cni": 2 },
+          "nodes": ["kite-foam", "kite-dune", "kite-cove"]
+        },
+        {
+          "name": "g1-arm",
+          "role": "source",
+          "arch": "arm",
+          "components": { "csi": 1, "cni": 2 },
+          "nodes": ["kite-marsh"]
+        },
+        {
+          "name": "g2-arm",
+          "role": "target",
+          "arch": "arm",
+          "components": { "csi": 1, "cni": 2 },
+          "nodes": ["plover-reef", "plover-bar", "plover-spit"]
+        }
+      ],
+      "workloads": {
+        "crossing/beacon": {
+          "main": { "arches": ["x86", "arm"], "components": { "csi": [1, 2] } },
+          "injector": { "arches": ["x86", "arm"], "components": { "csi": [1, 2] } }
+        },
+        "crossing/sounder": {
+          "main": { "arches": ["x86", "arm"], "components": { "csi": [1, 2] } },
+          "injector": { "arches": ["x86", "arm"], "components": { "csi": [2] } }
+        },
+        "crossing/relay": {
+          "main": { "arches": ["x86"], "components": { "csi": [1, 2] } },
+          "injector": { "arches": ["x86"], "components": { "csi": [1] } }
+        },
+        "crossing/drift": {
+          "main": { "arches": ["arm"], "components": { "csi": [1, 2] } }
+        }
+      }
+    },
+    "batches": [
+      {
+        "wait": 0,
+        "move": [
+          { "workload": "crossing/beacon", "to": "g2-arm" },
+          { "workload": "crossing/drift", "to": "g2-arm" }
+        ]
+      },
+      {
+        "wait": 1,
+        "patch": { "plover-bar": { "csi": 2 } }
+      },
+      {
+        "wait": 0,
+        "move": [ { "workload": "crossing/sounder", "to": "g2-arm" } ],
+        "retire": ["kite-foam", "kite-dune", "kite-marsh"]
+      }
+    ],
+    "rollback_floor": { "cpu": 1200, "memory": 2000 }
+  }
+}
