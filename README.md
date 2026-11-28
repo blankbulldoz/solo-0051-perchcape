@@ -33,7 +33,7 @@ python3 -m perchcape --port 8768
 | GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
 
-`waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+`waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。每波也可用 `start_at`（`HH:MM`）指定绝对开工时钟，与 `wait` 二选一；跨午夜自动滚到次日，仍按同一条整数分钟时轴推进。可选 `schedule` 声明时轴零点 `origin`（仅用于展示）和按节点约束的维护窗口：`{"origin":"00:00","windows":[{"name":"sand","nodes":["gull-sand"],"open":"00:04","close":"00:06"}]}`。窗口是半开区间 `[open, close)`：open 分钟可开工，close 分钟已关闭。同一分钟的事件顺序固定为「窗口开闭 → 替身就绪计入 → 预算核对」，因此回暖与窗口端点落在同一分钟时，能否开工只由该约定决定。全部时间只用整数分钟与 `HH:MM` 字符串解析，不读取本地时区，重复提交指纹与时区无关。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案，阻断码新增 `maintenance_window`，并随结果给出下一个共同可开工区间。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
@@ -44,4 +44,11 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`schedule`、`risk`、`archive` 或 `web`。边界与时区无关性另有独立脚本：
+
+```bash
+python3 -I verification/verify_schedule.py   # 半开边界、同分钟事件顺序、跨午夜、幂等
+python3 -I verification/shift_report.py      # 调整 warmup / 窗口端点后的移位与失区间报告
+```
+
+正式自动化测试套件留待后续。

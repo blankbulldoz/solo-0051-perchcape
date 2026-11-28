@@ -24,7 +24,7 @@ function handle(target, event, action) {
   });
 }
 
-function addWave(nodes = '', wait = 0) {
+function addWave(nodes = '', wait = 0, startAt = '') {
   const root = el('waves');
   const row = put(root, 'fieldset', '', 'wave-form');
   put(row, 'legend', `波次 ${root.children.length}`);
@@ -34,6 +34,8 @@ function addWave(nodes = '', wait = 0) {
   nodeInput.required = true;
   const delay = put(put(row, 'label', '波次前等待 · 分钟'), 'input', '');
   Object.assign(delay, {type:'number', min:0, max:10080, value:wait, required:true});
+  const clockAt = put(put(row, 'label', '或开工时钟 · HH:MM（与等待二选一）'), 'input', '');
+  Object.assign(clockAt, {type:'time', value:startAt});
   const remove = put(row, 'button', '移除此波', 'subtle');
   remove.type = 'button';
   remove.addEventListener('click', () => {
@@ -61,6 +63,8 @@ async function load(raw, demo = false) {
   addWave(demo ? 'gull-ink' : '');
   if (demo) addWave('gull-sand', 4);
   el('offline').value = el('reserve').value = '';
+  el('origin').value = '00:00';
+  el('windows').value = '';
   el('result').replaceChildren();
   el('result-badge').textContent = '待预演';
   delete el('result-badge').dataset.state;
@@ -73,19 +77,24 @@ async function submit() {
   if (!base) throw new Error('请先导入快照');
   const active = base.id;
   const waves = Array.from(el('waves').children).map(row => {
-    const [nodes, wait] = row.querySelectorAll('input');
-    return {nodes:words(nodes.value), wait:Number(wait.value)};
+    const [nodes, wait, clockAt] = row.querySelectorAll('input');
+    const wave = {nodes:words(nodes.value)};
+    if (clockAt.value) wave.start_at = clockAt.value;
+    else wave.wait = Number(wait.value);
+    return wave;
   });
+  const windows = el('windows').value.trim() ? JSON.parse(el('windows').value) : [];
+  const schedule = {origin: el('origin').value || '00:00', windows};
   const stress = pressure();
   const [record, census] = await Promise.all([
-    http('rehearsals', {snapshot:active, waves, pressure:stress}),
+    http('rehearsals', {snapshot:active, waves, schedule, pressure:stress}),
     http('inspect', {snapshot:active, pressure:stress}),
   ]);
   if (active !== base.id) return;
   const { result } = record;
   el('result-badge').dataset.state = result.status;
   el('result-badge').textContent = statusLabel[result.status];
-  el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖`;
+  el('summary').textContent = `第 ${result.end_minute} 分钟 · ${result.end_clock} · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖`;
   topology(el('nodes'), census.nodes);
   rehearsal(el('result'), result);
   await archiveList(record.id);

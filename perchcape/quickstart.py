@@ -105,6 +105,48 @@ def explore(client, kind):
         timely = plan(first, second)['result']
         require(early['status'] == 'blocked' and timely['status'] == 'completed', '替身回暖应改变下一波可用性')
         return dict(early=early['waves'][1]['blocker'], recovered=timely['waves'][1]['recovered'])
+    if kind == 'schedule':
+        # 同分钟：一个窗口在 00:04 关闭、另一批替身 00:04 就绪，边界由半开约定决定。
+        windows = [
+            dict(name='ink-window', nodes=['gull-ink'], open='00:00', close='00:30'),
+            dict(name='sand-window', nodes=['gull-sand'], open='00:04', close='00:06'),
+        ]
+        on_time = client.request('rehearsals', dict(
+            snapshot=key, schedule=dict(origin='00:00', windows=windows),
+            waves=[first, dict(nodes=['gull-sand'], start_at='00:04')]))['result']
+        require(on_time['waves'][1]['status'] == 'completed'
+                and on_time['waves'][1]['workable']['from_clock'] == '00:04',
+                'open 分钟应当可开工')
+        # 把闭合点提前到 00:04：close 分钟不可开工，第二波失去可执行区间。
+        closed_early = client.request('rehearsals', dict(
+            snapshot=key,
+            schedule=dict(origin='00:00',
+                          windows=[windows[0], dict(name='sand-window', nodes=['gull-sand'],
+                                                    open='00:00', close='00:04')]),
+            waves=[first, second]))['result']
+        gate = closed_early['waves'][1]
+        require(gate['blocker'] and gate['blocker']['code'] == 'maintenance_window'
+                and gate['blocker']['next_workable']['from_clock'] == '00:00(+1)',
+                '维护窗口半开边界判定错误')
+        # 跨午夜窗口与绝对时钟仍在同一时轴上推进。
+        night = client.request('rehearsals', dict(
+            snapshot=key,
+            schedule=dict(origin='00:00', windows=[
+                dict(name='night', nodes=['gull-ink', 'gull-sand'], open='23:58', close='00:30')]),
+            waves=[dict(nodes=['gull-ink'], start_at='23:58'),
+                   dict(nodes=['gull-sand'], start_at='00:02')]))['result']
+        require(night['waves'][1]['clock'] == '00:02(+1)' and night['status'] == 'completed',
+                '跨午夜时轴推进错误')
+        # 重复提交幂等：与上一次完全相同的输入返回同一档案。
+        repeat = client.request('rehearsals', dict(
+            snapshot=key, schedule=dict(origin='00:00', windows=windows),
+            waves=[first, dict(nodes=['gull-sand'], start_at='00:04')]))
+        require(repeat['id'] == client.request('rehearsals', dict(
+            snapshot=key, schedule=dict(origin='00:00', windows=windows),
+            waves=[first, dict(nodes=['gull-sand'], start_at='00:04')]))['id'],
+            '带窗口的重复提交档案指纹改变')
+        return dict(gate=gate['blocker']['code'], night=night['end_clock'],
+                    workable=on_time['waves'][1]['workable'])
     if kind == 'risk':
         unhealthy = plan(first, stress=dict(offline=['heron-shale']))['result']
         unavailable = plan(first, stress=dict(offline=['gull-ink']))['result']
@@ -134,7 +176,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'schedule', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

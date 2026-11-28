@@ -25,6 +25,13 @@
         <form id="form">
           <div id="waves" class="wave-inputs"></div>
           <button type="button" id="append" class="subtle">＋ 添加波次</button>
+          <details><summary>维护窗口与统一时轴（可选）</summary>
+            <label for="origin">时轴零点 · HH:MM（仅用于展示）</label>
+            <input id="origin" value="00:00" placeholder="00:00">
+            <label for="windows">维护窗口 · JSON（半开区间 [open, close)）</label>
+            <textarea id="windows" rows="4" placeholder='[{"name":"sand-window","nodes":["gull-sand"],"open":"00:04","close":"00:06"}]'></textarea>
+            <p class="hint">同一分钟先处理窗口开闭，再计入替身就绪，最后核对预算；open 分钟可开工，close 分钟已关闭。</p>
+          </details>
           <details><summary>压力条件</summary>
             <label for="offline">假定不可用的节点</label>
             <input id="offline" placeholder="空格分隔多个节点名">

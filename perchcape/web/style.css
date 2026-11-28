@@ -37,6 +37,7 @@ input[type=file] { border:0; padding:0; font-size:12px; }
 .wave-form input,.setup details input,.setup details textarea { width:100%; }
 details { border-top:1px solid var(--line); margin-top:11px; padding-top:10px; }
 summary { cursor:pointer; font-size:13px; font-weight:650; }
+.setup details .hint { margin:8px 0 0; font-size:12px; line-height:1.5; color:var(--muted); }
 .setup details textarea { resize:vertical; }
 .setup details label { margin-top:9px; }
 .main-button { display:flex; justify-content:space-between; width:100%; margin-top:14px; border:none; background:var(--sea); color:#fff; font-weight:680; padding:11px 13px; }
