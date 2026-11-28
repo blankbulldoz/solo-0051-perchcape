@@ -3,8 +3,16 @@ class InputError(ValueError):
 
 
 class MissingError(LookupError):
-    """An archive or referenced snapshot is absent."""
+    """An archive, referenced snapshot, or route is absent."""
 
 
 class IntegrityError(RuntimeError):
     """Stored evidence no longer matches its content identifier."""
+
+
+class StateUnavailable(RuntimeError):
+    """The evidence directory cannot be used by this process identity.
+
+    Raised instead of falling back to another directory, so that a changed
+    user, image, or working directory cannot quietly start a second history.
+    """

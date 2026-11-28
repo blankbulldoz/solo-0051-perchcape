@@ -1,15 +1,20 @@
-"""Run the bundled scenario through the production HTTP interface in a temp directory."""
-import json
+"""Run bundled scenarios through the production HTTP interface."""
+
 from copy import deepcopy
 from tempfile import TemporaryDirectory
 from threading import Thread
+import json
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from .api import API, PREFIX
 from .archive import Archive
+from .canonical import encode, fingerprint
 from .http import server
 from .store import Store
+
+
+SAMPLE_WAVES = [{'nodes': ['gull-ink'], 'wait': 0}, {'nodes': ['gull-sand'], 'wait': 4}]
 
 
 class QuickClient:
@@ -33,6 +38,23 @@ class QuickClient:
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
+
+
+def seed(archive):
+    """Publish the bundled snapshot and plan through the archive API.
+
+    The same normalized input always yields the same identifiers, so the
+    handover runbook can compare them across restarts and restores.
+    """
+    from .example import sample
+    base = archive.freeze(sample())
+    report = archive.record(base['id'], {'waves': SAMPLE_WAVES}, {})
+    return dict(snapshot=base['id'], rehearsal=report['id'],
+                result=dict(status=report['result']['status'],
+                            moves={wave['index']: wave.get('moves')
+                                   for wave in report['result']['waves']}),
+                ruleset=report['result']['ruleset'])
+
 
 
 def explore(client, kind):
@@ -136,7 +158,9 @@ def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
              'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
-        with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
+        store = Store(directory)
+        store.ensure()
+        with server('127.0.0.1', 0, API(Archive(store))) as app:
             worker = Thread(target=app.serve_forever)
             worker.start()
             try:

@@ -1,15 +1,19 @@
 from . import RULESET, rehearsal, scenario, snapshot
 from .canonical import fingerprint
 from .errors import IntegrityError
+from .journal import Journal
 
 
 class Archive:
     def __init__(self, store):
         self.store = store
+        self.journal = Journal(store.directory)
 
     def freeze(self, raw):
         value = snapshot.read(raw)
+        self.journal.begin('snapshot', value.id)
         self.store.put('snapshots', value.id, value.data)
+        self.journal.finish('snapshot', value.id)
         return {'id': value.id, **value.data}
 
     def input(self, key):
@@ -25,7 +29,9 @@ class Archive:
         inputs = dict(snapshot=base.id, waves=waves, pressure=stress, ruleset=RULESET)
         payload = dict(inputs=inputs, result=rehearsal.simulate(base, waves, stress))
         identity = fingerprint(payload)
+        self.journal.begin('rehearsal', identity, detail=dict(snapshot=base.id))
         self.store.put('rehearsals', identity, payload)
+        self.journal.finish('rehearsal', identity, detail=dict(snapshot=base.id))
         return {'id': identity, **payload}
 
     def get(self, key):

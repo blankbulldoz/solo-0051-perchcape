@@ -6,13 +6,14 @@ from urllib.parse import urlsplit
 
 from .api import PREFIX
 from .canonical import encode
-from .errors import InputError, IntegrityError, MissingError
+from .errors import InputError, IntegrityError, MissingError, StateUnavailable
 
 
 ASSETS = Path(__file__).parent / 'web'
 STATIC = {'/': ('index.html', 'text/html'), '/style.css': ('style.css', 'text/css'),
           '/app.js': ('app.js', 'text/javascript'), '/render.js': ('render.js', 'text/javascript')}
 MAX_BODY = 2 * 1024 * 1024
+DOWNLOAD = {'/bundle': True, '/export': True}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -51,10 +52,13 @@ class Handler(BaseHTTPRequestHandler):
             download = None
             if route.endswith('/bundle'):
                 download = f'perchcape-{result["evidence"]["id"][:12]}.json'
+            elif route.endswith('/export'):
+                download = 'perchcape-evidence.json'
             self.respond(HTTPStatus.OK, encode(result), download=download)
-        except (InputError, MissingError, IntegrityError) as exc:
+        except (InputError, MissingError, IntegrityError, StateUnavailable) as exc:
             status = {InputError: HTTPStatus.BAD_REQUEST, MissingError: HTTPStatus.NOT_FOUND,
-                      IntegrityError: HTTPStatus.CONFLICT}[type(exc)]
+                      IntegrityError: HTTPStatus.CONFLICT,
+                      StateUnavailable: HTTPStatus.SERVICE_UNAVAILABLE}[type(exc)]
             self.respond(status, encode({'error': str(exc)}))
 
     do_GET = do_POST = handle_request

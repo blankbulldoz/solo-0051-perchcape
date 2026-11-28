@@ -1,0 +1,66 @@
+name: perchcape
+
+# One service definition, one named volume, one fixed state path.
+# Restart, replacement-instance, and restore all reuse the same volume name:
+# the evidence identifiers are content addressed, so the same bytes always
+# resolve to the same snapshot and rehearsal ids.
+
+services:
+  perchcape:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        PUID: "${PERCHCAPE_PUID:-1000}"
+        PGID: "${PERCHCAPE_PGID:-1000}"
+    image: "${PERCHCAPE_IMAGE:-perchcape:local}"
+    container_name: "${PERCHCAPE_CONTAINER:-perchcape}"
+    restart: unless-stopped
+    environment:
+      PERCHCAPE_STATE: /state
+    volumes:
+      - perchcape-evidence:/state
+    ports:
+      # Bound to the host loopback only. Remove this mapping to keep the
+      # container entirely local to its own network.
+      - "127.0.0.1:${PERCHCAPE_PORT:-8768}:8768"
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "python3", "-c",
+             "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8768/api/perchcape/health', timeout=2).read()"]
+      interval: 15s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+
+  # One-shot permission repair for a volume that was first written by a
+  # different UID (an old image, a host process, or a backup restore run as
+  # root). Run explicitly:  docker compose --profile init run --rm state-perms
+  state-perms:
+    profiles: ["init"]
+    image: "${PERCHCAPE_IMAGE:-perchcape:local}"
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        chown -R "${PERCHCAPE_PUID:-1000}:${PERCHCAPE_PGID:-1000}" /state
+        chmod 0755 /state /state/snapshots /state/rehearsals 2>/dev/null || true
+        find /state -type f -name '*.json' -exec chmod 0644 {} +
+        echo '状态目录已交给容器身份，历史未改写'
+    volumes:
+      - perchcape-evidence:/state
+    network_mode: none
+
+volumes:
+  perchcape-evidence:
+    name: perchcape-evidence
