@@ -1,4 +1,4 @@
-from . import RULESET, rehearsal, scenario, snapshot
+from . import RULESET, handoff, rehearsal, scenario, snapshot
 from .canonical import fingerprint
 from .errors import IntegrityError
 
@@ -46,3 +46,17 @@ class Archive:
         snapshot_used = self.input(inputs['snapshot'])
         result = rehearsal.simulate(snapshot_used, inputs['waves'], inputs['pressure'])
         return {'id': key, 'matches': result == record['result'], 'result': result}
+
+    def service_view(self, key):
+        return {'id': key, **handoff.build_service_view(self, self.get(key))}
+
+    def retry(self, key, plan):
+        record = self.get(key)
+        base = self.input(record['inputs']['snapshot'])
+        classification = handoff.classify_retry(base, record, plan)
+        inputs = dict(snapshot=record['inputs']['snapshot'], waves=classification['revised']['waves'],
+                      pressure=classification['revised']['pressure'], ruleset=RULESET)
+        payload = dict(inputs=inputs, result=rehearsal.simulate(base, inputs['waves'], inputs['pressure']))
+        identity = fingerprint(payload)
+        self.store.put('rehearsals', identity, payload)
+        return {'id': identity, **classification, 'record': {'id': identity, **payload}}

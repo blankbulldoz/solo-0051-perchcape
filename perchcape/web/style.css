@@ -66,5 +66,28 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:0; color:var(-
 .evidence-row { display:flex; flex-wrap:wrap; align-items:center; gap:9px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; }
 .evidence-row code { margin-right:auto; }
 #replay-result { color:var(--muted); font-size:13px; }
+.view-bar { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+#service-order { padding:6px 9px; font-size:13px; }
+.view-toggle { display:inline-flex; border:1px solid var(--line); border-radius:7px; overflow:hidden; }
+.toggle { border:none; border-radius:0; padding:6px 14px; font-size:13px; font-weight:650; background:#fff; color:var(--muted); }
+.toggle.active { background:var(--sea); color:#fff; }
+#service-view { display:grid; gap:14px; }
+.service-card { border:1px solid var(--line); border-radius:9px; padding:15px; background:#fbfdfe; }
+.service-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.service-head h3 { margin:0; font-size:15px; }
+.disposition { font-size:12px; font-weight:700; padding:4px 9px; border-radius:6px; }
+.disposition[data-disposition=wait_recovery] { color:#8a5a06; background:#fdf0d7; }
+.disposition[data-disposition=change_target] { color:#862e1a; background:#fbe6df; }
+.disposition[data-disposition=no_risk] { color:#095f47; background:#dff4ec; }
+.risk-line { font-size:13px; margin:9px 0; }
+.risk-line span { color:var(--muted); font-weight:400; }
+.service-wave { border-top:1px solid var(--line); padding:8px 0 4px; }
+.service-card details { margin-top:9px; }
+.jump { margin-top:4px; }
+.retry-panel { margin-top:16px; border-top:1px solid var(--line); padding-top:14px; }
+.retry-panel h3 { font-size:15px; margin:0; }
+#retry-notice { color:var(--accent); font-size:13px; margin:10px 0 0; overflow-wrap:anywhere; }
+#retry-notice:empty { display:none; }
+#result li.flash { background:#e6f3f1; border-radius:7px; transition:background 1.2s ease; }
 @media (max-width:780px) { .layout { grid-template-columns:1fr; } .workspace { padding-top:20px; } }
 @media (max-width:410px) { .zones { grid-template-columns:1fr; } .header-caption { display:none; } }

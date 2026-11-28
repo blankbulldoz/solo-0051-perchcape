@@ -23,6 +23,7 @@ python3 -m perchcape --port 8768
 | 方法 | 路径 | 请求与结果 |
 | --- | --- | --- |
 | GET | `example` | 本地示例 |
+| GET | `example/{name}` | 按名读取示例（`estuary`、`handoff`） |
 | POST | `snapshots` | 上传 Schema 1，获得稳定摘要 `id` |
 | GET | `snapshots/{id}` | 读取已冻结快照 |
 | POST | `inspect` | `{snapshot, pressure?, pod?}`，读容量、预算或指定 Pod 的替身候选 |
@@ -30,12 +31,34 @@ python3 -m perchcape --port 8768
 | POST | `rehearsals` | `{snapshot, waves, pressure?}`，逐波试算并保存证据 |
 | GET | `rehearsals` | 档案摘要列表 |
 | GET | `rehearsals/{id}` | 输入及结果 |
+| GET | `rehearsals/{id}/services` | 同一档案的按服务操作视图 |
+| POST | `rehearsals/{id}/retry` | 沿用快照与压力条件、只改波次的重试及分类 |
 | GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
 
 `waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
+
+## 服务操作视图与重试
+
+结果页在「按波次」之外提供「按服务」视角。服务视图不重新试算，只把同一档案的波次事实按工作负载（服务）重组，因此两个视角引用同一批落位动作、预算行与回暖证据。每个服务卡片给出：
+
+- 首个真实风险：最早出现就绪副本损失且被预算拒绝的波，可一键回到对应波次并查看备选输入；
+- 处置判断：依据本服务涉及的预算行，区分「先等回暖恢复」与「仍须更换节点落点」。判断只看本服务自己的预算证据，不沿用同一落点上其他服务的结论；重叠预算（选择器覆盖多个服务）会显式标记；
+- 备选落点：对受影响副本在已撤离节点集合之外重新核对候选资格与拒绝原因。
+
+`POST rehearsals/{id}/retry` 沿用原快照与压力条件，只允许调整波次；请求若携带 `pressure` 返回 `400`。响应按输入差异把重试分为三类，便于交接时分清动作：
+
+| `kind` | 含义 | 判定 |
+| --- | --- | --- |
+| `wait_changed` | 调整等待 | 各波目标节点集合不变，仅 `wait` 改变 |
+| `target_changed` | 更换目标 | 任一波的节点集合改变，或波次数改变 |
+| `view_only` | 仅换查看顺序 | 波次方案与原档案完全一致 |
+
+`view_only` 不改输入，归档内容摘要不变，因此返回与原档案相同的 `id`；其余两类生成新档案。切换服务视角的排序或仅重新查看，都属于这一类。
+
+`examples/handoff.json` 是并列场景快照：第一波两个服务各损失一个副本，回暖后第二波又被重叠预算拦住；其中一个服务等待回暖即可恢复，另一个服务因同波损失两个副本、稳态仍低于保底，必须更换节点落点。
 
 ## 验证
 
@@ -44,4 +67,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive`、`handoff` 或 `web`。正式自动化测试套件留待后续。

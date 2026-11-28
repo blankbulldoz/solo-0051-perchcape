@@ -41,9 +41,30 @@
           <div id="nodes" class="zones"></div>
         </section>
         <section class="results" aria-labelledby="results-title">
-          <div class="section-head"><h2 id="results-title">波次记录</h2><span id="result-badge" class="badge">待预演</span></div>
+          <div class="section-head">
+            <h2 id="results-title">预演记录</h2>
+            <div class="view-bar">
+              <div class="view-toggle" role="group" aria-label="结果视角切换">
+                <button type="button" id="view-wave" class="toggle active" aria-pressed="true">按波次</button>
+                <button type="button" id="view-service" class="toggle" aria-pressed="false">按服务</button>
+              </div>
+              <select id="service-order" hidden aria-label="服务排序">
+                <option value="risk">按首个风险波</option>
+                <option value="name">按服务名</option>
+              </select>
+              <span id="result-badge" class="badge">待预演</span>
+            </div>
+          </div>
           <p id="summary" class="summary">运行预演后查看落位、可用性预算和替身回暖时间。</p>
           <ol id="result"></ol>
+          <div id="service-view" hidden></div>
+          <div id="retry-panel" class="retry-panel" hidden>
+            <div class="section-head"><h3 id="retry-title">发起重试</h3><button type="button" id="retry-close" class="subtle">收起</button></div>
+            <p id="retry-context" class="wave-meta"></p>
+            <div id="retry-waves" class="wave-inputs"></div>
+            <button type="button" id="retry-submit" class="main-button">提交重试 <span aria-hidden="true">→</span></button>
+            <p id="retry-notice" role="status"></p>
+          </div>
         </section>
         <section class="tools" aria-labelledby="tools-title">
           <div class="section-head"><h2 id="tools-title">快照核对</h2></div>

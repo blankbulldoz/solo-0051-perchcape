@@ -20,13 +20,14 @@
         "plan",
         "risk",
         "archive",
-        "web"
+        "web",
+        "handoff"
       ]
     },
     {
       "id": "workbench",
       "name": "浏览器维护工作台",
-      "responsibility": "方案输入、快照选择、波次与证据阅读",
+      "responsibility": "方案输入、快照选择、波次与服务视角、证据阅读",
       "source_paths": [
         "perchcape/web/index.html",
         "perchcape/web/app.js",
@@ -34,7 +35,8 @@
         "perchcape/web/style.css"
       ],
       "consumed_by": [
-        "web"
+        "web",
+        "handoff"
       ]
     },
     {
@@ -164,6 +166,17 @@
       ]
     },
     {
+      "id": "handoff",
+      "name": "服务操作视图与重试",
+      "responsibility": "按服务重组波次事实、首个风险与处置判断、重试输入分类",
+      "source_paths": [
+        "perchcape/handoff.py"
+      ],
+      "consumed_by": [
+        "handoff"
+      ]
+    },
+    {
       "id": "archive",
       "name": "冻结证据",
       "responsibility": "内容摘要、版本、归档发布与复算",
@@ -177,7 +190,8 @@
         "limits",
         "wave-run",
         "archive",
-        "web"
+        "web",
+        "handoff"
       ]
     }
   ],
@@ -386,6 +400,27 @@
         "archive"
       ],
       "verification": "python3 -m perchcape --quick web"
+    },
+    {
+      "id": "handoff",
+      "name": "服务操作视图与重试分类",
+      "entry": "GET rehearsals/{id}/services 与 POST rehearsals/{id}/retry",
+      "success": "等待恢复与更换落点的服务各自成立，重试按输入差异分类",
+      "failure": "处置建议跨服务沿用，或仅换查看顺序生成了新档案",
+      "steps": [
+        "把同一档案的波次事实按服务重组，标记首个真实风险与重叠预算",
+        "依据本服务预算证据区分等待回暖与更换节点，并给出备选落点",
+        "把重试区分为调整等待、更换目标或仅换查看顺序"
+      ],
+      "module_ids": [
+        "transport",
+        "workbench",
+        "handoff",
+        "archive",
+        "waves",
+        "availability"
+      ],
+      "verification": "python3 -m perchcape --quick handoff"
     }
   ],
   "complexity": {

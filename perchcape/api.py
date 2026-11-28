@@ -27,6 +27,8 @@ class API:
                 return {'status': 'ok'}
             if route == 'example':
                 return example.sample()
+            if route.startswith('example/'):
+                return example.sample(route.partition('/')[2])
             if route == 'rehearsals':
                 return {'ids': self.archive.store.keys('rehearsals')}
             group, _, key = route.partition('/')
@@ -34,7 +36,14 @@ class API:
                 return {'id': key, **self.archive.input(key).data}
             if group == 'rehearsals' and key:
                 identity, _, action = key.partition('/')
-                operations = {'': self.archive.get, 'bundle': self.archive.bundle, 'replay': self.archive.replay}
+                operations = {'': self.archive.get, 'bundle': self.archive.bundle,
+                              'replay': self.archive.replay, 'services': self.archive.service_view}
                 if action in operations:
                     return operations[action](identity)
+        if verb == 'POST':
+            group, _, key = route.partition('/')
+            if group == 'rehearsals':
+                identity, _, action = key.partition('/')
+                if action == 'retry':
+                    return self.archive.retry(identity, raw)
         raise MissingError('接口不存在')

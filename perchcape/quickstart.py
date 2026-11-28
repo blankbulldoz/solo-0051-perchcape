@@ -121,6 +121,63 @@ def explore(client, kind):
                 '历史档案不一致或不可复算')
         client.request(f'rehearsals/{"b" * 64}/bundle', status=404)
         return {'id': identity, 'matches': replay['matches']}
+    if kind == 'handoff':
+        # 并列场景：同一落点上两个服务先损失副本，回暖后又被重叠预算拦住；
+        # 一个等待即可恢复，另一个必须改节点落点。
+        raw = client.request('example/handoff', api=True)
+        snap = client.request('snapshots', raw)
+        handoff_key = snap['id']
+        reserves = {name: {'cpu': 3500} for name in
+                    ('gull-sand', 'heron-shale', 'tern-reed', 'tern-flint')}
+        stress = {'offline': [], 'reserves': reserves}
+        blocked_waves = [dict(nodes=['gull-ink'], wait=0),
+                         dict(nodes=['gull-sand', 'heron-shale'], wait=3)]
+        report = client.request('rehearsals', dict(snapshot=handoff_key, waves=blocked_waves,
+                                                   pressure=stress))
+        identity = report['id']
+        require(report['result']['status'] == 'blocked'
+                and report['result']['waves'][1]['blocker']['code'] == 'budget',
+                '并列场景应在第二波被预算阻断')
+        view = client.request(f'rehearsals/{identity}/services')
+        by_service = {item['service']: item for item in view['services']}
+        beacon, sounder = by_service['estuary/beacon'], by_service['estuary/sounder']
+        require(beacon['first_risk']['wave'] == 2 and sounder['first_risk']['wave'] == 2,
+                '首个真实风险应指回第二波')
+        require(beacon['disposition'] == 'wait_recovery'
+                and sounder['disposition'] == 'change_target',
+                '并列服务的处置建议未区分等待与改节点')
+        shared = {row['budget'] for wave in sounder['waves'] for row in wave['budgets'] if row['shared']}
+        require('estuary/core-floor' in shared, '重叠预算未在服务视角标记')
+        require(all(alt['eligible_nodes'] == ['rail-mist']
+                    for alt in beacon['alternatives'] if alt['pod'].endswith(('0', '1', '2'))),
+                '备选落点输入未沿用候选规则')
+        # 单波与服务两个视角引用同一批动作。
+        wave_moves = {move['pod'] for wave in report['result']['waves'] for move in wave['moves']}
+        service_moves = {move['pod'] for item in view['services'] for wave in item['waves']
+                         for move in wave['moves']}
+        require(wave_moves == service_moves and service_moves ==
+                {'estuary/beacon-0', 'estuary/sounder-0'}, '两个视角的动作证据不一致')
+        wait_retry = client.request(
+            f'rehearsals/{identity}/retry',
+            dict(waves=[dict(nodes=['gull-ink'], wait=0),
+                        dict(nodes=['gull-sand', 'heron-shale'], wait=4)]))
+        target_retry = client.request(
+            f'rehearsals/{identity}/retry',
+            dict(waves=[dict(nodes=['gull-ink'], wait=0), dict(nodes=['gull-sand'], wait=4),
+                        dict(nodes=['heron-shale'], wait=4)]))
+        view_retry = client.request(f'rehearsals/{identity}/retry', dict(waves=blocked_waves))
+        require(wait_retry['kind'] == 'wait_changed' and wait_retry['id'] != identity,
+                '调整等待未被识别为独立重试')
+        require(target_retry['kind'] == 'target_changed'
+                and target_retry['record']['result']['status'] == 'completed',
+                '更换目标的重试未完成撤离')
+        require(view_retry['kind'] == 'view_only' and view_retry['id'] == identity,
+                '仅换查看顺序必须沿用同一档案摘要')
+        rejected = client.request(f'rehearsals/{identity}/retry',
+                                  dict(waves=blocked_waves, pressure=stress), status=400)
+        return dict(dispositions={key: item['disposition'] for key, item in by_service.items()},
+                    retries={'wait': wait_retry['kind'], 'target': target_retry['kind'],
+                             'view': view_retry['kind'], 'rejected': rejected['error']})
     if kind == 'web':
         html = client.request('/', api=False)
         client.request('/app.js', api=False)
@@ -134,7 +191,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'handoff', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)
