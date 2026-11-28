@@ -1,4 +1,7 @@
 __pycache__/
 *.pyc
 .perchcape-state/
+evidence.sqlite3
+evidence.sqlite3-wal
+evidence.sqlite3-shm
 .DS_Store

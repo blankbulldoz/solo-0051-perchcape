@@ -105,7 +105,12 @@ async function archiveList(latest) {
     const button = put(row,'button','复算');
     handle(button,'click',async () => {
       const replay = await http(`rehearsals/${id}/replay`);
-      el('replay-result').textContent = `${id.slice(0,16)} · ${replay.matches ? '与历史结果一致' : '与历史结果存在差异'}`;
+      if (replay.replayable === false) {
+        el('replay-result').textContent =
+          `${id.slice(0,16)} · 缺原始快照 ${replay.missing_snapshot.slice(0,12)}…，不可复演，证据仍可下载`;
+      } else {
+        el('replay-result').textContent = `${id.slice(0,16)} · ${replay.matches ? '与历史结果一致' : '与历史结果存在差异'}`;
+      }
     });
   }
 }

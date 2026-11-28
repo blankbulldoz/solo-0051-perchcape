@@ -27,6 +27,8 @@ class API:
                 return {'status': 'ok'}
             if route == 'example':
                 return example.sample()
+            if route == 'migration-status':
+                return self.archive.store.meta()
             if route == 'rehearsals':
                 return {'ids': self.archive.store.keys('rehearsals')}
             group, _, key = route.partition('/')

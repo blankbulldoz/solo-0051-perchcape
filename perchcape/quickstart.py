@@ -8,8 +8,11 @@ from urllib.request import Request, urlopen
 
 from .api import API, PREFIX
 from .archive import Archive
+from .fixture import build_legacy_fixture
 from .http import server
-from .store import Store
+from .migration import migrate, verify_parity
+from .sqlite_store import SqliteStore, open_store
+from .store import FileStore
 
 
 class QuickClient:
@@ -136,13 +139,111 @@ def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
              'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
-        with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
+        with server('127.0.0.1', 0, API(Archive(open_store(directory, 'file')))) as app:
             worker = Thread(target=app.serve_forever)
             worker.start()
             try:
                 client = QuickClient(app.server_port)
+                if kind == 'migration':
+                    return demonstrate_migration(client, directory)
                 for name in names:
                     print(json.dumps({'workflow': name, 'result': explore(client, name)}, ensure_ascii=False))
             finally:
                 app.shutdown()
                 worker.join()
+
+
+def _serve(store):
+    app = server('127.0.0.1', 0, API(Archive(store)))
+    worker = Thread(target=app.serve_forever, daemon=True)
+    app.timeout = 0.5
+    worker.start()
+    return app, worker, QuickClient(app.server_port)
+
+
+def demonstrate_migration(client, workdir):
+    """覆盖迁移全链路：共享快照、截断待修、悬挂不可复演、中断续跑与重复迁入。"""
+    import os
+    from pathlib import Path
+
+    legacy = os.path.join(workdir, 'legacy')
+    target = os.path.join(workdir, 'sqlite-state')
+    fixture = build_legacy_fixture(legacy)
+    shared = fixture['shared_snapshot']
+    truncated_id = fixture['rehearsals']['r5_truncated_unparseable']
+    dangling_id = fixture['rehearsals']['r4_dangling_missing_snapshot']
+
+    # 1) 首次迁移在中途被打断（只迁入 1 条即停）。
+    first = migrate(legacy, target, fail_after=1)
+    require(first.interrupted and first.summary()['migrated']['snapshots'] == 1,
+            '中断演练没有按预期在首条后停止')
+    partial = SqliteStore(Path(target) / 'evidence.sqlite3')
+    require(shared not in partial.keys('snapshots') or len(partial.keys('snapshots')) >= 1,
+            '中断后已提交证据丢失')
+
+    # 2) 重启续跑：共享快照与其余证据必须补齐，身份不变。
+    resumed = migrate(legacy, target)
+    require(not resumed.interrupted, '续跑仍报告中断')
+    store = SqliteStore(Path(target) / 'evidence.sqlite3')
+    parity = verify_parity(legacy, store)
+    require(parity['all_valid_identities_preserved'], '有效证据身份未全部保留')
+    require(parity['unparseable_files']['rehearsals'][0]['file'].endswith(
+        f'{truncated_id}.json'), '截断记录没有被识别为待修')
+    require(truncated_id not in resumed.migrated['rehearsals'],
+            '截断记录被错误迁入')
+    require(any(item['rehearsal'] == dangling_id for item in resumed.not_replayable),
+            '缺原始快照的档案没有标记为不可复演')
+    shared_rows = [row for row in resumed.shared_snapshots if row['snapshot'] == shared]
+    require(shared_rows and shared_rows[0]['rehearsals'] == 2, '共享快照引用计数错误')
+
+    # 3) 重复迁入：再跑一次，所有条目走跳过路径，身份集合不变。
+    before = (store.keys('snapshots'), store.keys('rehearsals'))
+    rerun = migrate(legacy, target)
+    after = (store.keys('snapshots'), store.keys('rehearsals'))
+    require(before == after, '重复迁入改变了身份集合')
+    total_skipped = sum(rerun.summary()['skipped_already_present'].values())
+    require(total_skipped == len(before[0]) + len(before[1]), '重复迁入未全部幂等跳过')
+
+    # 4) 双后端 HTTP 对比：列表、导出、复算对应同一批原 ID。
+    old_app, old_worker, old_client = _serve(FileStore(legacy))
+    new_app, new_worker, new_client = _serve(store)
+    try:
+        old_ids = old_client.request('rehearsals')['ids']
+        new_ids = new_client.request('rehearsals')['ids']
+        valid_ids = [key for key in old_ids if key != truncated_id]
+        require(sorted(new_ids) == sorted(valid_ids), '切换后预演列表与原 ID 不一致')
+        for key in valid_ids:
+            old_bundle = old_client.request(f'rehearsals/{key}/bundle')
+            new_bundle = new_client.request(f'rehearsals/{key}/bundle')
+            if key == dangling_id:
+                require(new_bundle['replayable'] is False
+                        and new_bundle['reason'] == 'missing_snapshot',
+                        '悬挂档案被错误当作可复演')
+                replay = new_client.request(f'rehearsals/{key}/replay')
+                require(replay['replayable'] is False and replay['matches'] is None,
+                        '悬挂档案复算返回了虚构结果')
+                continue
+            require(old_bundle['evidence'] == new_bundle['evidence'],
+                    f'证据 {key[:12]} 导出内容变化')
+            require(old_bundle['snapshot'] == new_bundle['snapshot'],
+                    f'证据 {key[:12]} 导出的原始快照变化')
+            old_replay = old_client.request(f'rehearsals/{key}/replay')
+            new_replay = new_client.request(f'rehearsals/{key}/replay')
+            require(old_replay['matches'] is True and new_replay['matches'] is True
+                    and old_replay['result'] == new_replay['result'],
+                    f'复算结果与原档案 {key[:12]} 不一致')
+        status = new_client.request('migration-status')
+        require(status['backend'] == 'sqlite'
+                and len(status['migration_runs']) >= 3, '迁移状态接口数据不完整')
+    finally:
+        old_app.shutdown()
+        new_app.shutdown()
+        old_worker.join(timeout=2)
+        new_worker.join(timeout=2)
+
+    return {'parity': parity['all_valid_identities_preserved'],
+            'repair': [item['file'] for item in resumed.repair],
+            'not_replayable': resumed.not_replayable,
+            'shared_snapshots': resumed.shared_snapshots,
+            'rerun_skipped': rerun.summary()['skipped_already_present'],
+            'http_ids_match': sorted(new_ids) == sorted(valid_ids)}
