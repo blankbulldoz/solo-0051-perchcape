@@ -5,16 +5,17 @@ from .timeline import pending
 from .wave import rehearse
 
 
-def simulate(snapshot, waves, stress):
+def simulate(snapshot, waves, stress, headroom=None):
     state = State.from_snapshot(snapshot, stress['offline'])
     reserves = scenario.reservations(stress)
+    boost = headroom or {}
     results = []
     blocked = False
     for index, wave in enumerate(waves, start=1):
         if blocked:
             result = wave | {'status': 'skipped', 'minute': None}
         else:
-            state, result = rehearse(snapshot, state, wave, reserves)
+            state, result = rehearse(snapshot, state, wave, reserves, boost)
             blocked = result['status'] == 'blocked'
         results.append({'index': index} | result)
     return dict(ruleset=RULESET, status='blocked' if blocked else 'completed', waves=results,

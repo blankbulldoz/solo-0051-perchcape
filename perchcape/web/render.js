@@ -34,7 +34,41 @@ export function candidateLines(candidates) {
   return candidates.map(item => `${item.node}　${item.eligible ? '符合约束' : item.reasons.map(reason).join('；')}`).join('\n');
 }
 
-export function rehearsal(root, result) {
+const dimLabel = {cpu:'CPU 毫核', memory:'内存 MiB', slots:'槽位'};
+
+function topupLine(topup) {
+  const parts = Object.entries(topup).map(([node, amounts]) =>
+    `${node} ${Object.entries(amounts).map(([k,v]) => `${dimLabel[k] || k} +${v}`).join(' · ')}`);
+  return parts.join('　') || '无需补量';
+}
+
+function topups(row, data, importSnapshot) {
+  const box = put(row, 'div', '', 'topups');
+  if (data.budget_blocked.length) put(box, 'p', `窗口内仍受预算卡住：${data.budget_blocked.join('、')}`, 'wave-meta');
+  if (data.status === 'hard_zone') {
+    put(box, 'p', '硬落区卡住：以下 Pod 增加容量也无法落位', 'wave-meta');
+    for (const item of data.stuck) {
+      const details = put(box, 'details', '');
+      put(details, 'summary', item.pod);
+      put(details, 'pre', candidateLines(item.candidates.map(c => ({...c, eligible:false}))));
+    }
+  } else if (data.status === 'insufficient') {
+    put(box, 'p', '给定补量上限内没有可实施的方案，需提高上限或放宽硬约束。', 'wave-meta');
+  }
+  data.plans.forEach((plan, index) => {
+    const details = put(box, 'details', '');
+    put(details, 'summary', `方案 ${index + 1} · ${topupLine(plan.topup)}`);
+    for (const move of plan.moves) put(details, 'p', `${move.pod}　${move.from_node} → ${move.to_node}　·　第 ${move.ready_at} 分钟就绪`, 'move');
+    if (importSnapshot) {
+      const button = put(details, 'button', '导入补量快照复跑', 'subtle');
+      button.type = 'button';
+      button.addEventListener('click', () => importSnapshot(plan.snapshot));
+    }
+  });
+  if (data.truncated) put(box, 'p', '组合过多，仅列出部分方案。', 'wave-meta');
+}
+
+export function rehearsal(root, result, importSnapshot) {
   root.replaceChildren();
   for (const wave of result.waves) {
     const row = put(root, 'li', '');
@@ -48,6 +82,7 @@ export function rehearsal(root, result) {
         put(details, 'summary', `已撤销本波试算 · ${wave.blocker.pod}`);
         put(details, 'pre', candidateLines(wave.blocker.candidates));
       }
+      if (wave.blocker.topups) topups(row, wave.blocker.topups, importSnapshot);
     }
     for (const move of wave.moves) {
       put(row, 'p', `${move.pod}　${move.from_node} → ${move.to_node}　·　第 ${move.ready_at} 分钟就绪`, 'move');

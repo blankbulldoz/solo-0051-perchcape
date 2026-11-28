@@ -45,5 +45,19 @@ def pressure(raw, snapshot):
     return dict(offline=offline, reserves=result)
 
 
+def headroom(raw, snapshot):
+    boost = obj(raw, '补量上限')
+    nodes = snapshot.by('nodes')
+    unknown = set(boost) - nodes.keys()
+    if unknown:
+        raise InputError(f'补量上限引用未知节点 {", ".join(sorted(unknown))}')
+    result = {}
+    for name, value in sorted(boost.items()):
+        amounts = obj(value, f'{name} 补量上限')
+        result[name] = {k: integer(amounts.get(k, 0), f'{name}.{k}')
+                        for k in ('cpu', 'memory', 'slots')}
+    return result
+
+
 def reservations(stress):
     return {name: Resources(**value) for name, value in stress['reserves'].items()}

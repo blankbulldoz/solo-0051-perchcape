@@ -1,9 +1,10 @@
 from .availability import check
 from .placement import assign
 from .timeline import advance, pending
+from .topup import suggest
 
 
-def rehearse(snapshot, state, wave, reserves):
+def rehearse(snapshot, state, wave, reserves, headroom):
     targets = set(wave['nodes'])
     recovery = advance(state, wave['wait'])
     facts = dict(nodes=wave['nodes'], wait=wave['wait'], minute=state.minute, recovered=recovery,
@@ -20,11 +21,16 @@ def rehearse(snapshot, state, wave, reserves):
     facts['budgets'] = check(snapshot.data['budgets'], snapshot.by('workloads'), state, moving)
     failed = [row['budget'] for row in facts['budgets'] if not row['allowed']]
     if failed:
-        return state, facts | dict(status='blocked', blocker=dict(code='budget', budgets=failed))
+        blocker = dict(code='budget', budgets=failed)
+        if headroom:
+            blocker['topups'] = suggest(snapshot, state, targets, moving, reserves, headroom, failed)
+        return state, facts | dict(status='blocked', blocker=blocker)
     candidate = state.branch(targets)
     for key in moving:
         del candidate.replicas[key]
     moves, blocker = assign(snapshot, candidate, moving, reserves)
     if blocker:
+        if headroom:
+            blocker['topups'] = suggest(snapshot, state, targets, moving, reserves, headroom, [])
         return state, facts | dict(status='blocked', blocker=blocker)
     return candidate, facts | dict(status='completed', moves=moves, pending=pending(candidate))

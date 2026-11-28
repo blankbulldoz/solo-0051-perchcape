@@ -46,6 +46,10 @@ function pressure() {
   return {offline:words(el('offline').value), reserves:JSON.parse(el('reserve').value || '{}')};
 }
 
+function headroom() {
+  return JSON.parse(el('headroom').value || '{}');
+}
+
 async function load(raw, demo = false) {
   const imported = await http('snapshots', raw);
   const state = await http('inspect', {snapshot:imported.id});
@@ -60,13 +64,28 @@ async function load(raw, demo = false) {
   el('waves').replaceChildren();
   addWave(demo ? 'gull-ink' : '');
   if (demo) addWave('gull-sand', 4);
-  el('offline').value = el('reserve').value = '';
+  el('offline').value = el('reserve').value = el('headroom').value = '';
   el('result').replaceChildren();
   el('result-badge').textContent = '待预演';
   delete el('result-badge').dataset.state;
   el('summary').textContent = '运行预演后查看落位、可用性预算和替身回暖时间。';
   el('checks').hidden = true;
   topology(el('nodes'), state.nodes);
+}
+
+async function importAdjusted(data) {
+  const waves = Array.from(el('waves').children).map(row => {
+    const [nodes, wait] = row.querySelectorAll('input');
+    return {nodes:nodes.value, wait:Number(wait.value)};
+  });
+  const offline = el('offline').value, reserve = el('reserve').value, boost = el('headroom').value;
+  await load(data);
+  el('waves').replaceChildren();
+  for (const wave of waves) addWave(wave.nodes, wave.wait);
+  el('offline').value = offline;
+  el('reserve').value = reserve;
+  el('headroom').value = boost;
+  el('summary').textContent = '已导入补量快照，波次与压力条件已保留，可重新运行预演核对。';
 }
 
 async function submit() {
@@ -78,7 +97,7 @@ async function submit() {
   });
   const stress = pressure();
   const [record, census] = await Promise.all([
-    http('rehearsals', {snapshot:active, waves, pressure:stress}),
+    http('rehearsals', {snapshot:active, waves, pressure:stress, headroom:headroom()}),
     http('inspect', {snapshot:active, pressure:stress}),
   ]);
   if (active !== base.id) return;
@@ -87,7 +106,7 @@ async function submit() {
   el('result-badge').textContent = statusLabel[result.status];
   el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖`;
   topology(el('nodes'), census.nodes);
-  rehearsal(el('result'), result);
+  rehearsal(el('result'), result, importAdjusted);
   await archiveList(record.id);
 }
 

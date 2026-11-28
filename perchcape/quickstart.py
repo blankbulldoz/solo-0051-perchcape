@@ -105,6 +105,62 @@ def explore(client, kind):
         timely = plan(first, second)['result']
         require(early['status'] == 'blocked' and timely['status'] == 'completed', '替身回暖应改变下一波可用性')
         return dict(early=early['waves'][1]['blocker'], recovered=timely['waves'][1]['recovered'])
+    if kind == 'topup':
+        def run(waves, stress=None, boost=None, snapshot=key):
+            return client.request('rehearsals', dict(snapshot=snapshot, waves=waves,
+                                                     pressure=stress or {}, headroom=boost or {}))['result']
+
+        def dominated(a, b):
+            nodes = set(a) | set(b)
+            less = all(b.get(n, {}).get(d, 0) <= a.get(n, {}).get(d, 0)
+                       for n in nodes for d in ('cpu', 'memory', 'slots'))
+            return less and a != b
+
+        def replay(plan_data, waves, stress):
+            adjusted = client.request('snapshots', plan_data['snapshot'])
+            require(adjusted['id'] == plan_data['snapshot']['id'], '补量快照摘要不稳定')
+            rerun = run(waves, stress, snapshot=adjusted['id'])
+            require(rerun['status'] == 'completed' and rerun['waves'][0]['moves'] == plan_data['moves'],
+                    '补量快照复跑结果不一致')
+
+        stress = {'reserves': {'gull-sand': {'cpu': 1900}, 'heron-shale': {'cpu': 1900}}}
+        boost = {'gull-sand': {'cpu': 2000}, 'heron-shale': {'cpu': 2000}}
+        wave = run([first], stress, boost)['waves'][0]
+        blocker = wave['blocker']
+        require(blocker['code'] == 'no_placement' and blocker.get('candidates'), '逐 Pod 候选明细丢失')
+        topups = blocker.get('topups')
+        require(topups and topups['status'] == 'ok' and not topups['budget_blocked'], '补量建议缺失')
+        plans = topups['plans']
+        spots = sorted(tuple(sorted(p['topup'])) for p in plans)
+        require(spots == [('gull-sand',), ('heron-shale',)], '单点补量落点错误')
+        require(all(p['topup'][n]['cpu'] == 600 for p in plans for n in p['topup']), '最小补量计算错误')
+        for item in plans:
+            replay(item, [first], stress)
+
+        spread = {'reserves': stress['reserves'] | {'tern-reed': {'cpu': 1000}}}
+        wide = boost | {'tern-reed': {'cpu': 2000}}
+        multi = run([first], spread, wide)['waves'][0]['blocker']['topups']['plans']
+        require(len(multi) == 6 and sum(len(p['topup']) == 2 for p in multi) == 4, '跨节点补量方案缺失')
+        require(not any(dominated(a['topup'], b['topup']) for a in multi for b in multi), '补量方案存在支配关系')
+        for item in multi:
+            replay(item, [first], spread)
+
+        both = run([dict(nodes=['gull-ink', 'heron-shale'], wait=0)], boost={'gull-sand': {'cpu': 2000}})['waves'][0]
+        marks = both['blocker'].get('topups', {})
+        require(both['blocker']['code'] == 'budget' and 'estuary/beacon-min' in marks.get('budget_blocked', [])
+                and marks.get('status') == 'ok', '预算卡住标记缺失')
+
+        hardened = deepcopy(original)
+        for node in hardened['nodes']:
+            if node['name'] in ('gull-sand', 'heron-shale'):
+                node['taints'] = ['dedicated']
+        hkey = client.request('snapshots', hardened)['id']
+        stuck = run([first], boost=boost, snapshot=hkey)['waves'][0]['blocker']['topups']
+        require(stuck['status'] == 'hard_zone' and stuck['stuck'][0]['pod'] == 'estuary/beacon-0'
+                and not stuck['plans'], '硬落区标记错误')
+        client.request('rehearsals', dict(snapshot=key, waves=[first], headroom={'unknown': {}}), 400)
+        return dict(plans=spots, multi=len(multi), budget=both['blocker']['topups']['budget_blocked'],
+                    hard_zone=stuck['stuck'][0]['pod'])
     if kind == 'risk':
         unhealthy = plan(first, stress=dict(offline=['heron-shale']))['result']
         unavailable = plan(first, stress=dict(offline=['gull-ink']))['result']
@@ -134,7 +190,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'topup', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)
