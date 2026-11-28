@@ -21,7 +21,28 @@ export function topology(root, nodes) {
     const row = put(zones.get(node.zone), 'div', '', 'node');
     put(row, 'strong', node.name);
     put(row, 'span', node.offline ? '不可用' : node.schedulable ? `${node.free.cpu} m` : '停调度');
+    const overlap = node.overlaps || [];
+    const cases = (node.commitments || []).map(item => item.case);
+    if (overlap.length) {
+      const note = put(row, 'span', `承诺重叠 ${overlap.map(o => `${o.start}–${o.end} 分钟 · ${o.cases.join('、')}`).join('；')}`, 'commitment-note overlap-note');
+      note.style.gridColumn = '1 / -1';
+    } else if (cases.length) {
+      const note = put(row, 'span', `维护承诺 ${cases.join('、')} · 第 ${node.minute} 分钟生效`, 'commitment-note');
+      note.style.gridColumn = '1 / -1';
+    }
   }
+}
+
+export function commitmentLines(nodes, moment) {
+  const lines = [];
+  for (const node of nodes) {
+    if (!node.commitments && !node.withdrawn_commitments?.length) continue;
+    const active = (node.commitments || []).map(item => `${item.case} [${item.start},${item.end}) cpu${item.reserve.cpu}/mem${item.reserve.memory}/槽${item.reserve.slots}`);
+    if (active.length) lines.push(`${node.name}　第 ${moment} 分钟生效：${active.join('；')}`);
+    for (const item of node.withdrawn_commitments || []) lines.push(`${node.name}　已撤回（不占余量）：${item.case} [${item.start},${item.end})`);
+    for (const range of node.overlaps || []) lines.push(`${node.name}　重叠区间 [${range.start},${range.end}) · 案子 ${range.cases.join('、')}`);
+  }
+  return lines.length ? lines.join('\n') : '该时刻没有生效的维护承诺，余量按原静态预留遍历。';
 }
 
 function reason(data) {
@@ -43,10 +64,31 @@ export function rehearsal(root, result) {
     put(row, 'p', `第 ${wave.minute} 分钟 · 等待 ${wave.wait} 分钟`, 'wave-meta');
     if (wave.blocker) {
       put(row, 'p', reason(wave.blocker), 'wave-meta');
+      if (wave.blocker.commitment_overlaps) {
+        const overlap = put(row, 'details', '');
+        put(overlap, 'summary', '阻断时刻生效的维护承诺与重叠');
+        for (const item of wave.blocker.commitment_overlaps) {
+          const ranges = item.overlaps.length
+            ? item.overlaps.map(o => `[${o.start},${o.end}) ${o.cases.join('、')}`).join('；')
+            : '无区间重叠';
+          put(overlap, 'p', `${item.node} · 案子 ${item.cases.join('、')} · ${ranges}`, 'wave-meta');
+        }
+      }
       if (wave.blocker.candidates) {
         const details = put(row, 'details', '');
         put(details, 'summary', `已撤销本波试算 · ${wave.blocker.pod}`);
         put(details, 'pre', candidateLines(wave.blocker.candidates));
+      }
+    }
+    if (wave.commitments) {
+      const panel = put(row, 'details', '');
+      put(panel, 'summary', `维护承诺诊断 · 第 ${wave.minute} 分钟`);
+      for (const item of wave.commitments) {
+        const tag = item.target ? '撤离目标' : '承接节点';
+        put(panel, 'p', `${item.node}（${tag}）· 生效案子 ${item.cases.join('、') || '无'}`, 'wave-meta');
+        for (const range of item.overlaps) {
+          put(panel, 'p', `重叠区间 [${range.start},${range.end}) · ${range.cases.join('、')}`, 'wave-meta');
+        }
       }
     }
     for (const move of wave.moves) {

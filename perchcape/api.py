@@ -17,7 +17,7 @@ class API:
                 return self.archive.freeze(data)
             if route == 'inspect':
                 return inspection.inspect(self.archive.input(data.get('snapshot')), data.get('pressure', {}),
-                                          data.get('pod'))
+                                          data.get('pod'), data.get('moment', 0))
             if route == 'compare':
                 return inspection.compare(self.archive, data.get('left'), data.get('right'))
             if route == 'rehearsals':

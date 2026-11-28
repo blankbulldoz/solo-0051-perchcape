@@ -30,6 +30,8 @@
             <input id="offline" placeholder="空格分隔多个节点名">
             <label for="reserve">节点预留 · JSON</label>
             <textarea id="reserve" rows="3" placeholder='{"gull-sand":{"cpu":300}}'></textarea>
+            <label for="commitments">维护承诺 · 按案子与时间窗口预留</label>
+            <textarea id="commitments" rows="4" placeholder='[{"case":"case-a","node":"gull-sand","start":0,"end":3,"cpu":300}]'></textarea>
           </details>
           <button class="main-button" type="submit">运行预演 <span aria-hidden="true">→</span></button>
         </form>
@@ -49,6 +51,9 @@
           <div class="section-head"><h2 id="tools-title">快照核对</h2></div>
           <form id="inspect-form" class="inline-form">
             <label for="pod">替身候选</label><select id="pod" required></select><button>核对</button>
+          </form>
+          <form id="moment-form" class="inline-form">
+            <label for="moment">核对时刻 · 分钟</label><input id="moment" type="number" min="0" max="10080" value="0"><button>按时刻核对余量</button>
           </form>
           <form id="compare-form" class="inline-form">
             <label for="other">对比快照</label><input id="other" required placeholder="另一份快照的摘要"><button>比较</button>

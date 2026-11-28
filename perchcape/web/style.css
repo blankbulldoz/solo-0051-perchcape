@@ -52,6 +52,8 @@ summary { cursor:pointer; font-size:13px; font-weight:650; }
 .node strong,.node span { overflow-wrap:anywhere; }
 .node strong { font-family:ui-monospace,monospace; font-size:13px; }
 .node span { color:#c2d5e2; font-size:12px; }
+.commitment-note { color:#bfe8e1; }
+.overlap-note { color:#ffd9c9; font-weight:650; }
 .badge { background:#edf2f5; color:#3d5567; padding:4px 9px; border-radius:6px; font-weight:700; font-size:12px; }
 .badge[data-state=completed] { color:#095f47; background:#dff4ec; }
 .badge[data-state=blocked] { color:#862e1a; background:#fbe6df; }

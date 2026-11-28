@@ -111,6 +111,55 @@ def explore(client, kind):
         require(unhealthy['waves'][0]['blocker']['code'] == 'budget' and unavailable['waves'][0]['blocker']['code'] == 'target_offline',
                 '故障节点规则未影响预算或撤离目标')
         return dict(unavailable=unavailable['waves'][0]['blocker'], unhealthy=unhealthy['waves'][0]['blocker'])
+    if kind == 'commitments':
+        overlap = {'commitments': [
+            {'case': 'case-a', 'node': 'gull-sand', 'start': 0, 'end': 3, 'cpu': 1800},
+            {'case': 'case-b', 'node': 'gull-sand', 'start': 2, 'end': 6, 'memory': 3800},
+        ]}
+        view = client.request('inspect', dict(snapshot=key, pressure=overlap, moment=2))
+        row = next(item for item in view['nodes'] if item['name'] == 'gull-sand')
+        require(row['overlaps'] == [{'cases': ['case-a', 'case-b'], 'end': 3, 'start': 2}]
+                and {item['case'] for item in row['commitments']} == {'case-a', 'case-b'},
+                '重叠范围或生效案子未在余量检查中给出')
+        require(row['free']['cpu'] == 100 and row['free']['memory'] == 88, '承诺未按资源维度分别扣减')
+        expired = client.request('inspect', dict(snapshot=key, pressure=overlap, moment=3))
+        expired_row = next(item for item in expired['nodes'] if item['name'] == 'gull-sand')
+        require(expired_row['overlaps'] == [] and expired_row['reserve']['cpu'] == 0, '过期承诺留下幽灵占用')
+        extended = {'commitments': [
+            dict(overlap['commitments'][0], end=5), overlap['commitments'][1],
+        ]}
+        extended_view = client.request('inspect', dict(snapshot=key, pressure=extended, moment=3))
+        extended_row = next(item for item in extended_view['nodes'] if item['name'] == 'gull-sand')
+        require(extended_row['reserve']['cpu'] == 1800
+                and extended_row['overlaps'] == [{'cases': ['case-a', 'case-b'], 'end': 5, 'start': 3}],
+                '延长窗口后后续分钟的诊断未同步改变')
+        cancel = client.request('inspect', dict(snapshot=key, pressure={'commitments': [
+            dict(overlap['commitments'][0], withdrawn=True), overlap['commitments'][1]]}, moment=2))
+        canceled_row = next(item for item in cancel['nodes'] if item['name'] == 'gull-sand')
+        require(canceled_row['reserve']['cpu'] == 0 and len(canceled_row['withdrawn_commitments']) == 1,
+                '撤回承诺未释放余量')
+        blocking = {'commitments': [
+            {'case': 'case-a', 'node': 'gull-sand', 'start': 0, 'end': 10, 'cpu': 2000},
+            {'case': 'case-b', 'node': 'heron-shale', 'start': 0, 'end': 10, 'cpu': 2000},
+        ]}
+        record = plan(first, stress=blocking)
+        blocked = record['result']
+        blocker = blocked['waves'][0]['blocker']
+        evidence = blocker.get('commitment_overlaps', [])
+        require(blocker['code'] == 'no_placement' and evidence
+                and {item['node'] for item in evidence} >= {'gull-sand', 'heron-shale'},
+                '重试诊断未带出承诺重叠证据')
+        adjacent = {'commitments': [
+            {'case': 'win-1', 'node': 'heron-shale', 'start': 0, 'end': 1, 'cpu': 100},
+            {'case': 'win-2', 'node': 'heron-shale', 'start': 1, 'end': 9, 'cpu': 100},
+        ]}
+        completed = plan(first, stress=adjacent)['result']
+        facts = completed['waves'][0]['commitments'][0]
+        require(completed['status'] == 'completed' and facts['cases'] == ['win-1']
+                and facts['overlaps'] == [], '相邻窗口的余量未被重复使用')
+        replay = client.request(f'rehearsals/{record["id"]}/replay')
+        require(replay['matches'], '含承诺的预演无法复算')
+        return dict(overlap=row['overlaps'], blocker=evidence, adjacent=facts['cases'])
     if kind == 'archive':
         report = plan(first, second)
         identity = report['id']
@@ -134,7 +183,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'commitments', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

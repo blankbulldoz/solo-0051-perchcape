@@ -1,4 +1,4 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, commitmentLines, rehearsal } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
@@ -43,7 +43,10 @@ function addWave(nodes = '', wait = 0) {
 }
 
 function pressure() {
-  return {offline:words(el('offline').value), reserves:JSON.parse(el('reserve').value || '{}')};
+  const stress = {offline:words(el('offline').value), reserves:JSON.parse(el('reserve').value || '{}')};
+  const commitments = JSON.parse(el('commitments').value || '[]');
+  if (commitments.length) stress.commitments = commitments;
+  return stress;
 }
 
 async function load(raw, demo = false) {
@@ -60,7 +63,8 @@ async function load(raw, demo = false) {
   el('waves').replaceChildren();
   addWave(demo ? 'gull-ink' : '');
   if (demo) addWave('gull-sand', 4);
-  el('offline').value = el('reserve').value = '';
+  el('offline').value = el('reserve').value = el('commitments').value = '';
+  el('moment').value = '0';
   el('result').replaceChildren();
   el('result-badge').textContent = '待预演';
   delete el('result-badge').dataset.state;
@@ -127,9 +131,14 @@ handle(el('append'),'click',() => addWave());
 handle(el('form'),'submit',submit);
 handle(el('list'),'click',() => archiveList());
 handle(el('inspect-form'),'submit',async () => {
-  const view = await http('inspect',{snapshot:base.id,pod:el('pod').value,pressure:pressure()});
+  const view = await http('inspect',{snapshot:base.id,pod:el('pod').value,pressure:pressure(),moment:Number(el('moment').value)});
   topology(el('nodes'),view.nodes);
   showCheck(candidateLines(view.candidates));
+});
+handle(el('moment-form'),'submit',async () => {
+  const view = await http('inspect',{snapshot:base.id,pressure:pressure(),moment:Number(el('moment').value)});
+  topology(el('nodes'),view.nodes);
+  showCheck(commitmentLines(view.nodes, Number(el('moment').value)));
 });
 handle(el('compare-form'),'submit',async () => {
   const diff = await http('compare',{left:base.id,right:el('other').value.trim()});

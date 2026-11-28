@@ -1,3 +1,4 @@
+from . import commitments
 from .errors import InputError
 from .fields import array, integer, obj, texts
 from .resources import Resources
@@ -42,8 +43,21 @@ def pressure(raw, snapshot):
         amounts = obj(value, f'{name} 预留')
         result[name] = {k: integer(amounts.get(k, 0), f'{name}.{k}')
                         for k in ('cpu', 'memory', 'slots')}
-    return dict(offline=offline, reserves=result)
+    ledger = commitments.Ledger(commitments.read(stress, nodes))
+    promised = {item.node for item in ledger.commitments}
+    conflict = set(offline) & promised
+    if conflict:
+        raise InputError(f'不可用节点不能同时存在维护承诺 {", ".join(sorted(conflict))}')
+    if ledger.commitments and result:
+        raise InputError('时间窗口维护承诺与静态节点预留互斥，请只选择一种余量扣减方式')
+    return dict(offline=offline, reserves=result,
+                commitments=ledger.payload())
 
 
 def reservations(stress):
     return {name: Resources(**value) for name, value in stress['reserves'].items()}
+
+
+def ledger(stress):
+    """从已归一化的压力变体重建承诺台账，供逐波时间感知核算使用。"""
+    return commitments.from_payload(stress.get('commitments', ()))
