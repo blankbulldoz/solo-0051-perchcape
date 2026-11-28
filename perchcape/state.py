@@ -24,6 +24,7 @@ class State:
     offline: set
     drained: set
     minute: int = 0
+    reclaimed: set = frozenset()
 
     @classmethod
     def from_snapshot(cls, snapshot, offline):
@@ -32,7 +33,8 @@ class State:
         return cls(replicas, set(offline), set())
 
     def branch(self, targets):
-        return replace(self, replicas=copy(self.replicas), drained=self.drained | set(targets))
+        return replace(self, replicas=copy(self.replicas),
+                       drained=self.drained | set(targets), reclaimed=set(self.reclaimed))
 
     def is_ready(self, replica):
         return replica.node not in self.offline and replica.ready(self.minute)

@@ -46,6 +46,23 @@ function pressure() {
   return {offline:words(el('offline').value), reserves:JSON.parse(el('reserve').value || '{}')};
 }
 
+function borrowingPlan() {
+  const text = el('borrow').value.trim();
+  return text ? JSON.parse(text) : undefined;
+}
+
+const BORROW_DEMO = {
+  reclaimable: [
+    {pod:'batch/harvest-alpha', impact:'low'},
+    {pod:'batch/harvest-beta', impact:'low'},
+    {pod:'quay/tide-mark', impact:'high'},
+  ],
+  caps: [
+    {namespace:'quay', name:'tide-ceiling', selector:{app:'tide'}, min_available:1},
+    {namespace:'batch', name:'batch-ceiling', selector:{app:'harvest'}, max_unavailable:2},
+  ],
+};
+
 async function load(raw, demo = false) {
   const imported = await http('snapshots', raw);
   const state = await http('inspect', {snapshot:imported.id});
@@ -58,9 +75,10 @@ async function load(raw, demo = false) {
     put(el('pod'), 'option', key).value = key;
   }
   el('waves').replaceChildren();
-  addWave(demo ? 'gull-ink' : '');
-  if (demo) addWave('gull-sand', 4);
+  addWave(demo ? (raw.label.includes('借位') ? 'gull-anchor' : 'gull-ink') : '');
+  if (demo && !raw.label.includes('借位')) addWave('gull-sand', 4);
   el('offline').value = el('reserve').value = '';
+  el('borrow').value = raw.label.includes('借位') ? JSON.stringify(BORROW_DEMO, null, 2) : '';
   el('result').replaceChildren();
   el('result-badge').textContent = '待预演';
   delete el('result-badge').dataset.state;
@@ -78,14 +96,15 @@ async function submit() {
   });
   const stress = pressure();
   const [record, census] = await Promise.all([
-    http('rehearsals', {snapshot:active, waves, pressure:stress}),
+    http('rehearsals', {snapshot:active, waves, pressure:stress, borrowing:borrowingPlan()}),
     http('inspect', {snapshot:active, pressure:stress}),
   ]);
   if (active !== base.id) return;
   const { result } = record;
   el('result-badge').dataset.state = result.status;
   el('result-badge').textContent = statusLabel[result.status];
-  el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖`;
+  const reclaimedNote = result.reclaimed.length ? ` · 清退 ${result.reclaimed.length} 个副本` : '';
+  el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖${reclaimedNote}`;
   topology(el('nodes'), census.nodes);
   rehearsal(el('result'), result);
   await archiveList(record.id);
@@ -118,6 +137,7 @@ function showCheck(text) {
 }
 
 handle(el('seed'),'click',async () => load(await http('example'),true));
+handle(el('seed-borrow'),'click',async () => load(await http('example?sample=borrow'),true));
 handle(el('file'),'change',async e => {
   const file = e.target.files[0];
   if (file) await load(JSON.parse(await file.text()));

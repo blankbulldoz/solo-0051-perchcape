@@ -1,4 +1,4 @@
-from . import RULESET, rehearsal, scenario, snapshot
+from . import RULESET, borrowing, rehearsal, scenario, snapshot
 from .canonical import fingerprint
 from .errors import IntegrityError
 
@@ -22,8 +22,10 @@ class Archive:
         base = self.input(key)
         waves = scenario.read(plan, base)
         stress = scenario.pressure(pressure, base)
-        inputs = dict(snapshot=base.id, waves=waves, pressure=stress, ruleset=RULESET)
-        payload = dict(inputs=inputs, result=rehearsal.simulate(base, waves, stress))
+        borrow_plan = borrowing.read(plan.get('borrowing'), base)
+        inputs = dict(snapshot=base.id, waves=waves, pressure=stress,
+                      borrowing=borrow_plan, ruleset=RULESET)
+        payload = dict(inputs=inputs, result=rehearsal.simulate(base, waves, stress, borrow_plan))
         identity = fingerprint(payload)
         self.store.put('rehearsals', identity, payload)
         return {'id': identity, **payload}
@@ -44,5 +46,6 @@ class Archive:
         if inputs['ruleset'] != RULESET:
             raise IntegrityError('预演使用了不同的规则版本')
         snapshot_used = self.input(inputs['snapshot'])
-        result = rehearsal.simulate(snapshot_used, inputs['waves'], inputs['pressure'])
+        result = rehearsal.simulate(snapshot_used, inputs['waves'], inputs['pressure'],
+                                    inputs.get('borrowing'))
         return {'id': key, 'matches': result == record['result'], 'result': result}

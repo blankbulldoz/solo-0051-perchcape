@@ -25,6 +25,7 @@ h2 { font-size:17px; margin:0; }
 .setup,.results,.tools { background:#fff; border:1px solid var(--line); border-radius:10px; padding:19px; }
 .working-area { display:grid; gap:16px; min-width:0; }
 .subtle { padding:4px 0; border:none; background:transparent; color:var(--accent); font-size:13px; font-weight:680; }
+.seed-row { display:flex; gap:14px; flex-wrap:wrap; }
 .import { display:block; border:1px dashed #aebfc9; border-radius:7px; padding:10px; font-size:13px; margin:16px 0; }
 .import input { max-width:100%; margin-top:7px; }
 input,textarea,select { min-width:0; padding:7px 8px; border:1px solid #b8c8d2; border-radius:5px; color:var(--ink); background:#fff; }

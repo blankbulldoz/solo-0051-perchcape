@@ -20,7 +20,7 @@
     </div>
     <div class="layout">
       <aside class="setup" aria-label="维护方案">
-        <div class="section-head"><h2>维护方案</h2><button type="button" id="seed" class="subtle">载入示例</button></div>
+        <div class="section-head"><h2>维护方案</h2><div class="seed-row"><button type="button" id="seed" class="subtle">载入示例</button><button type="button" id="seed-borrow" class="subtle">借用示例</button></div></div>
         <label class="import">导入快照 <input id="file" type="file" accept="application/json,.json"></label>
         <form id="form">
           <div id="waves" class="wave-inputs"></div>
@@ -30,6 +30,10 @@
             <input id="offline" placeholder="空格分隔多个节点名">
             <label for="reserve">节点预留 · JSON</label>
             <textarea id="reserve" rows="3" placeholder='{"gull-sand":{"cpu":300}}'></textarea>
+          </details>
+          <details id="borrow-panel"><summary>紧急借用 · 可清退名单与影响上限</summary>
+            <label for="borrow">借用安排 · JSON（留空表示不允许清退）</label>
+            <textarea id="borrow" rows="6" placeholder='{"reclaimable":[{"pod":"batch/job-0","impact":"low"}],"caps":[{"namespace":"svc","name":"floor","selector":{"app":"svc"},"min_available":1}]}'></textarea>
           </details>
           <button class="main-button" type="submit">运行预演 <span aria-hidden="true">→</span></button>
         </form>

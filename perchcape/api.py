@@ -1,7 +1,6 @@
 from . import example, inspection
-from .errors import MissingError
+from .errors import InputError, MissingError
 from .fields import obj
-
 
 PREFIX = '/api/perchcape/'
 
@@ -10,7 +9,7 @@ class API:
     def __init__(self, archive):
         self.archive = archive
 
-    def route(self, verb, route, raw=None):
+    def route(self, verb, route, raw=None, query=None):
         if verb == 'POST':
             data = obj(raw, '请求')
             if route == 'snapshots':
@@ -26,7 +25,11 @@ class API:
             if route == 'health':
                 return {'status': 'ok'}
             if route == 'example':
-                return example.sample()
+                name = (query or {}).get('sample', ['estuary'])[0]
+                try:
+                    return example.sample(name)
+                except KeyError as exc:
+                    raise InputError(f'未知示例 {name}') from exc
             if route == 'rehearsals':
                 return {'ids': self.archive.store.keys('rehearsals')}
             group, _, key = route.partition('/')

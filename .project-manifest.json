@@ -34,7 +34,8 @@
         "perchcape/web/style.css"
       ],
       "consumed_by": [
-        "web"
+        "web",
+        "borrow"
       ]
     },
     {
@@ -130,6 +131,22 @@
         "wave-run",
         "plan",
         "risk",
+        "archive",
+        "web",
+        "borrow"
+      ]
+    },
+    {
+      "id": "borrowing",
+      "name": "紧急借用与清退",
+      "responsibility": "可清退名单、影响上限、清退子集排序与借用证据",
+      "source_paths": [
+        "perchcape/borrowing.py",
+        "perchcape/state.py"
+      ],
+      "consumed_by": [
+        "wave-run",
+        "borrow",
         "archive",
         "web"
       ]
@@ -350,6 +367,28 @@
         "capacity"
       ],
       "verification": "python3 -m perchcape --quick risk"
+    },
+    {
+      "id": "borrow",
+      "name": "紧急借用演练",
+      "entry": "POST rehearsals，填写 borrowing",
+      "success": "按影响级别与清退代价选出可复演的清退组合并完成整波",
+      "failure": "突破服务影响上限或组合后仍无法落位时整波撤销",
+      "steps": [
+        "枚举可清退子集，先核影响上限再做完整放置",
+        "保住高影响服务，再比较清退副本数与释放资源量",
+        "留证暂时失去的就绪副本、释放量与未占用余量"
+      ],
+      "module_ids": [
+        "transport",
+        "borrowing",
+        "waves",
+        "placement",
+        "capacity",
+        "availability",
+        "archive"
+      ],
+      "verification": "python3 -m perchcape --quick borrow"
     },
     {
       "id": "archive",

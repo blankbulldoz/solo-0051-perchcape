@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "label": "借位池 · 紧急清退预演",
+  "nodes": [
+    {
+      "name": "gull-anchor",
+      "uid": "node-gull-anchor-1",
+      "zone": "河湾",
+      "capacity": {"cpu": 2400, "memory": 4096, "slots": 6},
+      "labels": {"pool": "shore", "scope": "general", "role": "general"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "gull-basin",
+      "uid": "node-gull-basin-1",
+      "zone": "河湾",
+      "capacity": {"cpu": 2400, "memory": 4096, "slots": 6},
+      "labels": {"pool": "shore", "scope": "general"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "gull-cove",
+      "uid": "node-gull-cove-1",
+      "zone": "河湾",
+      "capacity": {"cpu": 1100, "memory": 1279, "slots": 4},
+      "labels": {"pool": "shore", "scope": "general", "role": "edge"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "heron-ridge",
+      "uid": "node-heron-ridge-1",
+      "zone": "河湾",
+      "capacity": {"cpu": 2000, "memory": 3072, "slots": 4},
+      "labels": {"pool": "shore"},
+      "taints": ["dedicated"],
+      "schedulable": true
+    },
+    {
+      "name": "rail-dock",
+      "uid": "node-rail-dock-1",
+      "zone": "河湾",
+      "capacity": {"cpu": 1600, "memory": 2560, "slots": 4},
+      "labels": {"pool": "shore", "scope": "general"},
+      "taints": [],
+      "schedulable": false
+    }
+  ],
+  "workloads": [
+    {"namespace": "quay", "name": "beacon", "desired": 2, "warmup": 4},
+    {"namespace": "quay", "name": "tide", "desired": 2, "warmup": 3},
+    {"namespace": "batch", "name": "harvest", "desired": 2, "warmup": 6}
+  ],
+  "pods": [
+    {
+      "name": "beacon-0",
+      "namespace": "quay",
+      "uid": "pod-beacon-0-2",
+      "node": "gull-anchor",
+      "owner": "beacon",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "beacon", "tier": "core"},
+      "request": {"cpu": 600, "memory": 768},
+      "node_selector": {"scope": "general"},
+      "volumes": ["soundings"]
+    },
+    {
+      "name": "beacon-1",
+      "namespace": "quay",
+      "uid": "pod-beacon-1-2",
+      "node": "gull-basin",
+      "owner": "beacon",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "beacon", "tier": "core"},
+      "request": {"cpu": 600, "memory": 768},
+      "node_selector": {"scope": "general"},
+      "volumes": ["soundings"]
+    },
+    {
+      "name": "tide-mark",
+      "namespace": "quay",
+      "uid": "pod-tide-mark-2",
+      "node": "gull-basin",
+      "owner": "tide",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "tide", "tier": "core"},
+      "request": {"cpu": 550, "memory": 512},
+      "node_selector": {"scope": "general"},
+      "volumes": []
+    },
+    {
+      "name": "tide-pred",
+      "namespace": "quay",
+      "uid": "pod-tide-pred-2",
+      "node": "gull-anchor",
+      "owner": "tide",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "tide", "tier": "core"},
+      "request": {"cpu": 500, "memory": 512},
+      "node_selector": {"role": "edge"},
+      "volumes": []
+    },
+    {
+      "name": "harvest-alpha",
+      "namespace": "batch",
+      "uid": "pod-harvest-alpha-2",
+      "node": "gull-basin",
+      "owner": "harvest",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "harvest", "tier": "batch"},
+      "request": {"cpu": 700, "memory": 896},
+      "node_selector": {"scope": "general"},
+      "volumes": []
+    },
+    {
+      "name": "harvest-beta",
+      "namespace": "batch",
+      "uid": "pod-harvest-beta-2",
+      "node": "gull-cove",
+      "owner": "harvest",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "harvest", "tier": "batch"},
+      "request": {"cpu": 700, "memory": 896},
+      "node_selector": {"scope": "general"},
+      "volumes": []
+    },
+    {
+      "name": "anchor-watch",
+      "namespace": "quay",
+      "uid": "pod-anchor-watch-2",
+      "node": "gull-anchor",
+      "owner": null,
+      "mode": "daemon",
+      "ready": true,
+      "labels": {"app": "agent", "tier": "core"},
+      "request": {"cpu": 100, "memory": 128},
+      "node_selector": {},
+      "volumes": []
+    }
+  ],
+  "volumes": [
+    {"namespace": "quay", "name": "soundings", "zones": ["河湾"]}
+  ],
+  "budgets": [
+    {"namespace": "quay", "name": "beacon-min", "selector": {"app": "beacon"}, "min_available": "50%"},
+    {"namespace": "quay", "name": "core-floor", "selector": {"tier": "core"}, "max_unavailable": 2},
+    {"namespace": "quay", "name": "tide-floor", "selector": {"app": "tide"}, "min_available": 1}
+  ]
+}
