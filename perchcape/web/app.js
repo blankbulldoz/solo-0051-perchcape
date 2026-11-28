@@ -1,4 +1,4 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, rehearsal, bounds, boundSummary } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
@@ -46,6 +46,13 @@ function pressure() {
   return {offline:words(el('offline').value), reserves:JSON.parse(el('reserve').value || '{}')};
 }
 
+function currentWaves() {
+  return Array.from(el('waves').children).map(row => {
+    const [nodes, wait] = row.querySelectorAll('input');
+    return {nodes:words(nodes.value), wait:Number(wait.value)};
+  });
+}
+
 async function load(raw, demo = false) {
   const imported = await http('snapshots', raw);
   const state = await http('inspect', {snapshot:imported.id});
@@ -66,16 +73,18 @@ async function load(raw, demo = false) {
   delete el('result-badge').dataset.state;
   el('summary').textContent = '运行预演后查看落位、可用性预算和替身回暖时间。';
   el('checks').hidden = true;
+  el('bound-scope').value = 'node';
+  el('bounds-badge').textContent = '未扫描';
+  delete el('bounds-badge').dataset.state;
+  el('bounds-summary').textContent = '在当前波次上扫描后，这里会列出每轴仍保证安全的扣除范围与第一条反例。';
+  el('bounds-result').replaceChildren();
   topology(el('nodes'), state.nodes);
 }
 
 async function submit() {
   if (!base) throw new Error('请先导入快照');
   const active = base.id;
-  const waves = Array.from(el('waves').children).map(row => {
-    const [nodes, wait] = row.querySelectorAll('input');
-    return {nodes:words(nodes.value), wait:Number(wait.value)};
-  });
+  const waves = currentWaves();
   const stress = pressure();
   const [record, census] = await Promise.all([
     http('rehearsals', {snapshot:active, waves, pressure:stress}),
@@ -89,6 +98,29 @@ async function submit() {
   topology(el('nodes'), census.nodes);
   rehearsal(el('result'), result);
   await archiveList(record.id);
+}
+
+function replayPoint(point, value) {
+  el('reserve').value = JSON.stringify(point.reserves);
+  el('offline').value = point.offline.join(' ');
+  el('result-badge').textContent = '待复算';
+  delete el('result-badge').dataset.state;
+  el('summary').textContent = `已将边界反例 ${value} 的扣减写回压力条件，运行预演即可核对这一档。`;
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+async function scanBounds() {
+  if (!base) throw new Error('请先导入快照');
+  const active = base.id;
+  const scan = await http('bounds', {snapshot:active, waves:currentWaves(), pressure:pressure(),
+                                     scope:el('bound-scope').value});
+  if (active !== base.id) return;
+  el('bounds-badge').textContent = `${scan.status === 'completed' ? '可推进' : '已阻断'} · 扫完`;
+  el('bounds-badge').dataset.state = scan.status;
+  el('bounds-summary').textContent = boundSummary(scan);
+  bounds(el('bounds-result'), scan, replayPoint);
+  await Promise.all([http('inspect', {snapshot:active, pressure:pressure()}).then(view => topology(el('nodes'), view.nodes)),
+                     archiveList()]);
 }
 
 async function archiveList(latest) {
@@ -125,6 +157,7 @@ handle(el('file'),'change',async e => {
 });
 handle(el('append'),'click',() => addWave());
 handle(el('form'),'submit',submit);
+handle(el('bounds-form'),'submit',scanBounds);
 handle(el('list'),'click',() => archiveList());
 handle(el('inspect-form'),'submit',async () => {
   const view = await http('inspect',{snapshot:base.id,pod:el('pod').value,pressure:pressure()});

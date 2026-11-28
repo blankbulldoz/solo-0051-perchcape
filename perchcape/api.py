@@ -1,4 +1,4 @@
-from . import example, inspection
+from . import bounds, example, inspection
 from .errors import MissingError
 from .fields import obj
 
@@ -22,6 +22,8 @@ class API:
                 return inspection.compare(self.archive, data.get('left'), data.get('right'))
             if route == 'rehearsals':
                 return self.archive.record(data.get('snapshot'), data, data.get('pressure', {}))
+            if route == 'bounds':
+                return bounds.view(self.archive.input(data.get('snapshot')), data, data.get('scope', 'node'))
         if verb == 'GET':
             if route == 'health':
                 return {'status': 'ok'}

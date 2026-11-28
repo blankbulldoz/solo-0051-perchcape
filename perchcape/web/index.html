@@ -45,6 +45,24 @@
           <p id="summary" class="summary">运行预演后查看落位、可用性预算和替身回暖时间。</p>
           <ol id="result"></ol>
         </section>
+        <section class="bounds" aria-labelledby="bounds-title">
+          <div class="section-head">
+            <h2 id="bounds-title">压力边界</h2>
+            <span id="bounds-badge" class="badge">未扫描</span>
+          </div>
+          <p class="summary">在当前快照与波次上，分别从落点或整区扣除 CPU、内存或槽位，找出仍保证安全的范围；边界外给出可复演反例。</p>
+          <form id="bounds-form" class="inline-form scope-form">
+            <label for="bound-scope">扫描范围</label>
+            <select id="bound-scope">
+              <option value="node">逐节点</option>
+              <option value="zone">按区合并</option>
+            </select>
+            <button>扫描余量边界</button>
+          </form>
+          <p id="bounds-summary" class="summary"></p>
+          <div id="bounds-result" class="bounds-output"></div>
+        </section>
+
         <section class="tools" aria-labelledby="tools-title">
           <div class="section-head"><h2 id="tools-title">快照核对</h2></div>
           <form id="inspect-form" class="inline-form">

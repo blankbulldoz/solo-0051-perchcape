@@ -66,5 +66,26 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:0; color:var(-
 .evidence-row { display:flex; flex-wrap:wrap; align-items:center; gap:9px; padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; }
 .evidence-row code { margin-right:auto; }
 #replay-result { color:var(--muted); font-size:13px; }
-@media (max-width:780px) { .layout { grid-template-columns:1fr; } .workspace { padding-top:20px; } }
+.bounds { background:#fff; border:1px solid var(--line); border-radius:10px; padding:19px; }
+.scope-form { grid-template-columns:65px minmax(0,1fr) auto; }
+.bounds-list { display:grid; gap:12px; margin-top:12px; }
+.bound-target { border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+.bound-target h3 { font-size:15px; margin:0; }
+.bound-axis { margin-top:12px; }
+.bound-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:10px; font-size:13px; }
+.bound-head strong { font:600 13px ui-monospace,monospace; }
+.bound-safe { color:#095f47; background:#dff4ec; padding:2px 7px; border-radius:5px; font-size:12px; }
+.bound-unsafe { color:#862e1a; background:#fbe6df; padding:2px 7px; border-radius:5px; font-size:12px; }
+.bound-extent { color:var(--muted); font-size:12px; }
+.bound-track { position:relative; height:14px; margin:6px 0 4px; border-radius:4px; background:linear-gradient(90deg,#eef3f6,#dfe8ee); overflow:hidden; }
+.bound-band { position:absolute; top:0; bottom:0; display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:9px; color:#0a2436; background:#9ad7c9; border-right:1px solid #fff; white-space:nowrap; }
+.bound-band.blocked { background:#e9a08a; color:#4d1608; }
+.bound-band:not(.certified) { background-image:repeating-linear-gradient(45deg,transparent,transparent 4px,#ffffff80 4px,#ffffff80 7px); }
+.bound-band.certified::after { content:'✓'; font-size:9px; margin-left:2px; opacity:.75; }
+.bound-clue { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:6px 0 0; font-size:12px; }
+.bound-clue .clue { color:#862e1a; font-weight:650; }
+.bound-clue button { padding:3px 8px; font-size:12px; }
+.bounds-output:empty { display:none; }
+@media (max-width:780px) { .layout { grid-template-columns:1fr; } .workspace { padding-top:20px; } .scope-form { grid-template-columns:1fr; } }
 @media (max-width:410px) { .zones { grid-template-columns:1fr; } .header-caption { display:none; } }
+

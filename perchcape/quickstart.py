@@ -129,12 +129,47 @@ def explore(client, kind):
         found = client.request('rehearsals')['ids']
         require('节点撤离预演' in html and record['id'] in found, '交接入口无法发现预演')
         return {'page': '节点撤离预演', 'evidence': found}
+    if kind == 'bounds':
+        scan = client.request('bounds', dict(snapshot=key, waves=[first, second]))
+        nodes = {row['name']: row for row in scan['targets'] if row['kind'] == 'node'}
+        zones = scan['zones']
+        require(scan['status'] == 'completed' and scan['summary']['complete'], '扫描应完整覆盖余量')
+        heron = nodes['heron-shale']['axes']
+        require(heron['cpu']['guaranteed']['to'] == 250 and heron['memory']['guaranteed']['to'] == 912,
+                '逐节点敏感性未区分 CPU 与内存')
+        require(heron['slots']['guaranteed']['to'] == 1, '槽位扣除的边界不在余量内')
+        gull = nodes['gull-sand']['axes']['memory']
+        clue = gull['first_counterexample']
+        recovered = [band for band in gull['safe_again'] if band['from'] == 3169]
+        require(clue['value'] == 1025 and clue['blocker']['code'] == 'budget' and recovered,
+                '更大扣除后应能回到安全，并给出第一条预算反例')
+        repeated = client.request('rehearsals', dict(snapshot=key, waves=[first, second],
+                                                      pressure=clue['pressure']))
+        require(repeated['result']['status'] == clue['status'], '反例点应能带回原压力试算')
+        require(zones['河东']['node'] == 'heron-shale' and zones['河东']['axis'] == 'cpu',
+                '未给出该区最敏感落点')
+        require('河西' not in zones, '该区三轴在余量内都未阻断，不应虚构最敏感落点')
+        require(nodes['tern-flint']['sensitive_axis']['axis'] is None, '无阻断的落点不应标记最敏感轴')
+        require(nodes['gull-sand']['sensitive_axis']['axis'] == 'memory', 'gull-sand 应以内存最敏感')
+        by_zone = client.request('bounds', dict(snapshot=key, waves=[first, second], scope='zone'))
+        he_dong = next(row for row in by_zone['targets'] if row['name'] == '河东')
+        require(set(he_dong['nodes']) == {'gull-ink', 'gull-sand', 'heron-shale'}, '按区扫描应合并该区节点')
+        require(he_dong['sensitive_axis']['value'] == 250, '按区扫描的档位应和逐节点同口径')
+        client.request('bounds', dict(snapshot=key, waves=[first], scope='grid'), 400)
+        return dict(summary=scan['summary'], sensitive={name: row['sensitive_axis']
+                                                         for name, row in nodes.items()},
+                    counterexamples={name: [row['first_counterexample']['value']
+                                            for row in nodes[name]['axes'].values()
+                                            if row['first_counterexample']] for name in nodes},
+                    safe_again=[dict(**{'from': band['from'], 'to': band['to']})
+                                for band in nodes['gull-sand']['axes']['memory']['safe_again']],
+                    zones=zones)
     raise RuntimeError(f'未知示例 {kind}')
 
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'bounds', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

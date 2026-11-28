@@ -47,6 +47,10 @@
       "command": "python3 -m perchcape --quick risk"
     },
     {
+      "workflow_id": "bounds",
+      "command": "python3 -m perchcape --quick bounds"
+    },
+    {
       "workflow_id": "archive",
       "command": "python3 -m perchcape --quick archive"
     },

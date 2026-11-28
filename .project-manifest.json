@@ -102,6 +102,18 @@
       ]
     },
     {
+      "id": "bounds",
+      "name": "压力边界扫描",
+      "responsibility": "在固定快照与波次上扫描额外扣减，区分整段保证与抽样点",
+      "source_paths": [
+        "perchcape/bounds.py"
+      ],
+      "consumed_by": [
+        "bounds",
+        "web"
+      ]
+    },
+    {
       "id": "availability",
       "name": "维护预算",
       "responsibility": "匹配对象、期望数、取整及剩余就绪数",
@@ -352,6 +364,27 @@
       "verification": "python3 -m perchcape --quick risk"
     },
     {
+      "id": "bounds",
+      "name": "压力边界扫描",
+      "entry": "POST bounds",
+      "success": "逐轴给出整段保证，边界外第一条反例带可复演压力输入",
+      "failure": "扣除更多反而重新安全、或覆盖被扫描上限截断时如实标注",
+      "steps": [
+        "以放置阈值切出档位，并比较档位两端完整放置签名",
+        "逐轴给出整段保证，边界外第一条反例带可复演压力输入"
+      ],
+      "module_ids": [
+        "transport",
+        "ingest",
+        "archive",
+        "capacity",
+        "placement",
+        "waves",
+        "bounds"
+      ],
+      "verification": "python3 -m perchcape --quick bounds"
+    },
+    {
       "id": "archive",
       "name": "归档与复算",
       "entry": "GET rehearsals/{id}/bundle 与 replay",
@@ -383,7 +416,8 @@
         "transport",
         "workbench",
         "waves",
-        "archive"
+        "archive",
+        "bounds"
       ],
       "verification": "python3 -m perchcape --quick web"
     }

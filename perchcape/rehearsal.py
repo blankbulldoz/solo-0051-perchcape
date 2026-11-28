@@ -5,7 +5,7 @@ from .timeline import pending
 from .wave import rehearse
 
 
-def simulate(snapshot, waves, stress):
+def simulate(snapshot, waves, stress, trace=None):
     state = State.from_snapshot(snapshot, stress['offline'])
     reserves = scenario.reservations(stress)
     results = []
@@ -14,7 +14,14 @@ def simulate(snapshot, waves, stress):
         if blocked:
             result = wave | {'status': 'skipped', 'minute': None}
         else:
-            state, result = rehearse(snapshot, state, wave, reserves)
+            placements = []
+            state, result = rehearse(snapshot, state, wave, reserves, placements)
+            if trace is not None:
+                trace.setdefault('waves', []).append(
+                    dict(index=index, status=result['status'], minute=result['minute'],
+                         wait=result['wait'], blocker=(result['blocker'] or {}).get('code'),
+                         budgets=result['budgets']))
+                trace.setdefault('placements', []).extend(dict(entry, wave=index) for entry in placements)
             blocked = result['status'] == 'blocked'
         results.append({'index': index} | result)
     return dict(ruleset=RULESET, status='blocked' if blocked else 'completed', waves=results,

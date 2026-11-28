@@ -28,12 +28,21 @@ python3 -m perchcape --port 8768
 | POST | `inspect` | `{snapshot, pressure?, pod?}`，读容量、预算或指定 Pod 的替身候选 |
 | POST | `compare` | `{left, right}`，比较快照增删、变更及重建 |
 | POST | `rehearsals` | `{snapshot, waves, pressure?}`，逐波试算并保存证据 |
+| POST | `bounds` | `{snapshot, waves, pressure?, scope?}`，逐落点扫描仍安全的额外扣减，`scope` 为 `node` 或 `zone` |
 | GET | `rehearsals` | 档案摘要列表 |
 | GET | `rehearsals/{id}` | 输入及结果 |
 | GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
 
 `waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+
+`bounds` 在 `waves` 与 `pressure` 给出的同一快照、同一波次上，对每个节点（`scope: "node"`）或每个区（`scope: "zone"`，区内节点合并扣除）分别沿 `cpu`、`memory`、`slots` 增加一组固定扣减，报告三类事实：
+
+- `guaranteed`：从 0 起一整段都能推进的范围，`fraction` 为占该落点当前余量的比例。除每轴外还给出 `sensitive_axis`，即最先被扣到阻断的那一轴。
+- `first_counterexample`：边界外的第一条反例，`pressure` 就是可直接提交给 `rehearsals` 的完整压力输入，`blocker`/`budgets` 给出当时的阻断原因。
+- `bands`：整段余量切成的档位，`certified: true` 表示该档内放置顺序、候选、落点与逐波结果都由边界试算确认不变；`safe_again` 记录更大扣除反而重新安全的档位（落点偏好翻转），`coverage` 标出实际扫到哪、是否截断，以及抽样点数量。
+
+在浏览器值班台点击「扫描余量边界」即调用该接口；反例旁的「带回原压力试算」会把该点写回压力条件，再按普通预演复算并归档。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
@@ -44,4 +53,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`bounds`、`archive` 或 `web`。正式自动化测试套件留待后续。
