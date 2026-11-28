@@ -46,6 +46,11 @@ function pressure() {
   return {offline:words(el('offline').value), reserves:JSON.parse(el('reserve').value || '{}')};
 }
 
+function searchBudget() {
+  const raw = el('deadline').value;
+  return {deadline_seconds: raw === '' ? 2 : Number(raw)};
+}
+
 async function load(raw, demo = false) {
   const imported = await http('snapshots', raw);
   const state = await http('inspect', {snapshot:imported.id});
@@ -78,7 +83,7 @@ async function submit() {
   });
   const stress = pressure();
   const [record, census] = await Promise.all([
-    http('rehearsals', {snapshot:active, waves, pressure:stress}),
+    http('rehearsals', {snapshot:active, waves, pressure:stress, search:searchBudget()}),
     http('inspect', {snapshot:active, pressure:stress}),
   ]);
   if (active !== base.id) return;
@@ -106,6 +111,14 @@ async function archiveList(latest) {
     handle(button,'click',async () => {
       const replay = await http(`rehearsals/${id}/replay`);
       el('replay-result').textContent = `${id.slice(0,16)} · ${replay.matches ? '与历史结果一致' : '与历史结果存在差异'}`;
+    });
+    const lineage = put(row,'button','落位溯源');
+    handle(lineage,'click',async () => {
+      const trace = await http(`rehearsals/${id}/lineage`);
+      const entries = Object.entries(trace.hints);
+      el('replay-result').textContent = entries.length
+        ? `${id.slice(0,16)} · 沿用历史落位 ${entries.map(([pod,node]) => `${pod}→${node}`).join('，')}`
+        : `${id.slice(0,16)} · 无可用历史落位提示`;
     });
   }
 }

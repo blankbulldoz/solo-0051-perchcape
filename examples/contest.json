@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "label": "潮池整波重排 · r1",
+  "nodes": [
+    {
+      "name": "ebb-harbor",
+      "uid": "node-ebb-harbor-1",
+      "zone": "河东",
+      "capacity": {"cpu": 2000, "memory": 4096, "slots": 6},
+      "labels": {"pool": "shore"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "east-spit",
+      "uid": "node-east-spit-1",
+      "zone": "河东",
+      "capacity": {"cpu": 1100, "memory": 1400, "slots": 3},
+      "labels": {"pool": "shore"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "east-cove",
+      "uid": "node-east-cove-1",
+      "zone": "河东",
+      "capacity": {"cpu": 900, "memory": 1600, "slots": 3},
+      "labels": {"pool": "shore"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "west-kelp",
+      "uid": "node-west-kelp-1",
+      "zone": "河西",
+      "capacity": {"cpu": 900, "memory": 1500, "slots": 4},
+      "labels": {"pool": "shore"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "west-bramble",
+      "uid": "node-west-bramble-1",
+      "zone": "河西",
+      "capacity": {"cpu": 800, "memory": 1536, "slots": 2},
+      "labels": {"pool": "shore"},
+      "taints": ["dedicated"],
+      "schedulable": true
+    }
+  ],
+  "workloads": [
+    {"namespace": "contest", "name": "ledger", "desired": 1, "warmup": 3},
+    {"namespace": "contest", "name": "crunch", "desired": 1, "warmup": 2},
+    {"namespace": "contest", "name": "cacheline", "desired": 1, "warmup": 1},
+    {"namespace": "contest", "name": "spit-keeper", "desired": 1, "warmup": 0},
+    {"namespace": "contest", "name": "cove-keeper", "desired": 1, "warmup": 0},
+    {"namespace": "contest", "name": "kelp-keeper", "desired": 1, "warmup": 0}
+  ],
+  "pods": [
+    {
+      "name": "ledger-0",
+      "namespace": "contest",
+      "uid": "pod-ledger-0-1",
+      "node": "ebb-harbor",
+      "owner": "ledger",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "ledger", "tier": "core"},
+      "request": {"cpu": 300, "memory": 512},
+      "node_selector": {"pool": "shore"},
+      "volumes": ["tide-log"]
+    },
+    {
+      "name": "crunch-0",
+      "namespace": "contest",
+      "uid": "pod-crunch-0-1",
+      "node": "ebb-harbor",
+      "owner": "crunch",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "crunch", "tier": "core"},
+      "request": {"cpu": 900, "memory": 256},
+      "node_selector": {"pool": "shore"},
+      "volumes": []
+    },
+    {
+      "name": "cacheline-0",
+      "namespace": "contest",
+      "uid": "pod-cacheline-0-1",
+      "node": "ebb-harbor",
+      "owner": "cacheline",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "cacheline", "tier": "core"},
+      "request": {"cpu": 200, "memory": 1280},
+      "node_selector": {"pool": "shore"},
+      "volumes": []
+    },
+    {
+      "name": "spit-keeper-0",
+      "namespace": "contest",
+      "uid": "pod-spit-keeper-0-1",
+      "node": "east-spit",
+      "owner": "spit-keeper",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "spit-keeper", "tier": "core"},
+      "request": {"cpu": 200, "memory": 256},
+      "node_selector": {"pool": "shore"},
+      "volumes": []
+    },
+    {
+      "name": "cove-keeper-0",
+      "namespace": "contest",
+      "uid": "pod-cove-keeper-0-1",
+      "node": "east-cove",
+      "owner": "cove-keeper",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "cove-keeper", "tier": "core"},
+      "request": {"cpu": 200, "memory": 256},
+      "node_selector": {"pool": "shore"},
+      "volumes": []
+    },
+    {
+      "name": "kelp-keeper-0",
+      "namespace": "contest",
+      "uid": "pod-kelp-keeper-0-1",
+      "node": "west-kelp",
+      "owner": "kelp-keeper",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "kelp-keeper", "tier": "core"},
+      "request": {"cpu": 100, "memory": 128},
+      "node_selector": {"pool": "shore"},
+      "volumes": []
+    }
+  ],
+  "volumes": [
+    {"namespace": "contest", "name": "tide-log", "zones": ["河东"]}
+  ],
+  "budgets": []
+}

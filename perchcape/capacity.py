@@ -16,6 +16,9 @@ class NodeCapacity:
     def consume(self, name, amount):
         self.used[name] = self.used[name] + amount
 
+    def release(self, name, amount):
+        self.used[name] = self.used[name] - amount
+
     def available(self, name):
         return self.limit[name] - self.used[name] - self.reserves.get(name, Resources())
 

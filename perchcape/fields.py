@@ -29,6 +29,12 @@ def integer(value, field, minimum=0, maximum=1_000_000_000):
     return value
 
 
+def number(value, field, minimum=0.0, maximum=60.0):
+    if type(value) not in (int, float) or isinstance(value, bool) or not minimum <= float(value) <= maximum:
+        raise InputError(f'{field} 必须是 {minimum:g}–{maximum:g} 之间的数值')
+    return float(value)
+
+
 def flag(value, field):
     if type(value) is not bool:
         raise InputError(f'{field} 必须是真或假')

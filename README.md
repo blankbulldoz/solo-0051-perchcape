@@ -27,13 +27,35 @@ python3 -m perchcape --port 8768
 | GET | `snapshots/{id}` | 读取已冻结快照 |
 | POST | `inspect` | `{snapshot, pressure?, pod?}`，读容量、预算或指定 Pod 的替身候选 |
 | POST | `compare` | `{left, right}`，比较快照增删、变更及重建 |
-| POST | `rehearsals` | `{snapshot, waves, pressure?}`，逐波试算并保存证据 |
+| POST | `rehearsals` | `{snapshot, waves, pressure?, search?}`，逐波试算并保存证据 |
+| POST | `rehearsals/probe` | 同请求体，不落盘试算并返回搜索分支数、回退、耗时与提示复用 |
 | GET | `rehearsals` | 档案摘要列表 |
 | GET | `rehearsals/{id}` | 输入及结果 |
 | GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
+| GET | `rehearsals/{id}/lineage` | 本请求沿用的历史成功落位及来源档案 |
 
 `waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+
+### 整波重排搜索
+
+逐个快排（贪心）可能在最后一个 Pod 上找不到位置，即使重排前面的某个 Pod 就能救活整波。预演在快排失败后自动运行确定性的深度优先整波搜索：保留与历史一致的放置排序，必要时回退重排前置 Pod，找到完整排法才原子提交整波；任一分支失败都会丢弃候选分支，不留下半波落位。
+
+请求体可选 `search`，例如 `{"deadline_seconds": 2}`（默认 2 秒，允许 0–60；填 `0` 表示只用历史快排、不回溯）。阻断原因分三类，语义不同：
+
+| 阻断码 | 含义 |
+| --- | --- |
+| `no_placement` | 仅快排模式（时限 0）下，逐个放置策略未找到完整排法，未尝试回溯 |
+| `search_exhausted` | 回溯在时限内遍历了全部候选分支，可确定该波无解 |
+| `search_timeout` | 回溯达到时限仍未找到完整排法，但尚未穷尽，不能据此断言无解 |
+
+每波档案的 `search` 字段只保存结论性标志（`engine`、`deadline_seconds`、`exhausted`、`timed_out`）。访问分支数、回退次数、墙钟耗时与历史落位复用情况会随运行环境和档案历史变化，不写入证据；需要这些过程指标时调用 `POST rehearsals/probe` 做一次不落盘的试算。相同请求的证据字节因此完全一致、可幂等复算。
+
+### 历史落位沿用与溯源
+
+当同一快照存在多份完整排法时，搜索优先沿用历史上已成功预演中每个 Pod 的落点；只有该落点在当前约束下不可行、或会导致整波失败时才改放。历史提示只影响搜索顺序，不改变档案身份与结果字节。`GET rehearsals/{id}/lineage` 返回本请求复用了哪些历史落位及其来源档案；档案页的“落位溯源”按钮给出同样的说明。
+
+`examples/contest.json` 是卷区受限、高 CPU、高内存三类 Pod 竞争同一批节点的场景：快排把高内存 Pod 占在河东，导致卷 Pod 最后无处可去，回溯把该前置 Pod 改放到河西后整波成功。`examples/batch.json` 在短时限下返回 `search_timeout`，在充足时限下返回 `search_exhausted`，可对照两种结论的差别。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
@@ -44,4 +66,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`reschedule`、`archive` 或 `web`。正式自动化测试套件留待后续。

@@ -1,6 +1,8 @@
 from .errors import InputError
-from .fields import array, integer, obj, texts
+from .fields import array, integer, number, obj, texts
 from .resources import Resources
+
+DEFAULT_SEARCH_SECONDS = 2.0
 
 
 def read(raw, snapshot):
@@ -26,6 +28,20 @@ def read(raw, snapshot):
     return waves
 
 
+def search_options(raw):
+    """Parse the optional whole-wave search budget.
+
+    deadline_seconds=0 means greedy-only; positive values cap the rescue search.
+    """
+    payload = raw.get('search', {})
+    if payload is None:
+        payload = {}
+    payload = obj(payload, '整波搜索')
+    deadline = number(payload.get('deadline_seconds', DEFAULT_SEARCH_SECONDS),
+                      '整波搜索时限秒数', 0.0, 60.0)
+    return dict(deadline_seconds=deadline)
+
+
 def pressure(raw, snapshot):
     stress = obj(raw, '压力变体')
     offline = texts(stress.get('offline', []), '不可用节点')
@@ -47,3 +63,32 @@ def pressure(raw, snapshot):
 
 def reservations(stress):
     return {name: Resources(**value) for name, value in stress['reserves'].items()}
+
+
+def historical_placements(archive, snapshot_id, pod_keys):
+    """Collect the last successful destination per pod from prior completed waves.
+
+    Archive ids are content fingerprints and stored sorted; later archives override
+    earlier ones, so repeated rehearsals deterministically keep their proven
+    placement. Only complete waves contribute, and only pods still present in the
+    current snapshot are returned.
+    """
+    wanted = set(pod_keys)
+    hints = {}
+    sources = {}
+    for identity in archive.store.keys('rehearsals'):
+        record = archive.get(identity)
+        if record['inputs'].get('snapshot') != snapshot_id:
+            continue
+        if record['result']['status'] != 'completed':
+            continue
+        for wave in record['result']['waves']:
+            if wave.get('status') != 'completed':
+                continue
+            for move in wave.get('moves', []):
+                key = move['pod']
+                if key in wanted:
+                    hints[key] = move['to_node']
+                    sources[key] = identity
+    return hints, sources
+

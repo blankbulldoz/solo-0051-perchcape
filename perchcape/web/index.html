@@ -25,11 +25,13 @@
         <form id="form">
           <div id="waves" class="wave-inputs"></div>
           <button type="button" id="append" class="subtle">＋ 添加波次</button>
-          <details><summary>压力条件</summary>
+          <details><summary>压力条件与整波搜索</summary>
             <label for="offline">假定不可用的节点</label>
             <input id="offline" placeholder="空格分隔多个节点名">
             <label for="reserve">节点预留 · JSON</label>
             <textarea id="reserve" rows="3" placeholder='{"gull-sand":{"cpu":300}}'></textarea>
+            <label for="deadline">整波搜索时限 · 秒（0 为仅快排，上限 60）</label>
+            <input id="deadline" type="number" min="0" max="60" step="0.1" value="2">
           </details>
           <button class="main-button" type="submit">运行预演 <span aria-hidden="true">→</span></button>
         </form>

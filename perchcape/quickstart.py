@@ -8,6 +8,7 @@ from urllib.request import Request, urlopen
 
 from .api import API, PREFIX
 from .archive import Archive
+from .example import EXAMPLES
 from .http import server
 from .store import Store
 
@@ -95,11 +96,13 @@ def explore(client, kind):
         allowed = plan(first)['result']
         blocked = plan(first, second, stress={'reserves': {'gull-sand': {'cpu':1900}, 'heron-shale': {'cpu':1900}}})['result']
         require(allowed['status'] == 'completed' and allowed['waves'][0]['retained'] == ['estuary/shore-watch'], '守护 Pod 不应移动')
-        require(blocked['waves'][0]['blocker']['code'] == 'no_placement' and blocked['drained'] == []
+        blocker = blocked['waves'][0]['blocker']
+        require(blocker['code'] == 'search_exhausted' and blocker['search']['exhausted']
+                and blocked['drained'] == []
                 and blocked['waves'][1]['status'] == 'skipped', '未撤销未完成的波次')
         pinned = plan(dict(nodes=['rail-mist']))['result']
         require(pinned['waves'][0]['blocker']['code'] == 'pinned_pod', '固定 Pod 应阻断维护')
-        return dict(allowed=allowed['waves'][0], blocker=blocked['waves'][0]['blocker']['code'], pinned=pinned['status'])
+        return dict(allowed=allowed['waves'][0], blocker=blocker['code'], pinned=pinned['status'])
     if kind == 'plan':
         early = plan(first, second | {'wait': 3})['result']
         timely = plan(first, second)['result']
@@ -121,6 +124,46 @@ def explore(client, kind):
                 '历史档案不一致或不可复算')
         client.request(f'rehearsals/{"b" * 64}/bundle', status=404)
         return {'id': identity, 'matches': replay['matches']}
+    if kind == 'reschedule':
+        contest = client.request('snapshots', json.loads((EXAMPLES / 'contest.json').read_bytes()))['id']
+        batch = client.request('snapshots', json.loads((EXAMPLES / 'batch.json').read_bytes()))['id']
+
+        def run(snapshot, deadline):
+            payload = dict(snapshot=snapshot, waves=[dict(nodes=['ebb-harbor'], wait=0)],
+                           pressure={}) if snapshot == contest else \
+                      dict(snapshot=snapshot, waves=[dict(nodes=['quay-wall'], wait=0)], pressure={})
+            payload['search'] = dict(deadline_seconds=deadline)
+            return client.request('rehearsals', payload)['result']['waves'][0]
+
+        # 贪心先占高内存 Pod，卷 Pod 落不了；回溯重排前置 Pod 后整波原子成功。
+        greedy_wave = run(contest, 0.0)
+        require(greedy_wave['status'] == 'blocked'
+                and greedy_wave['blocker']['code'] == 'no_placement'
+                and greedy_wave['moves'] == [], '纯快排应当失败且不提交任何落位')
+        rescued = run(contest, 2.0)
+        placement = {move['pod'].split('/')[1]: move['to_node'] for move in rescued['moves']}
+        require(rescued['status'] == 'completed'
+                and placement == {'cacheline-0': 'west-kelp', 'crunch-0': 'east-spit',
+                                  'ledger-0': 'east-cove'}, '回溯应重排前置高内存 Pod 后救活整波')
+        # 过程计数不进档案，只在不写盘的 probe 诊断中提供。
+        probe = client.request('rehearsals/probe',
+                               dict(snapshot=contest, waves=[dict(nodes=['ebb-harbor'], wait=0)],
+                                    pressure={}, search=dict(deadline_seconds=2.0)))
+        diag = probe['diagnostics'][0]
+        require(diag['search']['nodes'] >= 3 and 'timing' in diag and diag['history']['reused'],
+                'probe 应提供搜索分支计数、耗时与历史落位复用情况')
+
+        # 同一无解批处理：短时限只能报告超时，充足时限才能穷尽并证明无解。
+        timed = run(batch, 0.01)
+        require(timed['status'] == 'blocked' and timed['blocker']['code'] == 'search_timeout'
+                and timed['blocker']['search']['timed_out']
+                and not timed['blocker']['search']['exhausted'], '短时限应返回超时而非无解结论')
+        exhausted = run(batch, 5.0)
+        require(exhausted['blocker']['code'] == 'search_exhausted'
+                and exhausted['blocker']['search']['exhausted']
+                and not exhausted['blocker']['search']['timed_out'], '充足时限应穷尽搜索并证明无解')
+        return dict(greedy=greedy_wave['blocker']['code'], rescued=placement,
+                    timed_out=timed['blocker']['code'], exhausted=exhausted['blocker']['code'])
     if kind == 'web':
         html = client.request('/', api=False)
         client.request('/app.js', api=False)
@@ -134,7 +177,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'reschedule', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

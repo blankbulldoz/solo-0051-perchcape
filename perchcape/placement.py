@@ -1,40 +1,15 @@
-from .candidates import evaluate
-from .capacity import NodeCapacity
-from .pods import request
+from . import solver
 
 
-def assign(snapshot, branch, moving, reserves):
-    nodes = snapshot.by('nodes')
-    volumes = snapshot.by('volumes')
-    workloads = snapshot.by('workloads')
-    node_capacity = NodeCapacity(nodes, branch.replicas.values(), reserves)
+def assign(snapshot, branch, moving, reserves, deadline_seconds=0.0, hints=None):
+    """Place a whole wave atomically.
 
-    def options(replica):
-        return [evaluate(replica.pod, node, branch, volumes, node_capacity) for node in nodes.values()]
-
-    # Place the most constrained replicas first, then the largest requests.
-    def order(item):
-        key, replica = item
-        need = request(replica.pod)
-        return (sum(row['eligible'] for row in options(replica)), -need.memory, -need.cpu, key)
-
-    moves = []
-    for key, replica in sorted(moving.items(), key=order):
-        rows = options(replica)
-        fits = [row['node'] for row in rows if row['eligible']]
-        if not fits:
-            return [], dict(code='no_placement', pod=key, candidates=rows, attempted=moves)
-
-        def preference(name):
-            free = node_capacity.available(name)
-            return (free.memory, free.cpu, free.slots, name)
-
-        node = min(fits, key=preference)
-        pod = replica.pod
-        warmup = workloads[f'{pod["namespace"]}/{pod["owner"]}']['warmup']
-        replacement = replica.replace_on(node, branch.minute, warmup)
-        branch.replicas[key] = replacement
-        node_capacity.consume(node, request(pod))
-        moves.append(dict(pod=key, from_node=replica.node, to_node=node, generation=replacement.generation,
-                          ready_at=replacement.ready_at))
-    return moves, None
+    deadline_seconds == 0 keeps the legacy greedy-only behaviour; a positive
+    deadline runs the backtracking rescue search when the greedy pass fails.
+    Returns (moves, blocker, report); the legacy tuple is available via
+    solver.greedy for callers that only need the original contract.
+    """
+    if deadline_seconds <= 0:
+        moves, blocker = solver.greedy(snapshot, branch, moving, reserves)
+        return moves, blocker, None
+    return solver.search(snapshot, branch, moving, reserves, deadline_seconds, hints)
