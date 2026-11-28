@@ -129,12 +129,50 @@ def explore(client, kind):
         found = client.request('rehearsals')['ids']
         require('节点撤离预演' in html and record['id'] in found, '交接入口无法发现预演')
         return {'page': '节点撤离预演', 'evidence': found}
+    if kind == 'timeslice':
+        observations = client.request('example-observations')
+        bundle = client.request('observations', observations)
+        require(bundle['id'] == client.request('observations', observations)['id'],
+                '相同观测集合的摘要不稳定')
+        report = client.request('time-slices', {'observations': bundle['id']})
+        slices = report['report']['slices']
+        by_start = {entry['range']['start']: entry for entry in slices}
+        early, gap, later = by_start[10], by_start[20], by_start[30]
+        require(early['status'] == 'reliable' and later['status'] == 'reliable'
+                and gap['status'] == 'candidate', '复建间隙两侧的切片定性错误')
+        require(early['snapshot']['id'] != later['snapshot']['id'],
+                '复建前后的节点版本不应拼进同一快照')
+        require(gap['range'] == {'start': 20, 'end': 30, 'open_ended': False}
+                and {reason['code'] for reason in gap['reasons']} >= {'rebuild_gap'},
+                '候选切片缺少复建间隙证据说明')
+        require(later['range']['open_ended'] and
+                any(reason['code'] == 'open_ended_evidence' for reason in later['reasons']),
+                '开放切片必须声明不能向未来外推')
+        replay = client.request(f'time-slices/{report["id"]}/replay')
+        require(replay['matches'], '时间切片复算结果不一致')
+        frozen = client.request('slice-snapshots',
+                                {'time_slice': report['id'], 'minute': 10})
+        require(frozen['id'] == early['snapshot']['id'], '冻结快照与切片证据摘要不同')
+        blocked = client.request('slice-snapshots',
+                                 {'time_slice': report['id'], 'minute': 20}, 400)
+        require('候选' in blocked['error'], '候选切片不应被冻结为预演输入')
+        rehearsal_record = client.request(
+            'rehearsals', {'snapshot': frozen['id'], 'waves': [dict(nodes=['gull-ink'], wait=0)]})
+        require(rehearsal_record['result']['status'] == 'completed',
+                '可靠切片冻结后应能直接驱动预演')
+        rebuilds = report['report']['rebuilds']
+        require({entry['key'] for entry in rebuilds} == {'gull-ink', 'estuary/beacon-0'}
+                and all(entry['proven_gap'] for entry in rebuilds),
+                '同名节点与 Pod 的复建没有被同时识别')
+        return dict(reliable=[entry['range'] for entry in slices
+                              if entry['status'] == 'reliable'],
+                    candidate=gap['range'], rebuilds=rebuilds)
     raise RuntimeError(f'未知示例 {kind}')
 
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'web', 'timeslice') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

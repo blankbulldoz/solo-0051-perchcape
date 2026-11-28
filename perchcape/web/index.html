@@ -55,6 +55,12 @@
           </form>
           <details id="checks" hidden><summary>核对详情</summary><pre id="check-result"></pre></details>
         </section>
+        <section id="time-slices" class="tools" aria-labelledby="slices-title">
+          <div class="section-head"><h2 id="slices-title">观测时间切片</h2><button id="slice-seed" type="button" class="subtle">载入观测示例</button></div>
+          <label class="import">导入观测集合 <input id="slice-file" type="file" accept="application/json,.json"></label>
+          <p class="summary">采集作业在不同时刻拿到节点、Pod、卷与预算。系统只拼接在同一时刻同时被证据覆盖的版本，复建间隙与缺失证据只形成候选切片。</p>
+          <div id="slice-report"></div>
+        </section>
         <section id="evidence" class="tools" aria-labelledby="evidence-title">
           <div class="section-head"><h2 id="evidence-title">交接档案</h2><button id="list" type="button" class="subtle">刷新</button></div>
           <div id="evidence-list"></div>

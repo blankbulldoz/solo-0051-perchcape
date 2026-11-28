@@ -1,0 +1,136 @@
+{
+  "label": "栖岬观测集合 · 潮间带池复建窗口",
+  "fragments": [
+    {
+      "kind": "nodes",
+      "source": "node-collector",
+      "sampled_at": 10,
+      "observed_until": 20,
+      "object": {
+        "name": "gull-ink",
+        "uid": "node-gull-ink-1",
+        "zone": "河东",
+        "capacity": {"cpu": 2400, "memory": 4608, "slots": 6},
+        "labels": {"pool": "shore"},
+        "taints": [],
+        "schedulable": true
+      }
+    },
+    {
+      "kind": "nodes",
+      "source": "node-collector",
+      "sampled_at": 30,
+      "object": {
+        "name": "gull-ink",
+        "uid": "node-gull-ink-2",
+        "zone": "河东",
+        "capacity": {"cpu": 2400, "memory": 4608, "slots": 6},
+        "labels": {"pool": "shore"},
+        "taints": [],
+        "schedulable": true
+      }
+    },
+    {
+      "kind": "nodes",
+      "source": "node-collector",
+      "sampled_at": 10,
+      "object": {
+        "name": "heron-shale",
+        "uid": "node-heron-shale-1",
+        "zone": "河东",
+        "capacity": {"cpu": 2500, "memory": 3584, "slots": 5},
+        "labels": {"pool": "shore"},
+        "taints": [],
+        "schedulable": true
+      }
+    },
+    {
+      "kind": "pods",
+      "source": "pod-collector",
+      "sampled_at": 10,
+      "observed_until": 20,
+      "object": {
+        "name": "beacon-0",
+        "namespace": "estuary",
+        "uid": "pod-beacon-0-1",
+        "node": "gull-ink",
+        "owner": "beacon",
+        "mode": "managed",
+        "ready": true,
+        "labels": {"app": "beacon", "tier": "core"},
+        "request": {"cpu": 600, "memory": 720},
+        "node_selector": {"pool": "shore"},
+        "volumes": ["soundings"]
+      }
+    },
+    {
+      "kind": "pods",
+      "source": "pod-collector",
+      "sampled_at": 30,
+      "object": {
+        "name": "beacon-0",
+        "namespace": "estuary",
+        "uid": "pod-beacon-0-2",
+        "node": "gull-ink",
+        "owner": "beacon",
+        "mode": "managed",
+        "ready": true,
+        "labels": {"app": "beacon", "tier": "core"},
+        "request": {"cpu": 600, "memory": 720},
+        "node_selector": {"pool": "shore"},
+        "volumes": ["soundings"]
+      }
+    },
+    {
+      "kind": "pods",
+      "source": "pod-collector",
+      "sampled_at": 10,
+      "object": {
+        "name": "beacon-1",
+        "namespace": "estuary",
+        "uid": "pod-beacon-1-1",
+        "node": "heron-shale",
+        "owner": "beacon",
+        "mode": "managed",
+        "ready": true,
+        "labels": {"app": "beacon", "tier": "core"},
+        "request": {"cpu": 600, "memory": 720},
+        "node_selector": {"pool": "shore"},
+        "volumes": ["soundings"]
+      }
+    },
+    {
+      "kind": "workloads",
+      "source": "workload-collector",
+      "sampled_at": 10,
+      "object": {
+        "namespace": "estuary",
+        "name": "beacon",
+        "desired": 2,
+        "warmup": 4
+      }
+    },
+    {
+      "kind": "volumes",
+      "source": "volume-collector",
+      "sampled_at": 10,
+      "object": {
+        "namespace": "estuary",
+        "name": "soundings",
+        "zones": ["河东"]
+      }
+    },
+    {
+      "kind": "budgets",
+      "source": "budget-collector",
+      "sampled_at": 35,
+      "effective_from": 10,
+      "object": {
+        "namespace": "estuary",
+        "name": "beacon-min",
+        "selector": {"app": "beacon"},
+        "min_available": "50%"
+      }
+    }
+  ]
+}

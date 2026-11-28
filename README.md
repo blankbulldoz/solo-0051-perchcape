@@ -37,6 +37,35 @@ python3 -m perchcape --port 8768
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
+## 观测片段与时间切片
+
+采集作业会在不同时间分别拿到节点、Pod、卷、工作负载与预算，单个对象的两次采样之间还可能发生同名复建。栖岬受理带时间证据的观测片段，每个片段声明：
+
+- `sampled_at`：采样时刻；
+- `effective_from`：可证明的生效起点，可早于采样时刻（例如预算文档晚到、但载明早已生效），缺省取采样时刻；
+- `observed_until`：最后一次见到该版本的时刻，缺省表示该方向没有失效证据、时间线开放。
+
+装配时只拼接在同一时刻**同时被证据覆盖**的对象版本，绝不把"最新版本"向过去外推。同名节点或 Pod 的 UID 变化识别为复建：复建两侧分别成切片，没有证据覆盖的间隙只形成候选切片。输出逐切片给出：
+
+- 可证明时间范围（右端开放时明确标注不可向未来外推）；
+- 采用的每个对象版本、生效/末次观测时刻与采集来源；
+- 缺失证据（覆盖不完整、复建间隙、引用未闭合、开放右端）；
+- `reliable`（可据此回到该时点复核并批准维护）或 `candidate`（证据不足、暂不可批准）的定性与可读结论。
+
+可靠切片可冻结为普通 Schema 1 快照并直接驱动预演；候选切片的冻结请求会被拒绝。矛盾时间线（同一对象两个版本的可证明区间重叠，或开放旧实例与新实例并存）在装配时整份拒绝。示例见 `examples/tidewatch-observations.json`。
+
+新增接口（前缀同为 `/api/perchcape/`）：
+
+| 方法 | 路径 | 请求与结果 |
+| --- | --- | --- |
+| GET | `example-observations` | 观测集合示例 |
+| POST | `observations` | 冻结观测片段集合，获得稳定摘要 `id` |
+| GET | `observations/{id}` | 读取已冻结观测集合 |
+| POST | `time-slices` | `{observations}`，装配并冻结时间切片报告 |
+| GET | `time-slices/{id}` | 读取切片报告 |
+| GET | `time-slices/{id}/replay` | 以原观测集合复算并比较切片结果 |
+| POST | `slice-snapshots` | `{time_slice, minute}`，把可靠切片冻结为预演快照 |
+
 ## 验证
 
 ```bash
@@ -44,4 +73,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive`、`web` 或 `timeslice`。正式自动化测试套件留待后续。

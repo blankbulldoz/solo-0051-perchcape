@@ -68,3 +68,10 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:0; color:var(-
 #replay-result { color:var(--muted); font-size:13px; }
 @media (max-width:780px) { .layout { grid-template-columns:1fr; } .workspace { padding-top:20px; } }
 @media (max-width:410px) { .zones { grid-template-columns:1fr; } .header-caption { display:none; } }
+
+.slice-card { border:1px solid var(--line); border-left-width:4px; border-radius:8px; padding:12px 14px; margin:12px 0; }
+.slice-reliable { border-left-color:#1c8a64; background:#f3faf7; }
+.slice-candidate { border-left-color:#b7791f; background:#fdf8ee; }
+.slice-head { display:flex; justify-content:space-between; gap:12px; align-items:baseline; flex-wrap:wrap; }
+.slice-id { display:inline-block; margin:6px 0; font-size:12px; color:var(--muted); background:#eef2f5; padding:3px 7px; border-radius:5px; }
+.slice-card button { margin-top:8px; }

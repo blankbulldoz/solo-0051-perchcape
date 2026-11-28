@@ -1,8 +1,9 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, rehearsal, timeSlices } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
 let base;
+let activeSliceReport = null;
 
 async function http(route, body) {
   const options = body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)};
@@ -134,6 +135,38 @@ handle(el('inspect-form'),'submit',async () => {
 handle(el('compare-form'),'submit',async () => {
   const diff = await http('compare',{left:base.id,right:el('other').value.trim()});
   showCheck(JSON.stringify(diff.changes,null,2));
+});
+
+async function loadObservations(raw) {
+  const bundle = await http('observations', raw);
+  const report = await http('time-slices', {observations: bundle.id});
+  activeSliceReport = report;
+  timeSlices(el('slice-report'), report.report);
+}
+
+handle(el('slice-seed'),'click',async () => loadObservations(await http('example-observations')));
+handle(el('slice-file'),'change',async e => {
+  const file = e.target.files[0];
+  if (file) {
+    try { await loadObservations(JSON.parse(await file.text())); }
+    catch (err) { el('notice').textContent = err.message; }
+  }
+  e.target.value = '';
+});
+handle(el('slice-report'),'click',async e => {
+  const button = e.target.closest('button[data-action="freeze-slice"]');
+  if (!button || !activeSliceReport) return;
+  button.disabled = true;
+  try {
+    const frozen = await http('slice-snapshots',
+      {time_slice: activeSliceReport.id, minute: Number(button.dataset.minute)});
+    await load(frozen, false);
+    el('notice').textContent = `已冻结第 ${button.dataset.minute} 分钟的可靠切片，可直接运行预演。`;
+  } catch (err) {
+    el('notice').textContent = err.message;
+  } finally {
+    button.disabled = false;
+  }
 });
 Promise.all([http('example').then(raw => load(raw,true)),archiveList()]).catch(err => {
   el('notice').textContent = err.message;
