@@ -17,7 +17,10 @@ def evaluate(pod, node, state, volumes, capacity):
         reasons.append(dict(code='taints', values=taints))
     wrong = incompatible(pod, node, volumes)
     if wrong:
-        reasons.append(dict(code='volume_zone', volumes=wrong, zone=node['zone']))
+        reason = (dict(code='volume_binding_unknown', volumes=wrong)
+                  if pod.get('volume_binding') == 'unknown'
+                  else dict(code='volume_zone', volumes=wrong, zone=node['zone']))
+        reasons.append(reason)
     deficit = capacity.available(name).missing(request(pod))
     if deficit:
         reasons.append(dict(code='resources', missing=deficit))

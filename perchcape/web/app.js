@@ -50,8 +50,14 @@ async function load(raw, demo = false) {
   const imported = await http('snapshots', raw);
   const state = await http('inspect', {snapshot:imported.id});
   base = imported;
-  el('active-snapshot').textContent = `${base.label} · ${base.id.slice(0,12)}`;
+  const pending = imported.collection_required || [];
+  const origin = imported.provenance ? imported.provenance.origin_snapshot.slice(0,12) : null;
+  el('active-snapshot').textContent =
+    `${base.label} · Schema ${base.schema} · ${base.id.slice(0,12)}${origin ? ` · 源自 ${origin}` : ''}`;
   el('active-snapshot').title = base.id;
+  if (pending.length) {
+    el('notice').textContent = `该快照有 ${pending.length} 个 Pod 未取得卷绑定信息，须补采后才能预演：${pending.join('、')}`;
+  }
   el('pod').replaceChildren();
   for (const pod of base.pods.filter(p => p.mode === 'managed')) {
     const key = `${pod.namespace}/${pod.name}`;

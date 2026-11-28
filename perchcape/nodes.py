@@ -1,5 +1,6 @@
 from .fields import flag, identity, integer, mapping, obj, text, texts
 from .resources import Resources
+from . import schema2
 
 
 def read(raw):
@@ -19,6 +20,8 @@ def read(raw):
 
 
 def capacity(node):
+    if isinstance(node['capacity']['cpu'], dict):
+        return schema2.node_capacity(node)
     return Resources(**node['capacity'])
 
 

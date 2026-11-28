@@ -121,6 +121,45 @@ def explore(client, kind):
                 '历史档案不一致或不可复算')
         client.request(f'rehearsals/{"b" * 64}/bundle', status=404)
         return {'id': identity, 'matches': replay['matches']}
+    if kind == 'migration':
+        from .example import EXAMPLES
+        from .migration import MIGRATION_VERSION
+        clear = json.loads((EXAMPLES / 'migration' / 'clearwater.json').read_bytes())
+        kiln = json.loads((EXAMPLES / 'migration' / 'kilnfield.json').read_bytes())
+        s1_clear = client.request('snapshots', clear)
+        s1_kiln = client.request('snapshots', kiln)
+        plan = [dict(nodes=[clear['nodes'][0]['name']], wait=0)]
+        old_archive = client.request('rehearsals', dict(snapshot=s1_clear['id'], waves=plan))
+
+        upgraded = client.request('snapshots/upgrade', dict(snapshot=s1_clear['id']))
+        require(upgraded['schema'] == 2 and upgraded['id'] != s1_clear['id'], '升级未生成 Schema 2 快照')
+        require(upgraded['collection_required'] == [], '完整绑定快照不应要求补采')
+        require(upgraded['provenance']['origin_snapshot'] == s1_clear['id']
+                and upgraded['provenance']['units']['cpu'] == 'm', '新快照未追溯老证据与原单位')
+        require(client.request('snapshots/upgrade', dict(snapshot=s1_clear['id']))['id'] == upgraded['id'],
+                '升级不是确定性的')
+        new_archive = client.request('rehearsals', dict(snapshot=upgraded['id'], waves=plan))
+        require(new_archive['result'] == old_archive['result'], '升级后复算结论改变')
+        lineage = client.request(f"snapshots/{upgraded['id']}/lineage")
+        require(lineage['ancestors'][0]['snapshot'] == s1_clear['id'], '血缘无法追到老证据')
+
+        pending = client.request('snapshots/upgrade', dict(snapshot=s1_kiln['id']))
+        require(pending['collection_required'], '空卷列表应保守视为未采绑定')
+        blocked = client.request('rehearsals', dict(snapshot=pending['id'], waves=plan), 400)['error']
+        require('须先补采' in blocked, '未采绑定的快照未阻断预演')
+        bindings = [dict(namespace='kilnfield', name=pod['name'], binding='absent')
+                    for pod in pending['pods']]
+        completed = client.request('snapshots/supplement',
+                                   dict(snapshot=pending['id'], bindings=bindings))
+        require(completed['collection_required'] == []
+                and completed['provenance']['origin_snapshot'] == s1_kiln['id']
+                and completed['provenance']['operation'] == 'supplement', '补采恢复失败')
+        kiln_plan = [dict(nodes=[kiln['nodes'][0]['name']], wait=0)]
+        recovered = client.request('rehearsals', dict(snapshot=completed['id'], waves=kiln_plan))
+        require(recovered['result']['status'] == 'completed', '补采后仍无法预演')
+        return {'migration': MIGRATION_VERSION, 'origin': s1_clear['id'],
+                'upgraded': upgraded['id'], 'recollected': completed['id'],
+                'replay_matches': new_archive['result'] == old_archive['result']}
     if kind == 'web':
         html = client.request('/', api=False)
         client.request('/app.js', api=False)
@@ -134,7 +173,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'migration', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

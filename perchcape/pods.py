@@ -2,6 +2,7 @@ from .errors import InputError
 from .fields import flag, identity, integer, mapping, obj, text, texts
 from .identity import read_scope
 from .resources import Resources
+from . import schema2
 
 
 def read(raw):
@@ -29,4 +30,6 @@ def read(raw):
 
 
 def request(pod):
+    if isinstance(pod['request']['cpu'], dict):
+        return schema2.pod_request(pod)
     return Resources(**pod['request'], slots=1)

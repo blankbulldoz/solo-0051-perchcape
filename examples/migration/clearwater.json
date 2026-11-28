@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "label": "清水湾 · 卷绑定完整",
+  "nodes": [
+    {
+      "name": "cove-ink",
+      "uid": "node-cove-ink-1",
+      "zone": "河东",
+      "capacity": {"cpu": 1600, "memory": 3072, "slots": 4},
+      "labels": {"pool": "shore"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "cove-sand",
+      "uid": "node-cove-sand-1",
+      "zone": "河东",
+      "capacity": {"cpu": 1600, "memory": 3072, "slots": 4},
+      "labels": {"pool": "shore"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "cove-reed",
+      "uid": "node-cove-reed-1",
+      "zone": "河西",
+      "capacity": {"cpu": 1200, "memory": 2048, "slots": 4},
+      "labels": {"pool": "shore"},
+      "taints": [],
+      "schedulable": true
+    }
+  ],
+  "workloads": [
+    {"namespace": "clearwater", "name": "beacon", "desired": 2, "warmup": 3},
+    {"namespace": "clearwater", "name": "relay", "desired": 2, "warmup": 1}
+  ],
+  "pods": [
+    {
+      "name": "beacon-0",
+      "namespace": "clearwater",
+      "uid": "pod-beacon-0-1",
+      "node": "cove-ink",
+      "owner": "beacon",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "beacon"},
+      "request": {"cpu": 500, "memory": 512},
+      "node_selector": {"pool": "shore"},
+      "volumes": ["ledger"]
+    },
+    {
+      "name": "beacon-1",
+      "namespace": "clearwater",
+      "uid": "pod-beacon-1-1",
+      "node": "cove-sand",
+      "owner": "beacon",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "beacon"},
+      "request": {"cpu": 500, "memory": 512},
+      "node_selector": {"pool": "shore"},
+      "volumes": ["ledger"]
+    },
+    {
+      "name": "relay-0",
+      "namespace": "clearwater",
+      "uid": "pod-relay-0-1",
+      "node": "cove-reed",
+      "owner": "relay",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "relay"},
+      "request": {"cpu": 200, "memory": 256},
+      "node_selector": {"pool": "shore"},
+      "volumes": ["gauge"]
+    },
+    {
+      "name": "relay-1",
+      "namespace": "clearwater",
+      "uid": "pod-relay-1-1",
+      "node": "cove-ink",
+      "owner": "relay",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "relay"},
+      "request": {"cpu": 300, "memory": 256},
+      "node_selector": {"pool": "shore"},
+      "volumes": ["gauge"]
+    }
+  ],
+  "volumes": [
+    {"namespace": "clearwater", "name": "ledger", "zones": ["河东"]},
+    {"namespace": "clearwater", "name": "gauge", "zones": ["河东"]}
+  ],
+  "budgets": [
+    {"namespace": "clearwater", "name": "beacon-min", "selector": {"app": "beacon"},
+     "min_available": "50%"},
+    {"namespace": "clearwater", "name": "relay-floor", "selector": {"app": "relay"},
+     "min_available": 1}
+  ]
+}

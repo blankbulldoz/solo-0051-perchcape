@@ -1,15 +1,14 @@
 from dataclasses import dataclass
 
-from . import budget_policy, nodes, pods, volumes, workloads
+from . import budget_policy, migration, nodes, pods, schema2, volumes, workloads
 from .canonical import fingerprint
 from .errors import InputError
 from .fields import array, integer, obj, text
 from .identity import scoped
 
-
-COLLECTIONS = {'nodes': (nodes.read, lambda node: node['name']),
-               'workloads': (workloads.read, scoped), 'pods': (pods.read, scoped),
-               'volumes': (volumes.read, scoped), 'budgets': (budget_policy.read, scoped)}
+V1_READERS = {'nodes': nodes.read, 'workloads': workloads.read, 'pods': pods.read,
+              'volumes': volumes.read, 'budgets': budget_policy.read}
+V2_READERS = {**V1_READERS, 'nodes': schema2.read_node, 'pods': schema2.read_pod}
 
 
 @dataclass(frozen=True)
@@ -21,15 +20,27 @@ class Snapshot:
         return fingerprint(self.data)
 
     def by(self, kind):
-        _, key = COLLECTIONS[kind]
+        key = COLLECTIONS[kind]
         return {key(item): item for item in self.data[kind]}
+
+
+COLLECTIONS = {'nodes': lambda node: node['name'],
+               'workloads': scoped, 'pods': scoped,
+               'volumes': scoped, 'budgets': scoped}
 
 
 def read(raw):
     data = obj(raw, '快照')
-    normalized = {'schema': integer(data.get('schema'), '快照版本', 1, 1),
+    version = integer(data.get('schema'), '快照版本', 1, 2)
+    readers = V2_READERS if version == 2 else V1_READERS
+    normalized = {'schema': version,
                   'label': text(data.get('label'), '快照标记')}
-    for kind, (parser, key) in COLLECTIONS.items():
+    if version == 2:
+        provenance = migration.validate_provenance(data)
+        if provenance is not None:
+            normalized['provenance'] = provenance
+    for kind, key in COLLECTIONS.items():
+        parser = readers[kind]
         records = [parser(entry) for entry in array(data.get(kind), kind)]
         if len({key(item) for item in records}) != len(records):
             raise InputError(f'{kind} 含重复对象')

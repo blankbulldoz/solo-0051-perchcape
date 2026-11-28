@@ -1,6 +1,6 @@
 from . import example, inspection
 from .errors import MissingError
-from .fields import obj
+from .fields import array, obj
 
 
 PREFIX = '/api/perchcape/'
@@ -15,6 +15,11 @@ class API:
             data = obj(raw, '请求')
             if route == 'snapshots':
                 return self.archive.freeze(data)
+            if route == 'snapshots/upgrade':
+                return self.archive.upgrade(data.get('snapshot'))
+            if route == 'snapshots/supplement':
+                return self.archive.supplement(data.get('snapshot'),
+                                               array(data.get('bindings'), '卷绑定补录'))
             if route == 'inspect':
                 return inspection.inspect(self.archive.input(data.get('snapshot')), data.get('pressure', {}),
                                           data.get('pod'))
@@ -31,7 +36,11 @@ class API:
                 return {'ids': self.archive.store.keys('rehearsals')}
             group, _, key = route.partition('/')
             if group == 'snapshots' and key:
-                return {'id': key, **self.archive.input(key).data}
+                identity, _, action = key.partition('/')
+                if action == 'lineage':
+                    return self.archive.lineage(identity)
+                if not action:
+                    return {'id': identity, **self.archive.input(identity).data}
             if group == 'rehearsals' and key:
                 identity, _, action = key.partition('/')
                 operations = {'': self.archive.get, 'bundle': self.archive.bundle, 'replay': self.archive.replay}

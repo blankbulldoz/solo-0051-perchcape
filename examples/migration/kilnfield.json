@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "label": "窑场 · 卷绑定未采",
+  "nodes": [
+    {
+      "name": "kiln-a",
+      "uid": "node-kiln-a-1",
+      "zone": "河东",
+      "capacity": {"cpu": 2000, "memory": 4096, "slots": 5},
+      "labels": {"pool": "shore"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "kiln-b",
+      "uid": "node-kiln-b-1",
+      "zone": "河东",
+      "capacity": {"cpu": 2000, "memory": 4096, "slots": 5},
+      "labels": {"pool": "shore"},
+      "taints": [],
+      "schedulable": true
+    }
+  ],
+  "workloads": [
+    {"namespace": "kilnfield", "name": "pulse", "desired": 2, "warmup": 2}
+  ],
+  "pods": [
+    {
+      "name": "pulse-0",
+      "namespace": "kilnfield",
+      "uid": "pod-pulse-0-1",
+      "node": "kiln-a",
+      "owner": "pulse",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "pulse"},
+      "request": {"cpu": 400, "memory": 384},
+      "node_selector": {"pool": "shore"},
+      "volumes": []
+    },
+    {
+      "name": "pulse-1",
+      "namespace": "kilnfield",
+      "uid": "pod-pulse-1-1",
+      "node": "kiln-b",
+      "owner": "pulse",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "pulse"},
+      "request": {"cpu": 400, "memory": 384},
+      "node_selector": {"pool": "shore"},
+      "volumes": []
+    },
+    {
+      "name": "kiln-watch",
+      "namespace": "kilnfield",
+      "uid": "pod-kiln-watch-1",
+      "node": "kiln-a",
+      "owner": null,
+      "mode": "daemon",
+      "ready": true,
+      "labels": {"app": "agent"},
+      "request": {"cpu": 100, "memory": 128},
+      "node_selector": {},
+      "volumes": []
+    }
+  ],
+  "volumes": [],
+  "budgets": [
+    {"namespace": "kilnfield", "name": "pulse-floor", "selector": {"app": "pulse"},
+     "min_available": 1}
+  ]
+}
