@@ -1,0 +1,72 @@
+{
+  "case": {
+    "id": "A01-resource-infeasible",
+    "title": "每 Pod 都有候选，但 CPU/内存形状拼不成整波（输入必然受阻）",
+    "constraint_driver": "cpu_memory",
+    "expect": "infeasible",
+    "why": "撤离 alpha-cord 后只有 beta-slot、gamma-room 两个落点。beta 仅 1 个槽位最多接 1 个 Pod；gamma 被常驻 Pod 占去一部分后只剩 800m CPU、3584MiB 内存。三个待迁 Pod 两两之和都超过 gamma 的任一维上限，因此 beta 接一个之后剩下两个无法同机，整波必然失败，但每个 Pod 单独看仍有两个候选节点。",
+    "alteration": {
+      "id": "A01b-gamma-relief",
+      "title": "放宽 gamma 一档资源后同样输入变为可行（证明 CPU/内存请求实际改变答案）",
+      "patch": { "gamma_cpu_delta": 600, "gamma_memory_delta": 1024 },
+      "expect": "feasible"
+    }
+  },
+  "wave": { "nodes": ["alpha-cord"], "wait": 0 },
+  "pressure": {},
+  "snapshot": {
+    "schema": 1,
+    "label": "校验 A01 · 资源形状必然无解",
+    "nodes": [
+      { "name": "alpha-cord", "uid": "node-alpha-cord", "zone": "zone-a",
+        "capacity": { "cpu": 3000, "memory": 4096, "slots": 6 },
+        "labels": { "pool": "verify" }, "taints": [], "schedulable": true },
+      { "name": "beta-slot", "uid": "node-beta-slot", "zone": "zone-a",
+        "capacity": { "cpu": 4000, "memory": 4096, "slots": 1 },
+        "labels": { "pool": "verify" }, "taints": [], "schedulable": true },
+      { "name": "gamma-room", "uid": "node-gamma-room", "zone": "zone-a",
+        "capacity": { "cpu": 1000, "memory": 4096, "slots": 6 },
+        "labels": { "pool": "verify" }, "taints": [], "schedulable": true },
+      { "name": "delta-mute", "uid": "node-delta-mute", "zone": "zone-b",
+        "capacity": { "cpu": 4000, "memory": 4096, "slots": 8 },
+        "labels": { "pool": "verify" }, "taints": [], "schedulable": false }
+    ],
+    "workloads": [
+      { "namespace": "verify", "name": "heft", "desired": 1, "warmup": 1 },
+      { "namespace": "verify", "name": "mid", "desired": 1, "warmup": 1 },
+      { "namespace": "verify", "name": "crumb", "desired": 1, "warmup": 1 }
+    ],
+    "pods": [
+      { "name": "heft-0", "namespace": "verify", "uid": "pod-heft-0",
+        "node": "alpha-cord", "owner": "heft", "mode": "managed", "ready": true,
+        "labels": { "app": "heft" },
+        "request": { "cpu": 700, "memory": 3000 },
+        "node_selector": {}, "tolerations": [], "volumes": [] },
+      { "name": "mid-0", "namespace": "verify", "uid": "pod-mid-0",
+        "node": "alpha-cord", "owner": "mid", "mode": "managed", "ready": true,
+        "labels": { "app": "mid" },
+        "request": { "cpu": 500, "memory": 1800 },
+        "node_selector": {}, "tolerations": [], "volumes": [] },
+      { "name": "crumb-0", "namespace": "verify", "uid": "pod-crumb-0",
+        "node": "alpha-cord", "owner": "crumb", "mode": "managed", "ready": true,
+        "labels": { "app": "crumb" },
+        "request": { "cpu": 400, "memory": 900 },
+        "node_selector": {}, "tolerations": [], "volumes": [] },
+      { "name": "guard-alpha", "namespace": "verify", "uid": "pod-guard-alpha",
+        "node": "alpha-cord", "owner": null, "mode": "daemon", "ready": true,
+        "labels": { "app": "guard" },
+        "request": { "cpu": 100, "memory": 128 },
+        "node_selector": {}, "tolerations": [], "volumes": [] },
+      { "name": "sitter-gamma", "namespace": "verify", "uid": "pod-sitter-gamma",
+        "node": "gamma-room", "owner": "crumb", "mode": "managed", "ready": true,
+        "labels": { "app": "crumb" },
+        "request": { "cpu": 200, "memory": 512 },
+        "node_selector": {}, "tolerations": [], "volumes": [] }
+    ],
+    "volumes": [],
+    "budgets": [
+      { "namespace": "verify", "name": "loose-floor",
+        "selector": { "app": "heft" }, "max_unavailable": 10 }
+    ]
+  }
+}

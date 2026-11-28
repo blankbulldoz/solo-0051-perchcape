@@ -1,0 +1,56 @@
+{
+  "case": {
+    "id": "C01-feasible-agree",
+    "title": "宽裕资源下穷举与贪心都成功，贪心落位经穷举约束逐条复核（策略一致基线）",
+    "constraint_driver": "none_clean_baseline",
+    "expect": "feasible",
+    "expect_greedy": "completed",
+    "why": "zone-a 有两个宽裕落点 beta-wide、gamma-side，另含一个容忍 dedicated 污点的 Pod 与一个 zone-a 卷 Pod。穷举器找到整波排法，生产贪心也成功；校验器额外用独立约束逐条复核贪心的每个落点（关闭节点、选择器、污点、卷区、CPU/内存/槽位），确认生产给出的排法本身合法。"
+  },
+  "wave": { "nodes": ["alpha-cord"], "wait": 0 },
+  "pressure": {},
+  "snapshot": {
+    "schema": 1,
+    "label": "校验 C01 · 可行且策略一致",
+    "nodes": [
+      { "name": "alpha-cord", "uid": "node-alpha-cord-c", "zone": "zone-a",
+        "capacity": { "cpu": 3000, "memory": 4096, "slots": 6 },
+        "labels": { "pool": "verify" }, "taints": [], "schedulable": true },
+      { "name": "beta-wide", "uid": "node-beta-wide", "zone": "zone-a",
+        "capacity": { "cpu": 4000, "memory": 8192, "slots": 8 },
+        "labels": { "pool": "verify" },
+        "taints": ["dedicated"], "schedulable": true },
+      { "name": "gamma-side", "uid": "node-gamma-side", "zone": "zone-a",
+        "capacity": { "cpu": 4000, "memory": 8192, "slots": 8 },
+        "labels": { "pool": "verify" }, "taints": [], "schedulable": true }
+    ],
+    "workloads": [
+      { "namespace": "verify", "name": "web", "desired": 2, "warmup": 1 },
+      { "namespace": "verify", "name": "disk", "desired": 1, "warmup": 2 }
+    ],
+    "pods": [
+      { "name": "web-0", "namespace": "verify", "uid": "pod-web-0-c",
+        "node": "alpha-cord", "owner": "web", "mode": "managed", "ready": true,
+        "labels": { "app": "web" },
+        "request": { "cpu": 400, "memory": 512 },
+        "node_selector": {}, "tolerations": [], "volumes": [] },
+      { "name": "web-1", "namespace": "verify", "uid": "pod-web-1-c",
+        "node": "alpha-cord", "owner": "web", "mode": "managed", "ready": true,
+        "labels": { "app": "web" },
+        "request": { "cpu": 400, "memory": 512 },
+        "node_selector": {}, "tolerations": ["dedicated"], "volumes": [] },
+      { "name": "disk-0", "namespace": "verify", "uid": "pod-disk-0-c",
+        "node": "alpha-cord", "owner": "disk", "mode": "managed", "ready": true,
+        "labels": { "app": "disk" },
+        "request": { "cpu": 250, "memory": 384 },
+        "node_selector": {}, "tolerations": [], "volumes": ["ledger"] }
+    ],
+    "volumes": [
+      { "namespace": "verify", "name": "ledger", "zones": ["zone-a"] }
+    ],
+    "budgets": [
+      { "namespace": "verify", "name": "loose-floor",
+        "selector": { "app": "web" }, "max_unavailable": 10 }
+    ]
+  }
+}

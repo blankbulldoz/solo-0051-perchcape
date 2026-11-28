@@ -1,0 +1,65 @@
+{
+  "case": {
+    "id": "B01-greedy-miss-zone",
+    "title": "卷区参与下，贪心最紧适配抢占单槽节点而误判，整波其实可行（策略遗漏）",
+    "constraint_driver": "greedy_tightest_fit_with_zone",
+    "expect": "feasible",
+    "expect_greedy": "blocked",
+    "why": "三个待迁 Pod 候选数都恰为 2，贪心排序落到内存请求与最紧适配偏好。内存最大的 broad-0 先放，候选 x-tight、y-aero 中按最小空闲内存选 x-tight，占掉其唯一槽位。随后 plain-0（不容忍 x 的污点）只能在 y-aero、z-bank 间按最紧适配选 y-aero，占掉 y 唯一槽位。最后卷 Pod zeta-vol 被 ledger 卷钉在 zone-a 且仅能落 x-tight、y-aero，两者皆满，报 no_placement。可行排法是 broad-0→y-aero、zeta-vol→x-tight、plain-0→z-bank，穷举完整枚举可证明其满足全部硬约束。",
+    "alteration": {
+      "id": "B01b-zone-opened",
+      "title": "把 ledger 卷允许区扩到 zone-b 后贪心也成功（证明卷区约束实际改变答案）",
+      "patch": { "volume_zone_add": { "verify/ledger": "zone-b" } },
+      "expect": "feasible"
+    }
+  },
+  "wave": { "nodes": ["alpha-cord"], "wait": 0 },
+  "pressure": {},
+  "snapshot": {
+    "schema": 1,
+    "label": "校验 B01 · 卷区下贪心可错、整波可行",
+    "nodes": [
+      { "name": "alpha-cord", "uid": "node-alpha-cord-b", "zone": "zone-a",
+        "capacity": { "cpu": 3000, "memory": 4096, "slots": 6 },
+        "labels": { "pool": "verify", "tier": "a" }, "taints": [], "schedulable": true },
+      { "name": "x-tight", "uid": "node-x-tight", "zone": "zone-a",
+        "capacity": { "cpu": 2000, "memory": 1500, "slots": 1 },
+        "labels": { "pool": "verify", "tier": "a" }, "taints": ["tight"], "schedulable": true },
+      { "name": "y-aero", "uid": "node-y-aero", "zone": "zone-a",
+        "capacity": { "cpu": 2000, "memory": 3000, "slots": 1 },
+        "labels": { "pool": "verify", "tier": "a" }, "taints": [], "schedulable": true },
+      { "name": "z-bank", "uid": "node-z-bank", "zone": "zone-b",
+        "capacity": { "cpu": 3000, "memory": 4000, "slots": 2 },
+        "labels": { "pool": "verify", "tier": "b" }, "taints": [], "schedulable": true }
+    ],
+    "workloads": [
+      { "namespace": "verify", "name": "broad", "desired": 1, "warmup": 1 },
+      { "namespace": "verify", "name": "zeta", "desired": 1, "warmup": 1 },
+      { "namespace": "verify", "name": "plain", "desired": 1, "warmup": 1 }
+    ],
+    "pods": [
+      { "name": "broad-0", "namespace": "verify", "uid": "pod-broad-0",
+        "node": "alpha-cord", "owner": "broad", "mode": "managed", "ready": true,
+        "labels": { "app": "broad" },
+        "request": { "cpu": 1000, "memory": 1000 },
+        "node_selector": { "tier": "a" }, "tolerations": ["tight"], "volumes": [] },
+      { "name": "zeta-vol", "namespace": "verify", "uid": "pod-zeta-vol",
+        "node": "alpha-cord", "owner": "zeta", "mode": "managed", "ready": true,
+        "labels": { "app": "zeta" },
+        "request": { "cpu": 500, "memory": 400 },
+        "node_selector": {}, "tolerations": ["tight"], "volumes": ["ledger"] },
+      { "name": "plain-0", "namespace": "verify", "uid": "pod-plain-0",
+        "node": "alpha-cord", "owner": "plain", "mode": "managed", "ready": true,
+        "labels": { "app": "plain" },
+        "request": { "cpu": 500, "memory": 400 },
+        "node_selector": {}, "tolerations": [], "volumes": [] }
+    ],
+    "volumes": [
+      { "namespace": "verify", "name": "ledger", "zones": ["zone-a"] }
+    ],
+    "budgets": [
+      { "namespace": "verify", "name": "loose-floor",
+        "selector": { "app": "broad" }, "max_unavailable": 10 }
+    ]
+  }
+}

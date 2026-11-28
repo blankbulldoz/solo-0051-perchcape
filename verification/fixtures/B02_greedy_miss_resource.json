@@ -1,0 +1,60 @@
+{
+  "case": {
+    "id": "B02-greedy-miss-resource",
+    "title": "无卷区参与，纯 CPU/内存最紧适配让贪心误判，整波其实可行（策略遗漏）",
+    "constraint_driver": "greedy_tightest_fit_resources",
+    "expect": "feasible",
+    "expect_greedy": "blocked",
+    "why": "两个落点 x-slot（1 槽）与 y-room（2 槽），三个待迁 Pod 候选数相同。贪心先放内存最大的 broad-0，并按最小空闲内存选 x-slot，占掉唯一单槽节点；随后 mid-0 与 small-0 必须同机 y-room，CPU 之和 900 超过其 800 上限而 no_placement。唯一可行排法是 small-0→x-slot、broad-0 与 mid-0→y-room（CPU 1000 内、内存 3300 内）。本案例没有卷、选择器或污点，差异完全由 CPU 与内存请求形状造成。",
+    "alteration": {
+      "id": "B02b-cpu-relief",
+      "title": "给 y-room 增加 200m CPU 后贪心也能成功（证明 CPU 请求实际改变答案）",
+      "patch": { "node_cpu_add": { "y-room": 200 } },
+      "expect": "feasible"
+    }
+  },
+  "wave": { "nodes": ["alpha-cord"], "wait": 0 },
+  "pressure": {},
+  "snapshot": {
+    "schema": 1,
+    "label": "校验 B02 · 资源碎片下贪心可错",
+    "nodes": [
+      { "name": "alpha-cord", "uid": "node-alpha-cord-b2", "zone": "zone-a",
+        "capacity": { "cpu": 3000, "memory": 4096, "slots": 6 },
+        "labels": { "pool": "verify" }, "taints": [], "schedulable": true },
+      { "name": "x-slot", "uid": "node-x-slot", "zone": "zone-a",
+        "capacity": { "cpu": 1000, "memory": 4096, "slots": 1 },
+        "labels": { "pool": "verify" }, "taints": [], "schedulable": true },
+      { "name": "y-room", "uid": "node-y-room", "zone": "zone-a",
+        "capacity": { "cpu": 800, "memory": 4096, "slots": 2 },
+        "labels": { "pool": "verify" }, "taints": [], "schedulable": true }
+    ],
+    "workloads": [
+      { "namespace": "verify", "name": "broad", "desired": 1, "warmup": 1 },
+      { "namespace": "verify", "name": "mid", "desired": 1, "warmup": 1 },
+      { "namespace": "verify", "name": "small", "desired": 1, "warmup": 1 }
+    ],
+    "pods": [
+      { "name": "broad-0", "namespace": "verify", "uid": "pod-broad-0-b2",
+        "node": "alpha-cord", "owner": "broad", "mode": "managed", "ready": true,
+        "labels": { "app": "broad" },
+        "request": { "cpu": 600, "memory": 2000 },
+        "node_selector": {}, "tolerations": [], "volumes": [] },
+      { "name": "mid-0", "namespace": "verify", "uid": "pod-mid-0-b2",
+        "node": "alpha-cord", "owner": "mid", "mode": "managed", "ready": true,
+        "labels": { "app": "mid" },
+        "request": { "cpu": 400, "memory": 1300 },
+        "node_selector": {}, "tolerations": [], "volumes": [] },
+      { "name": "small-0", "namespace": "verify", "uid": "pod-small-0-b2",
+        "node": "alpha-cord", "owner": "small", "mode": "managed", "ready": true,
+        "labels": { "app": "small" },
+        "request": { "cpu": 300, "memory": 600 },
+        "node_selector": {}, "tolerations": [], "volumes": [] }
+    ],
+    "volumes": [],
+    "budgets": [
+      { "namespace": "verify", "name": "loose-floor",
+        "selector": { "app": "broad" }, "max_unavailable": 10 }
+    ]
+  }
+}

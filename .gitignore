@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .perchcape-state/
 .DS_Store
+
+# 独立校验生成的报告（可反复重新生成）
+verification/reports/*
+!verification/reports/.gitkeep

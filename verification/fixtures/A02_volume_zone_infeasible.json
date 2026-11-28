@@ -1,0 +1,60 @@
+{
+  "case": {
+    "id": "A02-volume-zone-infeasible",
+    "title": "卷区把两个卷 Pod 钉在同一区，单槽目标节点接不下（输入必然受阻）",
+    "constraint_driver": "volume_zone",
+    "expect": "infeasible",
+    "why": "alpha-cord 上两个挂 ledger 卷的 Pod 只能落在 zone-a，而撤离后 zone-a 仅剩 beta-anchor 一个可调度节点且只有 1 个槽位；zone-b 的 gamma-bank 资源充足却被卷区硬条件挡在外面。两个卷 Pod 各自都能在 beta 落下，但无法同时落，整波无解。普通 Pod plain-0 两区都能去。",
+    "alteration": {
+      "id": "A02b-zone-opened",
+      "title": "把 ledger 卷的允许区扩到 zone-b 后整波可行（证明卷区约束实际改变答案）",
+      "patch": { "volume_zone_add": { "verify/ledger": "zone-b" } },
+      "expect": "feasible"
+    }
+  },
+  "wave": { "nodes": ["alpha-cord"], "wait": 0 },
+  "pressure": {},
+  "snapshot": {
+    "schema": 1,
+    "label": "校验 A02 · 卷区必然无解",
+    "nodes": [
+      { "name": "alpha-cord", "uid": "node-alpha-cord-z", "zone": "zone-a",
+        "capacity": { "cpu": 3000, "memory": 4096, "slots": 6 },
+        "labels": { "pool": "verify" }, "taints": [], "schedulable": true },
+      { "name": "beta-anchor", "uid": "node-beta-anchor", "zone": "zone-a",
+        "capacity": { "cpu": 3000, "memory": 4096, "slots": 1 },
+        "labels": { "pool": "verify" }, "taints": [], "schedulable": true },
+      { "name": "gamma-bank", "uid": "node-gamma-bank", "zone": "zone-b",
+        "capacity": { "cpu": 4000, "memory": 8192, "slots": 8 },
+        "labels": { "pool": "verify" }, "taints": [], "schedulable": true }
+    ],
+    "workloads": [
+      { "namespace": "verify", "name": "ledger", "desired": 2, "warmup": 1 },
+      { "namespace": "verify", "name": "plain", "desired": 1, "warmup": 1 }
+    ],
+    "pods": [
+      { "name": "ledger-0", "namespace": "verify", "uid": "pod-ledger-0-z",
+        "node": "alpha-cord", "owner": "ledger", "mode": "managed", "ready": true,
+        "labels": { "app": "ledger" },
+        "request": { "cpu": 500, "memory": 768 },
+        "node_selector": {}, "tolerations": [], "volumes": ["ledger"] },
+      { "name": "ledger-1", "namespace": "verify", "uid": "pod-ledger-1-z",
+        "node": "alpha-cord", "owner": "ledger", "mode": "managed", "ready": true,
+        "labels": { "app": "ledger" },
+        "request": { "cpu": 500, "memory": 768 },
+        "node_selector": {}, "tolerations": [], "volumes": ["ledger"] },
+      { "name": "plain-0", "namespace": "verify", "uid": "pod-plain-0-z",
+        "node": "alpha-cord", "owner": "plain", "mode": "managed", "ready": true,
+        "labels": { "app": "plain" },
+        "request": { "cpu": 300, "memory": 256 },
+        "node_selector": {}, "tolerations": [], "volumes": [] }
+    ],
+    "volumes": [
+      { "namespace": "verify", "name": "ledger", "zones": ["zone-a"] }
+    ],
+    "budgets": [
+      { "namespace": "verify", "name": "loose-floor",
+        "selector": { "app": "ledger" }, "max_unavailable": 10 }
+    ]
+  }
+}
