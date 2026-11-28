@@ -164,6 +164,19 @@
       ]
     },
     {
+      "id": "release",
+      "name": "发布合跑",
+      "responsibility": "发布批次、替身就绪时刻与维护起点的联合试算",
+      "source_paths": [
+        "perchcape/combined.py",
+        "perchcape/release.py"
+      ],
+      "consumed_by": [
+        "combined",
+        "web"
+      ]
+    },
+    {
       "id": "archive",
       "name": "冻结证据",
       "responsibility": "内容摘要、版本、归档发布与复算",
@@ -350,6 +363,27 @@
         "capacity"
       ],
       "verification": "python3 -m perchcape --quick risk"
+    },
+    {
+      "id": "combined",
+      "name": "发布维护合跑",
+      "entry": "POST combined，提交 waves 与 release",
+      "success": "按发布替身就绪时刻给出仍可执行的维护起点",
+      "failure": "发布与维护各自通过预算、重叠执行仍突破下限时改起点或阻断",
+      "steps": [
+        "在已约定发布时刻放置发布替身，保留其容量与就绪时刻",
+        "以同一容量账本与预算下限逐起点试算撤离，取最早可行起点",
+        "同一 Pod 同时在发布与撤离名单时按发布先行只滚动一次"
+      ],
+      "module_ids": [
+        "transport",
+        "waves",
+        "timeline",
+        "capacity",
+        "availability",
+        "archive"
+      ],
+      "verification": "python3 -m perchcape --quick combined"
     },
     {
       "id": "archive",

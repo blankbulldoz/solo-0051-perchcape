@@ -28,12 +28,32 @@ python3 -m perchcape --port 8768
 | POST | `inspect` | `{snapshot, pressure?, pod?}`，读容量、预算或指定 Pod 的替身候选 |
 | POST | `compare` | `{left, right}`，比较快照增删、变更及重建 |
 | POST | `rehearsals` | `{snapshot, waves, pressure?}`，逐波试算并保存证据 |
+| POST | `combined` | `{snapshot, waves, release, pressure?}`，发布与维护合跑并给出维护起点 |
 | GET | `rehearsals` | 档案摘要列表 |
 | GET | `rehearsals/{id}` | 输入及结果 |
 | GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
 
 `waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+
+### 发布合跑
+
+发布同事会在节点维护前分批更换副本。`combined` 接收 `release`，其中 `at` 是已约定发布时刻，`batches` 是发布批次：
+
+```json
+{"release": {"at": 0, "batches": [
+  {"name": "beacon", "ready": 4, "pods": ["estuary/beacon-1"]}
+]}}
+```
+
+`ready` 是该批发布替身在维护时钟上的绝对就绪分钟。发布替身与维护替身争用同一容量账本：`ready` 之前仍占用目标节点，但不计入任何预算的就绪数。结果给出 `recommended`——在已约定发布时刻之后，发布与维护同时执行仍能守住每条预算下限的最早维护起点；`attempts` 列出试算过的起点及各自阻断原因，`conflicts` 列出同时出现在发布与撤离名单并因此只滚动一次的 Pod。
+
+同一动作单独执行通过、与另一动作重叠执行才突破下限时，`combined` 会用推迟起点暴露这一点。两个只差 `ready` 的例子：
+
+- `ready: 2` → `recommended: 2`，第 0、1 分钟因 `budget` 阻断。
+- `ready: 4` → `recommended: 4`，第 0、3 分钟因 `budget` 阻断。
+
+同一分钟发生两个动作时结果稳定：发布先行、维护随后，状态每次都由冻结快照重新推导，`POST combined` 重复提交得到同一档案。省略 `release` 时行为与原有 `POST rehearsals` 完全一致。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
@@ -44,4 +64,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`combined`、`archive` 或 `web`。正式自动化测试套件留待后续。

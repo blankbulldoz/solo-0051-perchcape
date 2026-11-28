@@ -46,6 +46,12 @@ function pressure() {
   return {offline:words(el('offline').value), reserves:JSON.parse(el('reserve').value || '{}')};
 }
 
+function releasePlan(at, ready) {
+  const pods = words(el('release-pods').value);
+  if (!pods.length) return null;
+  return {at:Number(at), batches:[{name:'发布批次 1', ready:Number(ready), pods}]};
+}
+
 async function load(raw, demo = false) {
   const imported = await http('snapshots', raw);
   const state = await http('inspect', {snapshot:imported.id});
@@ -61,6 +67,9 @@ async function load(raw, demo = false) {
   addWave(demo ? 'gull-ink' : '');
   if (demo) addWave('gull-sand', 4);
   el('offline').value = el('reserve').value = '';
+  el('release-at').value = 0;
+  el('release-ready').value = '';
+  el('release-pods').value = '';
   el('result').replaceChildren();
   el('result-badge').textContent = '待预演';
   delete el('result-badge').dataset.state;
@@ -77,15 +86,24 @@ async function submit() {
     return {nodes:words(nodes.value), wait:Number(wait.value)};
   });
   const stress = pressure();
+  const release = releasePlan(el('release-at').value || 0, el('release-ready').value || 0);
   const [record, census] = await Promise.all([
-    http('rehearsals', {snapshot:active, waves, pressure:stress}),
+    http(release ? 'combined' : 'rehearsals',
+         release ? {snapshot:active, waves, pressure:stress, release}
+                 : {snapshot:active, waves, pressure:stress}),
     http('inspect', {snapshot:active, pressure:stress}),
   ]);
   if (active !== base.id) return;
   const { result } = record;
   el('result-badge').dataset.state = result.status;
   el('result-badge').textContent = statusLabel[result.status];
-  el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖`;
+  if (result.release) {
+    const start = result.recommended === null ? '无可行起点' : `第 ${result.recommended} 分钟`;
+    const stage = result.blocker ? `发布${result.blocker.stage === 'release' ? '阶段' : '后维护'}` : '发布与维护';
+    el('summary').textContent = `${stage}合跑 · ${start}开工 · 发布 ${result.release_moves.length} 个替身 · ${result.conflicts.length} 个 Pod 同时在两名单`;
+  } else {
+    el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖`;
+  }
   topology(el('nodes'), census.nodes);
   rehearsal(el('result'), result);
   await archiveList(record.id);

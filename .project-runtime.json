@@ -47,6 +47,10 @@
       "command": "python3 -m perchcape --quick risk"
     },
     {
+      "workflow_id": "combined",
+      "command": "python3 -m perchcape --quick combined"
+    },
+    {
       "workflow_id": "archive",
       "command": "python3 -m perchcape --quick archive"
     },

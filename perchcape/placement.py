@@ -1,9 +1,10 @@
 from .candidates import evaluate
 from .capacity import NodeCapacity
 from .pods import request
+from .workloads import warmup
 
 
-def assign(snapshot, branch, moving, reserves):
+def assign(snapshot, branch, moving, reserves, warmup_override=None):
     nodes = snapshot.by('nodes')
     volumes = snapshot.by('volumes')
     workloads = snapshot.by('workloads')
@@ -31,8 +32,8 @@ def assign(snapshot, branch, moving, reserves):
 
         node = min(fits, key=preference)
         pod = replica.pod
-        warmup = workloads[f'{pod["namespace"]}/{pod["owner"]}']['warmup']
-        replacement = replica.replace_on(node, branch.minute, warmup)
+        delay = warmup(workloads, pod) if warmup_override is None else warmup_override
+        replacement = replica.replace_on(node, branch.minute, delay)
         branch.replicas[key] = replacement
         node_capacity.consume(node, request(pod))
         moves.append(dict(pod=key, from_node=replica.node, to_node=node, generation=replacement.generation,

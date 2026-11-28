@@ -31,6 +31,14 @@
             <label for="reserve">节点预留 · JSON</label>
             <textarea id="reserve" rows="3" placeholder='{"gull-sand":{"cpu":300}}'></textarea>
           </details>
+          <details><summary>发布合跑</summary>
+            <label for="release-at">已约定发布时刻 · 分钟</label>
+            <input id="release-at" type="number" min="0" max="1000000" value="0">
+            <label for="release-ready">发布替身就绪时刻 · 分钟</label>
+            <input id="release-ready" type="number" min="0" max="1000000" placeholder="未填写则不启用合跑">
+            <label for="release-pods">发布替身替换的托管 Pod</label>
+            <input id="release-pods" placeholder="空格分隔，如 estuary/beacon-1">
+          </details>
           <button class="main-button" type="submit">运行预演 <span aria-hidden="true">→</span></button>
         </form>
         <p id="notice" role="status"></p>

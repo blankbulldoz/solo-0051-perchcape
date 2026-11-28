@@ -111,6 +111,36 @@ def explore(client, kind):
         require(unhealthy['waves'][0]['blocker']['code'] == 'budget' and unavailable['waves'][0]['blocker']['code'] == 'target_offline',
                 '故障节点规则未影响预算或撤离目标')
         return dict(unavailable=unavailable['waves'][0]['blocker'], unhealthy=unhealthy['waves'][0]['blocker'])
+    if kind == 'combined':
+        release = lambda ready: dict(at=0, batches=[dict(name='beacon', ready=ready,
+                                                         pods=['estuary/beacon-1'])])
+        def gate(ready, *waves, stress=None):
+            return client.request('combined', dict(snapshot=key, waves=waves,
+                                                   release=release(ready), pressure=stress or {}))
+        early = gate(2, first, second)
+        late = gate(4, first, second)
+        require(early['result']['status'] == 'scheduled' and late['result']['status'] == 'scheduled',
+                '合跑应按替身就绪时刻给出开始时间')
+        require(early['result']['recommended'] == 2 and late['result']['recommended'] == 4,
+                '替身就绪时刻不同应改变允许的维护起点')
+        overlap = gate(0, first, second)
+        require(overlap['result']['conflicts'][0]['pod'] == 'estuary/beacon-1'
+                and overlap['result']['conflicts'][0]['resolution'] == 'release_first',
+                '同一 Pod 出现在发布与撤离名单时应记录一次发布优先')
+        release_row = next(row for row in late['result']['release_budgets']
+                           if row['budget'] == 'estuary/beacon-min')
+        early_attempt = next(a for a in late['result']['attempts'] if a['minute'] == 0)
+        require(release_row['allowed'] and early_attempt['status'] == 'blocked'
+                and early_attempt['blocker']['code'] == 'budget',
+                '发布与维护各自通过预算时，重叠执行仍应被拦截')
+        repeat = gate(2, first, second)
+        record = client.request(f'rehearsals/{repeat["id"]}/replay')
+        require(repeat['id'] == early['id'] and record['matches'], '合跑结果应可复算稳定')
+        plain = client.request('combined', dict(snapshot=key, waves=[first, second]))
+        original = plan(first, second)
+        require(plain['id'] == original['id'], '不含发布的合跑应与原预演一致')
+        return dict(early=early['result']['recommended'], late=late['result']['recommended'],
+                    conflict=overlap['result']['conflicts'][0], plain=plain['id'] == original['id'])
     if kind == 'archive':
         report = plan(first, second)
         identity = report['id']
@@ -134,7 +164,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'combined', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)
