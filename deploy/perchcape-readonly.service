@@ -1,0 +1,30 @@
+[Unit]
+Description=栖岬 · 只读交接实例（已发布旧预演）
+After=network.target
+
+[Service]
+Type=simple
+User=perchcape
+Group=perchcape
+WorkingDirectory=/opt/perchcape
+EnvironmentFile=/etc/perchcape/release.env
+ExecStart=/usr/bin/python3 -m perchcape \
+    --readonly-release ${PERCHCAPE_RELEASE_ROOT} \
+    --host ${PERCHCAPE_READONLY_HOST} \
+    --port ${PERCHCAPE_READONLY_PORT}
+Restart=on-failure
+RestartSec=2
+
+# 辅助实例只能读发布根；整棵文件系统对其只读，且没有可写状态目录。
+ReadOnlyPaths=/srv/perchcape/release-root
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictAddressFamilies=AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

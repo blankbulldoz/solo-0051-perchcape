@@ -1,0 +1,30 @@
+[Unit]
+Description=栖岬 · 维护主实例（接收快照与预演）
+After=network.target
+
+[Service]
+Type=simple
+User=perchcape
+Group=perchcape
+WorkingDirectory=/opt/perchcape
+EnvironmentFile=/etc/perchcape/release.env
+ExecStart=/usr/bin/python3 -m perchcape \
+    --host 127.0.0.1 \
+    --port ${PERCHCAPE_PRIMARY_PORT} \
+    --state-dir ${PERCHCAPE_PRIMARY_STATE}
+Restart=on-failure
+RestartSec=2
+
+# 主实例独占自己的状态目录；看不到辅助实例的发布根。
+StateDirectory=perchcape/primary-state
+ReadWritePaths=/srv/perchcape/primary-state
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+PrivateTmp=true
+CapabilityBoundingSet=
+LockPersonality=true
+MemoryDenyWriteExecute=true
+
+[Install]
+WantedBy=multi-user.target

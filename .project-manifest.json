@@ -179,6 +179,20 @@
         "archive",
         "web"
       ]
+    },
+    {
+      "id": "release",
+      "name": "只读发布与回退",
+      "responsibility": "发布包封装、闭包校验、原子切换、只读服务与合规导出",
+      "source_paths": [
+        "perchcape/release.py",
+        "perchcape/release_tool.py",
+        "perchcape/readonly_api.py",
+        "perchcape/deployment_check.py"
+      ],
+      "consumed_by": [
+        "release"
+      ]
     }
   ],
   "workflows": [
@@ -386,6 +400,26 @@
         "archive"
       ],
       "verification": "python3 -m perchcape --quick web"
+    },
+    {
+      "id": "release",
+      "name": "只读发布与交接",
+      "entry": "python3 -m perchcape.release_tool 与 --readonly-release",
+      "success": "辅助实例只提供已校验版本，且每份档案都随附原快照",
+      "failure": "发布包不完整时拒绝切换，旧证据继续可查，可退回前一有效版本",
+      "steps": [
+        "主实例产生新档案，发布包携带原快照与结果并完整校验",
+        "current 原子切换后辅助实例按批次提供证据",
+        "只读班组导出合规证据并离线复算"
+      ],
+      "module_ids": [
+        "transport",
+        "release",
+        "archive",
+        "ingest",
+        "waves"
+      ],
+      "verification": "python3 -m perchcape --quick release"
     }
   ],
   "complexity": {

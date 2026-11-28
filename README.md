@@ -37,11 +37,62 @@ python3 -m perchcape --port 8768
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
+## 主实例与只读交接实例
+
+主实例按上面的方式启动，持续接收新快照与新预演。旧预演的查阅由独立的只读
+实例提供，它不写任何文件，只提供某个**已发布版本**里的证据：
+
+```bash
+python3 -m perchcape --readonly-release /srv/perchcape/release-root --port 8769
+```
+
+发布通过发布工具完成，它不与任何运行中的服务进程共享状态：
+
+```bash
+# 从主实例证据目录冻结指定档案（及其原快照）为发布包并切换 current
+python3 -m perchcape.release_tool publish \
+  --root /srv/perchcape/release-root \
+  --state /srv/perchcape/primary-state \
+  --rehearsal <档案摘要> [--rehearsal ...]
+
+# 采纳主实例导出的单份证据包，生成叠加在新基线之上的发布
+python3 -m perchcape.release_tool adopt \
+  --root /srv/perchcape/release-root --bundle bundle.json
+
+# 查看每个版本的校验结论与激活记录
+python3 -m perchcape.release_tool status --root /srv/perchcape/release-root
+
+# 退回前一有效版本
+python3 -m perchcape.release_tool rollback --root /srv/perchcape/release-root
+```
+
+`current` 是原子切换的符号链接。发布前对发布包做闭包校验：清单摘要、清单
+列出的文件集合、逐文件摘要、每份档案引用的原快照都必须在包内，且用包内的
+原快照复算必须得到包内的历史结果。上述任一项失败时 `current` 保持不动，旧
+证据继续可查；需要换版本时用 `rollback`，它会重新校验目标版本后再切换。
+
+只读实例的接口是主实例接口的只读子集，另外多出两个导出入口：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `release` | 当前提供的版本标识、清单与校验结论 |
+| GET | `evidence` | 汇总导出，含全部档案、原快照、摘要与复算结果 |
+| GET | `rehearsals/{id}/evidence` | 单份可离线复算的合规证据 |
+
+写入类请求（`POST snapshots`、`POST rehearsals` 等）返回 `405`。只读实例的
+`rehearsals` 列表只包含当前发布版本内的档案；未采纳的新档案返回 `404`。
+下载的合规证据可用 `python3 -m perchcape.release_tool verify-export --file
+<下载文件>` 在离线环境重新复算。
+
+`deploy/` 提供两个实例的 systemd 单元、环境变量文件与容器编排，`deploy/README.md`
+说明发布成功的判定。
+
 ## 验证
 
 ```bash
 python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
+sh deploy/verify-release
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive`、`web` 或 `release`。`release` 会启动一个主实例和一个只读实例，验证新建档案在主实例产生、辅助实例分批采纳、只读班组导出并复算合规证据、不完整的发布包被拒绝且旧证据继续可查、以及退回前一有效版本。正式自动化测试套件留待后续。

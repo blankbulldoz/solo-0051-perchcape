@@ -53,6 +53,10 @@
     {
       "workflow_id": "web",
       "command": "python3 -m perchcape --quick web"
+    },
+    {
+      "workflow_id": "release",
+      "command": "python3 -m perchcape --quick release"
     }
   ]
 }

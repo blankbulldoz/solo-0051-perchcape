@@ -134,7 +134,12 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'web', 'release') if kind == 'all' else (kind,)
+    if 'release' in names:
+        from .deployment_check import run
+        with TemporaryDirectory(prefix='perchcape-release-') as directory:
+            print(json.dumps({'workflow': 'release', 'result': run(directory)}, ensure_ascii=False))
+        names = tuple(name for name in names if name != 'release')
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

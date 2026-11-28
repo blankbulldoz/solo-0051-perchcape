@@ -1,0 +1,9 @@
+#!/bin/sh
+# 一次发布 / 回退的运维演练。无第三方依赖，使用临时目录。
+#
+#   sh deploy/verify-release
+#
+# 输出每步的判定结果；任何断言失败即退出非零。
+set -eu
+cd "$(dirname "$0")/.."
+exec python3 -m perchcape.deployment_check

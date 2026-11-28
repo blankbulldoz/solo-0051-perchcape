@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>栖岬 · 只读交接</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/readonly.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <span class="brand"><span class="brand-mark" aria-hidden="true">岬</span>栖岬</span>
+    <span class="header-caption">只读交接实例</span>
+    <a class="history-link" href="#evidence">已发布证据 <span aria-hidden="true">↗</span></a>
+  </header>
+  <main class="workspace">
+    <div class="heading">
+      <div><p class="eyebrow">KUBERNETES / 维护交接</p><h1>旧预演查阅</h1></div>
+      <p id="release-label" class="snapshot-label" aria-live="polite">正在核对发布</p>
+    </div>
+    <p id="notice" role="status"></p>
+    <div class="working-area">
+      <section class="topology" aria-labelledby="topology-title">
+        <div class="section-head"><h2 id="topology-title">撤离前节点拓扑</h2><span class="legend">余量 / CPU 毫核</span></div>
+        <div id="nodes" class="zones"></div>
+      </section>
+      <section class="results" aria-labelledby="results-title">
+        <div class="section-head"><h2 id="results-title">波次记录</h2><span id="result-badge" class="badge">待选择</span></div>
+        <p id="summary" class="summary">从下方已发布证据中选择一份档案。</p>
+        <p id="binding" class="summary"></p>
+        <ol id="result"></ol>
+      </section>
+      <section class="tools" aria-labelledby="checks-title">
+        <div class="section-head"><h2 id="checks-title">快照核对</h2></div>
+        <p class="summary">本实例只读：没有导入、比对或预演入口，只能查看发布包内的原快照、结果与复算证据。</p>
+        <div id="snapshots" class="evidence-row"></div>
+        <details id="checks" hidden><summary>核对详情</summary><pre id="check-result"></pre></details>
+      </section>
+      <section id="evidence" class="tools" aria-labelledby="evidence-title">
+        <div class="section-head"><h2 id="evidence-title">已发布证据</h2><span id="release-id" class="legend"></span></div>
+        <div id="evidence-list"></div>
+        <p id="replay-result" role="status"></p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

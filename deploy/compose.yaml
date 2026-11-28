@@ -1,0 +1,46 @@
+services:
+  primary:
+    build: ..
+    command:
+      - python3
+      - -m
+      - perchcape
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8768"
+      - --state-dir
+      - /data/primary
+    volumes:
+      - primary-state:/data/primary
+    ports:
+      - "127.0.0.1:8768:8768"
+    restart: unless-stopped
+
+  readonly:
+    build: ..
+    command:
+      - python3
+      - -m
+      - perchcape
+      - --readonly-release
+      - /data/release
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8769"
+    volumes:
+      # 发布根只读挂载：辅助实例无法写入，也无法看到主实例状态目录。
+      - release-root:/data/release:ro
+    ports:
+      - "127.0.0.1:8769:8769"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  primary-state:
+  release-root:
