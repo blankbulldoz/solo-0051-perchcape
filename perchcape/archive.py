@@ -18,12 +18,13 @@ class Archive:
             raise IntegrityError('快照内容摘要与引用不同')
         return snapshot.read(raw)
 
-    def record(self, key, plan, pressure):
+    def record(self, key, plan, pressure, grants=None):
         base = self.input(key)
         waves = scenario.read(plan, base)
         stress = scenario.pressure(pressure, base)
-        inputs = dict(snapshot=base.id, waves=waves, pressure=stress, ruleset=RULESET)
-        payload = dict(inputs=inputs, result=rehearsal.simulate(base, waves, stress))
+        applied = scenario.authorizations(grants or {}, base)
+        inputs = dict(snapshot=base.id, waves=waves, pressure=stress, ruleset=RULESET, applied=applied)
+        payload = dict(inputs=inputs, result=rehearsal.simulate(base, waves, stress, applied))
         identity = fingerprint(payload)
         self.store.put('rehearsals', identity, payload)
         return {'id': identity, **payload}
@@ -44,5 +45,6 @@ class Archive:
         if inputs['ruleset'] != RULESET:
             raise IntegrityError('预演使用了不同的规则版本')
         snapshot_used = self.input(inputs['snapshot'])
-        result = rehearsal.simulate(snapshot_used, inputs['waves'], inputs['pressure'])
+        result = rehearsal.simulate(snapshot_used, inputs['waves'], inputs['pressure'],
+                                    inputs.get('applied', ()))
         return {'id': key, 'matches': result == record['result'], 'result': result}

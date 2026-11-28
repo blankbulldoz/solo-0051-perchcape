@@ -27,13 +27,26 @@ python3 -m perchcape --port 8768
 | GET | `snapshots/{id}` | 读取已冻结快照 |
 | POST | `inspect` | `{snapshot, pressure?, pod?}`，读容量、预算或指定 Pod 的替身候选 |
 | POST | `compare` | `{left, right}`，比较快照增删、变更及重建 |
-| POST | `rehearsals` | `{snapshot, waves, pressure?}`，逐波试算并保存证据 |
+| POST | `rehearsals` | `{snapshot, waves, pressure?, storage?}`，逐波试算并保存证据 |
 | GET | `rehearsals` | 档案摘要列表 |
 | GET | `rehearsals/{id}` | 输入及结果 |
 | GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
 
-`waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+`waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。`storage` 示例 `{"grants":[{"volume":"estuary/soundings","zone":"河西"}]}`，表示假定该卷已允许在该区挂载，用于复核建议。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+
+### 存储解锁建议
+
+当整波因卷区无法落位时，`blocker.storage` 说明要让本波可落位所需的最少存储授权，而不只是逐节点列出冲突卷。
+
+- `recommended.changes`：每项是 `{volume, zone, pods}`，即“允许该卷在该区挂载”，并列出因此获得可达节点的 Pod。多组 Pod 共用一块卷时只记一次变更，`pods` 会同时列出它们。
+- `recommended.authorizations`：可直接回传给 `rehearsals.storage.grants` 的授权集合，包含此前已生效的部分，用于试算验证。
+- `recommended.targets` / `recommended.moves`：按这组授权实际走完本波时的落点与迁移，和复算结果一致。
+- `alternatives`：同样大小的等价备选授权，例如另一块卷换个区也能解锁。
+- `unreachable`：无论怎样放宽卷都仍不能使用的目标节点及其余留理由（污点、容量、选择器、停调度），以及任何授权都救不回的 Pod。
+- `policy`：试算上限（变更数、备选数、已考察组合）以及是否被截断。截断时建议可能不是全局最少。
+
+`inspect` 对无法安置的带卷 Pod 也返回同样的 `storage` 建议。工作台在阻断详情里展开建议，并提供“按此授权复算本波”按钮：它带着 `authorizations` 重新发起预演，成功的复算会作为新档案保留。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 

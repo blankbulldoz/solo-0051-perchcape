@@ -3,9 +3,17 @@ from .capacity import NodeCapacity
 from .pods import request
 
 
-def assign(snapshot, branch, moving, reserves):
+def prepare(state, targets, moving):
+    """Return a rehearsable branch: targets closed, moving replicas withdrawn."""
+    branch = state.branch(targets)
+    for key in moving:
+        del branch.replicas[key]
+    return branch
+
+
+def assign(snapshot, branch, moving, reserves, volumes=None):
     nodes = snapshot.by('nodes')
-    volumes = snapshot.by('volumes')
+    volumes = snapshot.by('volumes') if volumes is None else volumes
     workloads = snapshot.by('workloads')
     node_capacity = NodeCapacity(nodes, branch.replicas.values(), reserves)
 
@@ -23,7 +31,7 @@ def assign(snapshot, branch, moving, reserves):
         rows = options(replica)
         fits = [row['node'] for row in rows if row['eligible']]
         if not fits:
-            return [], dict(code='no_placement', pod=key, candidates=rows, attempted=moves)
+            return moves, dict(code='no_placement', pod=key, candidates=rows, attempted=moves)
 
         def preference(name):
             free = node_capacity.available(name)

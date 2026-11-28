@@ -1,4 +1,4 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, changeLines, rehearsal } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
@@ -87,8 +87,33 @@ async function submit() {
   el('result-badge').textContent = statusLabel[result.status];
   el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖`;
   topology(el('nodes'), census.nodes);
-  rehearsal(el('result'), result);
+  rehearsal(el('result'), result, verify);
   await archiveList(record.id);
+}
+
+async function verify(grants, button) {
+  button.disabled = true;
+  try {
+    const raw = base;
+    const waves = Array.from(el('waves').children).map(row => {
+      const [nodes, wait] = row.querySelectorAll('input');
+      return {nodes:words(nodes.value), wait:Number(wait.value)};
+    });
+    const stress = pressure();
+    const record = await http('rehearsals', {snapshot:raw.id, waves, pressure:stress, storage:{grants}});
+    if (raw.id !== base.id) return;
+    const { result } = record;
+    el('result-badge').dataset.state = result.status;
+    el('result-badge').textContent = statusLabel[result.status];
+    el('summary').textContent = `按存储授权复算 · 第 ${result.end_minute} 分钟 · ${result.status === 'completed' ? '整波可推进' : '仍有阻断'}`;
+    rehearsal(el('result'), result, verify);
+    el('notice').textContent = result.status === 'completed'
+      ? `按建议授权后本波可完成，证据 ${record.id.slice(0,16)} 已归档。`
+      : '按该组授权复算后本波仍被阻断，请查看新理由。';
+    await archiveList(record.id);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 async function archiveList(latest) {
@@ -129,7 +154,18 @@ handle(el('list'),'click',() => archiveList());
 handle(el('inspect-form'),'submit',async () => {
   const view = await http('inspect',{snapshot:base.id,pod:el('pod').value,pressure:pressure()});
   topology(el('nodes'),view.nodes);
-  showCheck(candidateLines(view.candidates));
+  const lines = [candidateLines(view.candidates)];
+  if (view.storage) {
+    const { recommended, alternatives, unreachable } = view.storage;
+    if (recommended) {
+      lines.push('', `最少 ${recommended.changes.length} 项存储变更：`, ...changeLines(recommended.changes));
+      for (const option of alternatives) lines.push(`备选：${changeLines(option.changes).join('；')}`);
+    } else {
+      lines.push('', '放宽存储授权也无法安置该 Pod。');
+    }
+    if (unreachable.pods.length) lines.push(`任何授权都无法安置 ${unreachable.pods.join('、')}。`);
+  }
+  showCheck(lines.join('\n'));
 });
 handle(el('compare-form'),'submit',async () => {
   const diff = await http('compare',{left:base.id,right:el('other').value.trim()});

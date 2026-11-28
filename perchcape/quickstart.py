@@ -35,6 +35,50 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
+def storage_wave(client, original):
+    """Check the storage advice and prove a replay with its grants completes."""
+    variant = deepcopy(original)
+    variant['budgets'] = [dict(namespace='estuary', name='floor', selector={}, max_unavailable=100)]
+    variant['volumes'].append(dict(namespace='estuary', name='echoes', zones=['河西']))
+    for pod in variant['pods']:
+        if pod['name'] in ('beacon-0', 'beacon-1'):
+            pod['volumes'] = ['soundings', 'echoes']
+    frozen = client.request('snapshots', variant)['id']
+    plan = dict(snapshot=frozen, pressure={}, waves=[dict(nodes=['gull-ink', 'gull-sand'], wait=0)])
+
+    blocked = client.request('rehearsals', plan)['result']['waves'][0]
+    require(blocked['blocker']['code'] == 'no_placement' and blocked['blocker'].get('storage'),
+            '卷阻断未给出解锁建议')
+    advice = blocked['blocker']['storage']
+    require(advice['minimal_changes'] == 1 and advice['alternatives'], '未给出最少变更及等价备选')
+    recommended = advice['recommended']
+    shared = {pod for change in recommended['changes'] for pod in change['pods']}
+    require(shared == {'estuary/beacon-0', 'estuary/beacon-1'}, '共用卷未合并为一次授权')
+
+    verified = client.request('rehearsals', plan | dict(storage=dict(grants=recommended['authorizations'])))
+    wave = verified['result']['waves'][0]
+    require(wave['status'] == 'completed' and [(m['pod'], m['to_node']) for m in wave['moves']]
+            == [(m['pod'], m['to_node']) for m in recommended['moves']], '复算未按建议走完本波')
+    require(client.request(f'rehearsals/{verified["id"]}/replay')['matches'], '带授权的证据不可复算')
+
+    stranded = deepcopy(variant)
+    for pod in stranded['pods']:
+        if pod['name'] == 'beacon-0':
+            pod['node_selector'] = {'pool': 'abyss'}
+    stranded_id = client.request('snapshots', stranded)['id']
+    hopeless = client.request('rehearsals', plan | dict(snapshot=stranded_id))['result']['waves'][0]['blocker']
+    require(hopeless['storage']['recommended'] is None
+            and 'estuary/beacon-0' in hopeless['storage']['unreachable']['pods'],
+            '无法解锁的目标未单独说明')
+    require(any('taints' in {reason['code'] for reason in row['reasons']}
+                for row in hopeless['storage']['unreachable']['nodes']),
+            '无法解锁的节点未保留非卷理由')
+    bad = client.request('rehearsals', plan | dict(storage=dict(grants=[dict(volume='estuary/ghost', zone='河东')])), 400)
+    require('未知卷' in bad['error'], '授权未校验卷引用')
+    return dict(changes=recommended['changes'], alternatives=len(advice['alternatives']),
+                verified=wave['status'], unreachable=hopeless['storage']['unreachable']['pods'])
+
+
 def explore(client, kind):
     original = client.request('example')
     snapshot = client.request('snapshots', original)
@@ -81,7 +125,7 @@ def explore(client, kind):
         if kind == 'volume':
             codes = {reason['code'] for reason in fits['tern-reed']['reasons']}
             require('volume_zone' in codes and 'resources' not in codes and fits['heron-shale']['eligible'], '卷区阻断错误')
-            return [fits['tern-reed'], fits['heron-shale']]
+            return [fits['tern-reed'], fits['heron-shale'], storage_wave(client, original)]
         normal_fits = {row['node']: row['eligible'] for row in normal['candidates']}
         require(normal_fits['gull-sand'] and not fits['gull-sand']['eligible'], '候选未随容量变化')
         return list(fits.values())
@@ -99,7 +143,20 @@ def explore(client, kind):
                 and blocked['waves'][1]['status'] == 'skipped', '未撤销未完成的波次')
         pinned = plan(dict(nodes=['rail-mist']))['result']
         require(pinned['waves'][0]['blocker']['code'] == 'pinned_pod', '固定 Pod 应阻断维护')
-        return dict(allowed=allowed['waves'][0], blocker=blocked['waves'][0]['blocker']['code'], pinned=pinned['status'])
+        insist = deepcopy(original)
+        for pod in insist['pods']:
+            if pod['name'] in ('beacon-0', 'sounder-0'):
+                del pod['volumes']
+        for node in insist['nodes']:
+            if node['zone'] == '河西':
+                node['taints'] = ['dedicated']
+        insist_key = client.request('snapshots', insist)['id']
+        bare = client.request('rehearsals', dict(
+            snapshot=insist_key, pressure={'reserves': {'gull-sand': {'cpu': 1900}, 'heron-shale': {'cpu': 1900}}},
+            waves=[dict(nodes=['gull-ink'], wait=0)]))['result']['waves'][0]['blocker']
+        require(bare['code'] == 'no_placement' and 'storage' not in bare, '无卷阻断不应附带存储建议')
+        return dict(allowed=allowed['waves'][0], blocker=blocked['waves'][0]['blocker']['code'],
+                    pinned=pinned['status'], storage=blocked['waves'][0]['blocker'].get('storage') is not None)
     if kind == 'plan':
         early = plan(first, second | {'wait': 3})['result']
         timely = plan(first, second)['result']

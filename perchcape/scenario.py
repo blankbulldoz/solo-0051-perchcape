@@ -1,5 +1,5 @@
 from .errors import InputError
-from .fields import array, integer, obj, texts
+from .fields import array, integer, obj, text, texts
 from .resources import Resources
 
 
@@ -47,3 +47,30 @@ def pressure(raw, snapshot):
 
 def reservations(stress):
     return {name: Resources(**value) for name, value in stress['reserves'].items()}
+
+
+def authorizations(raw, snapshot):
+    """Read storage grants used to test a storage suggestion."""
+    data = obj(raw, '存储授权')
+    unknown = set(data) - {'grants'}
+    if unknown:
+        raise InputError(f'存储授权含未知字段 {", ".join(sorted(unknown))}')
+    volumes = snapshot.by('volumes')
+    known_zones = {node['zone'] for node in snapshot.data['nodes']}
+    grants = []
+    for value in array(data.get('grants', []), '存储授权列表'):
+        grant = obj(value, '存储授权')
+        extra = set(grant) - {'volume', 'zone'}
+        if extra:
+            raise InputError(f'存储授权含未知字段 {", ".join(sorted(extra))}')
+        volume = text(grant.get('volume'), '授权卷')
+        zone = text(grant.get('zone'), '授权卷区')
+        namespace, _, name = volume.partition('/')
+        if not namespace or not name or '/' in name or f'{namespace}/{name}' not in volumes:
+            raise InputError(f'存储授权引用未知卷 {volume}')
+        if zone not in known_zones:
+            raise InputError(f'存储授权引用未知卷区 {zone}')
+        grants.append(dict(volume=volume, zone=zone))
+    if len({(grant['volume'], grant['zone']) for grant in grants}) != len(grants):
+        raise InputError('存储授权不能重复')
+    return sorted(grants, key=lambda grant: (grant['volume'], grant['zone']))
