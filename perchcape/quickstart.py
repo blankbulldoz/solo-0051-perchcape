@@ -105,6 +105,29 @@ def explore(client, kind):
         timely = plan(first, second)['result']
         require(early['status'] == 'blocked' and timely['status'] == 'completed', '替身回暖应改变下一波可用性')
         return dict(early=early['waves'][1]['blocker'], recovered=timely['waves'][1]['recovered'])
+    if kind == 'advice':
+        blocked_plan = plan(first, second | {'wait': 3})
+        identity = blocked_plan['id']
+        require(blocked_plan['result']['status'] == 'blocked', '拆波建议需要一个阻断档案')
+        advice = client.request(f'rehearsals/{identity}/advice?max_extra_waves=2')
+        require(advice['status'] == 'blocked' and advice['options'], '阻断档案未给出可重试方案')
+        option = advice['options'][0]
+        require(option['node_order_preserved'] and option['extra_waves'] == 0
+                and option['end_minute'] == 4, '等待救援方案的波次或完成时刻错误')
+        retry = client.request('rehearsals', dict(snapshot=key, waves=option['revised_plan']))
+        require(retry['result']['status'] == 'completed', '建议案独立预演未完成')
+        replay = client.request(f'rehearsals/{identity}/replay')
+        require(replay['matches'] and replay['result']['status'] == 'blocked', '原失败档案必须仍可按原输入复算')
+        hard = plan(dict(nodes=['gull-ink', 'heron-shale'], wait=0))
+        no_split = client.request(f'rehearsals/{hard["id"]}/advice?max_extra_waves=2')
+        require(not no_split['options'] and no_split['reason'] == 'searched', '不可拆的预算阻断应返回空前沿')
+        stress = {'reserves': {'gull-sand': {'cpu': 1900}, 'heron-shale': {'cpu': 1900}}}
+        placement = client.request('advice', dict(snapshot=key,
+                                    waves=[first, second], pressure=stress, max_extra_waves=2))
+        require(placement['placement_only'] and not placement['waiting_can_help'],
+                '纯落位阻断不应提示等待救援')
+        return dict(options=len(advice['options']), retry=retry['result']['status'],
+                    infeasible=len(no_split['options']), placement_only=placement['placement_only'])
     if kind == 'risk':
         unhealthy = plan(first, stress=dict(offline=['heron-shale']))['result']
         unavailable = plan(first, stress=dict(offline=['gull-ink']))['result']
@@ -134,7 +157,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'advice', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

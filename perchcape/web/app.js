@@ -1,4 +1,4 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, rehearsal, advicePanel } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
@@ -62,6 +62,8 @@ async function load(raw, demo = false) {
   if (demo) addWave('gull-sand', 4);
   el('offline').value = el('reserve').value = '';
   el('result').replaceChildren();
+  el('advice-section').hidden = true;
+  el('advice-body').replaceChildren();
   el('result-badge').textContent = '待预演';
   delete el('result-badge').dataset.state;
   el('summary').textContent = '运行预演后查看落位、可用性预算和替身回暖时间。';
@@ -89,6 +91,20 @@ async function submit() {
   topology(el('nodes'), census.nodes);
   rehearsal(el('result'), result);
   await archiveList(record.id);
+  el('advice-section').hidden = result.status !== 'blocked';
+  if (result.status === 'blocked') await requestAdvice(waves, stress, record.id);
+}
+
+async function requestAdvice(waves, stress, rehearsalId) {
+  const maxExtra = Number(el('max-extra').value);
+  const advice = await http(`rehearsals/${rehearsalId}/advice?max_extra_waves=${maxExtra}`);
+  advicePanel(el('advice-body'), advice, {
+    retry: async plan => {
+      el('waves').replaceChildren();
+      plan.forEach(wave => addWave(wave.nodes.join(' '), wave.wait));
+      await submit();
+    },
+  });
 }
 
 async function archiveList(latest) {
@@ -102,6 +118,19 @@ async function archiveList(latest) {
     put(row,'code',id.slice(0,16)).title = id;
     const bundle = put(row,'a','下载证据');
     bundle.href = `/api/perchcape/rehearsals/${id}/bundle`;
+    const adviceButton = put(row,'button','拆波建议');
+    handle(adviceButton,'click',async () => {
+      const limit = Number(el('max-extra').value);
+      const advice = await http(`rehearsals/${id}/advice?max_extra_waves=${limit}`);
+      el('advice-section').hidden = false;
+      advicePanel(el('advice-body'), advice, {
+        retry: async plan => {
+          el('waves').replaceChildren();
+          plan.forEach(wave => addWave(wave.nodes.join(' '), wave.wait));
+          await submit();
+        },
+      });
+    });
     const button = put(row,'button','复算');
     handle(button,'click',async () => {
       const replay = await http(`rehearsals/${id}/replay`);

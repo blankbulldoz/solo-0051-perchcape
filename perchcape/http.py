@@ -2,7 +2,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from .api import PREFIX
 from .canonical import encode
@@ -38,7 +38,9 @@ class Handler(BaseHTTPRequestHandler):
             raise InputError('JSON 无法解析') from exc
 
     def handle_request(self):
-        path = urlsplit(self.path).path
+        parts = urlsplit(self.path)
+        path = parts.path
+        query = {key: values[-1] for key, values in parse_qs(parts.query).items()}
         try:
             if self.command == 'GET' and path in STATIC:
                 name, mime = STATIC[path]
@@ -47,7 +49,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise MissingError('页面不存在')
             route = path[len(PREFIX):]
             payload = self.content() if self.command == 'POST' else None
-            result = self.server.api.route(self.command, route, payload)
+            result = self.server.api.route(self.command, route, payload, query)
             download = None
             if route.endswith('/bundle'):
                 download = f'perchcape-{result["evidence"]["id"][:12]}.json'

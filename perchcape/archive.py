@@ -1,7 +1,6 @@
-from . import RULESET, rehearsal, scenario, snapshot
+from . import RULESET, advisor, rehearsal, scenario, snapshot
 from .canonical import fingerprint
 from .errors import IntegrityError
-
 
 class Archive:
     def __init__(self, store):
@@ -46,3 +45,22 @@ class Archive:
         snapshot_used = self.input(inputs['snapshot'])
         result = rehearsal.simulate(snapshot_used, inputs['waves'], inputs['pressure'])
         return {'id': key, 'matches': result == record['result'], 'result': result}
+
+    def advise(self, key, waves, pressure, max_extra):
+        base = self.input(key)
+        plan = scenario.read({'waves': waves}, base)
+        stress = scenario.pressure(pressure, base)
+        limit = advisor.parse_limit(max_extra)
+        report = advisor.advise(base, plan, stress, limit)
+        return dict(snapshot=base.id, pressure=stress, **report)
+
+    def advise_record(self, key, max_extra):
+        """Recompute split advice from the exact inputs of a stored failure."""
+        record = self.get(key)
+        inputs = record['inputs']
+        if inputs['ruleset'] != RULESET:
+            raise IntegrityError('预演使用了不同的规则版本')
+        base = self.input(inputs['snapshot'])
+        limit = advisor.parse_limit(max_extra)
+        report = advisor.advise(base, inputs['waves'], inputs['pressure'], limit)
+        return dict(snapshot=base.id, rehearsal=key, pressure=inputs['pressure'], **report)

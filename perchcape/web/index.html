@@ -45,6 +45,15 @@
           <p id="summary" class="summary">运行预演后查看落位、可用性预算和替身回暖时间。</p>
           <ol id="result"></ol>
         </section>
+        <section id="advice-section" class="results advice" aria-labelledby="advice-title" hidden>
+          <div class="section-head">
+            <h2 id="advice-title">阻断旁的拆波建议</h2>
+            <label class="limit-control">最多新增波次
+              <input id="max-extra" type="number" min="0" max="8" value="2">
+            </label>
+          </div>
+          <div id="advice-body"></div>
+        </section>
         <section class="tools" aria-labelledby="tools-title">
           <div class="section-head"><h2 id="tools-title">快照核对</h2></div>
           <form id="inspect-form" class="inline-form">

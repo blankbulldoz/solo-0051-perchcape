@@ -34,5 +34,9 @@ class State:
     def branch(self, targets):
         return replace(self, replicas=copy(self.replicas), drained=self.drained | set(targets))
 
+    def clone(self):
+        return replace(self, replicas=copy(self.replicas), offline=set(self.offline),
+                       drained=set(self.drained))
+
     def is_ready(self, replica):
         return replica.node not in self.offline and replica.ready(self.minute)
