@@ -1,8 +1,9 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, rehearsal, recovery, recoverySummary, recoveryTopology } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
 let base;
+let latest;
 
 async function http(route, body) {
   const options = body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)};
@@ -83,6 +84,10 @@ async function submit() {
   ]);
   if (active !== base.id) return;
   const { result } = record;
+  latest = record;
+  el('recovery-result').replaceChildren();
+  el('recovery-notice').textContent = '';
+  el('reopened').value = el('unrecoverable').value = '';
   el('result-badge').dataset.state = result.status;
   el('result-badge').textContent = statusLabel[result.status];
   el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖`;
@@ -134,6 +139,27 @@ handle(el('inspect-form'),'submit',async () => {
 handle(el('compare-form'),'submit',async () => {
   const diff = await http('compare',{left:base.id,right:el('other').value.trim()});
   showCheck(JSON.stringify(diff.changes,null,2));
+});
+handle(el('recovery-form'),'submit',async () => {
+  if (!latest) throw new Error('请先运行一次预演，再生成恢复预演');
+  const completed = latest.result.waves.filter(wave => wave.status === 'completed');
+  if (!completed.length) throw new Error('该预演没有已完成的波次，没有可恢复的副本');
+  el('recovery-notice').textContent = '';
+  const reopened = words(el('reopened').value);
+  const unrecoverable = words(el('unrecoverable').value);
+  if (!reopened.length && !unrecoverable.length) throw new Error('请至少标注一个已重新开放或无法恢复的原节点');
+  const record = await http('recoveries',{source:latest.id,reopened,unrecoverable});
+  el('recovery-notice').textContent = `${record.id.slice(0,16)} · ${recoverySummary(record.result)}`;
+  recovery(el('recovery-result'), record.result);
+  const details = put(el('recovery-result'),'li','','wave-meta');
+  const block = put(details,'details','');
+  put(block,'summary','回迁后拓扑与实例分类');
+  put(block,'pre',recoveryTopology(record.result.topology));
+  const gone = put(block,'p',`原实例已消失：${record.result.disappeared.map(item => `${item.pod}（原在 ${item.node}，最后于 ${item.last_node} 第 ${item.generation} 代）`).join('、') || '无'}`, 'wave-meta');
+  gone.title = record.result.disappeared.map(item => item.uid).join('\n');
+  const kept = put(block,'p',`当前替身被保留：${record.result.replacements.map(item => `${item.pod}（${item.node}，第 ${item.generation} 代）`).join('、') || '无'}`, 'wave-meta');
+  const back = put(block,'p',`回迁后新实例：${record.result.restored.map(item => `${item.pod}（${item.node}，第 ${item.generation} 代）`).join('、') || '无'}`, 'wave-meta');
+  if (record.result.restored.length) back.title = '回到原节点的副本均为新代次，并非原实例复活';
 });
 Promise.all([http('example').then(raw => load(raw,true)),archiveList()]).catch(err => {
   el('notice').textContent = err.message;

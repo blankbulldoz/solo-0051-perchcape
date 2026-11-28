@@ -1,6 +1,7 @@
-from . import RULESET, rehearsal, scenario, snapshot
+from . import RULESET, rehearsal, recovery, scenario, snapshot
 from .canonical import fingerprint
-from .errors import IntegrityError
+from .errors import InputError, IntegrityError
+from .rehearsal import execute
 
 
 class Archive:
@@ -46,3 +47,33 @@ class Archive:
         snapshot_used = self.input(inputs['snapshot'])
         result = rehearsal.simulate(snapshot_used, inputs['waves'], inputs['pressure'])
         return {'id': key, 'matches': result == record['result'], 'result': result}
+
+    def recover(self, key, plan):
+        """Rehearse a partial reverse from the completed waves of one archived rehearsal."""
+        record = self.get(key)
+        inputs = record['inputs']
+        if inputs['ruleset'] != RULESET:
+            raise IntegrityError('预演使用了不同的规则版本')
+        if not any(wave['status'] == 'completed' for wave in record['result']['waves']):
+            raise InputError('该预演没有已完成的波次，没有可恢复的副本')
+        snapshot_used = self.input(inputs['snapshot'])
+        state, source = execute(snapshot_used, inputs['waves'], inputs['pressure'])
+        request = recovery.read(plan)
+        result = recovery.simulate(snapshot_used, state, source,
+                                   scenario.reservations(inputs['pressure']), request)
+        payload = dict(source=key, inputs=request, result=result)
+        identity = fingerprint(payload)
+        self.store.put('recoveries', identity, payload)
+        return {'id': identity, **payload}
+
+    def load_recovery(self, key):
+        payload = self.store.get('recoveries', key)
+        if fingerprint(payload) != key:
+            raise IntegrityError('恢复预演档案摘要与引用不同')
+        return {'id': key, **payload}
+
+    def replay_recovery(self, key):
+        payload = self.load_recovery(key)
+        result = self.recover(payload['source'], payload['inputs'])
+        return {'id': key, 'matches': result['id'] == key and result['result'] == payload['result'],
+                'result': result['result']}

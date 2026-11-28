@@ -5,7 +5,7 @@ from .timeline import pending
 from .wave import rehearse
 
 
-def simulate(snapshot, waves, stress):
+def execute(snapshot, waves, stress):
     state = State.from_snapshot(snapshot, stress['offline'])
     reserves = scenario.reservations(stress)
     results = []
@@ -17,6 +17,11 @@ def simulate(snapshot, waves, stress):
             state, result = rehearse(snapshot, state, wave, reserves)
             blocked = result['status'] == 'blocked'
         results.append({'index': index} | result)
-    return dict(ruleset=RULESET, status='blocked' if blocked else 'completed', waves=results,
-                drained=sorted(state.drained), end_minute=state.minute, pending=pending(state),
-                availability=check(snapshot.data['budgets'], snapshot.by('workloads'), state, ()))
+    outcome = dict(ruleset=RULESET, status='blocked' if blocked else 'completed', waves=results,
+                   drained=sorted(state.drained), end_minute=state.minute, pending=pending(state),
+                   availability=check(snapshot.data['budgets'], snapshot.by('workloads'), state, ()))
+    return state, outcome
+
+
+def simulate(snapshot, waves, stress):
+    return execute(snapshot, waves, stress)[1]

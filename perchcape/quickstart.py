@@ -121,6 +121,48 @@ def explore(client, kind):
                 '历史档案不一致或不可复算')
         client.request(f'rehearsals/{"b" * 64}/bundle', status=404)
         return {'id': identity, 'matches': replay['matches']}
+    if kind == 'recovery':
+        report = plan(first, second)
+        partial = client.request('recoveries', dict(source=report['id'], reopened=['gull-ink'],
+                                                    unrecoverable=['gull-sand']))
+        result = partial['result']
+        moved = [step['pod'] for step in result['steps']]
+        kept = {entry['pod']: entry['code'] for entry in result['retained']}
+        # Only the non-surviving ready copy can return; the ready copy is held back by budgets.
+        require(moved == ['estuary/sounder-0'] and kept['estuary/beacon-0'] == 'budget'
+                and kept['estuary/beacon-1'] == 'node_unrecoverable'
+                and result['status'] == 'partial' and result['topology']['drained'] == ['gull-sand'],
+                '部分恢复未按预算或节点状态收敛')
+        # The same inputs reproduce the same evidence without the original rehearsal.
+        replay = client.request(f'recoveries/{partial["id"]}/replay')
+        again = client.request('recoveries', dict(source=report['id'], reopened=['gull-ink'],
+                                                 unrecoverable=['gull-sand']))
+        require(replay['matches'] and replay['id'] == partial['id'] == again['id']
+                and client.request(f'recoveries/{partial["id"]}')['source'] == report['id'],
+                '恢复预演不可独立复算')
+        # Reopening both nodes returns the copies that do not starve a budget.
+        full = client.request('recoveries', dict(source=report['id'],
+                                                 reopened=['gull-ink', 'gull-sand']))['result']
+        require(full['topology']['drained'] == [] and len(full['steps']) == 2
+                and {item['instance'] for item in full['topology']['replicas']} == {'original', 'replacement', 'restored'}
+                and [entry['pod'] for entry in full['retained']] == ['estuary/beacon-0'],
+                '全量恢复的新实例未与替身区分')
+        # A rehearsal whose later wave was cancelled still exposes its completed moves.
+        stopped = plan(first, second | {'wait': 3})
+        require(stopped['result']['status'] == 'blocked', '未完成预演缺少阻断')
+        stopped_recovery = client.request('recoveries', {'source': stopped['id'], 'reopened': ['gull-ink']})
+        require(stopped_recovery['result']['source']['completed_waves'] == [1]
+                and [step['pod'] for step in stopped_recovery['result']['steps']]
+                == ['estuary/beacon-0', 'estuary/sounder-0'],
+                '半途取消的预演未按已完成波次生成恢复')
+        # A rehearsal with no completed wave has nothing to reverse.
+        nothing = plan(dict(nodes=['rail-mist']))
+        client.request('recoveries', {'source': nothing['id'], 'reopened': ['gull-ink']}, 400)
+        client.request('recoveries', {'source': report['id'], 'reopened': ['tern-reed']}, 400)
+        return {'id': partial['id'], 'status': result['status'], 'steps': moved, 'retained': kept,
+                'disappeared': sorted(entry['pod'] for entry in result['disappeared']),
+                'restored': sorted(entry['pod'] for entry in result['restored']),
+                'matches': replay['matches']}
     if kind == 'web':
         html = client.request('/', api=False)
         client.request('/app.js', api=False)
@@ -134,7 +176,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'recovery', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

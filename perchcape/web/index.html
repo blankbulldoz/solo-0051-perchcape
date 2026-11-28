@@ -60,6 +60,17 @@
           <div id="evidence-list"></div>
           <p id="replay-result" role="status"></p>
         </section>
+        <section id="recovery" class="tools" aria-labelledby="recovery-title">
+          <div class="section-head"><h2 id="recovery-title">恢复预演</h2><span class="legend">已完成波次的反向步骤</span></div>
+          <p class="summary">从已完成预演出发，标注哪些原节点已重新开放、哪些已无法恢复。只能恢复部分节点时仍给出可安全执行的步骤和剩余拓扑。</p>
+          <form id="recovery-form" class="inline-form">
+            <label for="reopened">已重新开放</label><input id="reopened" placeholder="空格分隔多个节点名">
+            <label for="unrecoverable">无法恢复</label><input id="unrecoverable" placeholder="空格分隔多个节点名">
+            <button>生成恢复预演</button>
+          </form>
+          <ol id="recovery-result"></ol>
+          <p id="recovery-notice" role="status"></p>
+        </section>
       </div>
     </div>
   </main>

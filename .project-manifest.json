@@ -20,6 +20,7 @@
         "plan",
         "risk",
         "archive",
+        "recovery",
         "web"
       ]
     },
@@ -34,7 +35,8 @@
         "perchcape/web/style.css"
       ],
       "consumed_by": [
-        "web"
+        "web",
+        "recovery"
       ]
     },
     {
@@ -176,7 +178,20 @@
         "compare",
         "limits",
         "wave-run",
+        "recovery",
         "archive",
+        "web"
+      ]
+    },
+    {
+      "id": "recovery",
+      "name": "恢复预演",
+      "responsibility": "已完成波次的可安全反向步骤、保留替身与实例分类",
+      "source_paths": [
+        "perchcape/recovery.py"
+      ],
+      "consumed_by": [
+        "recovery",
         "web"
       ]
     }
@@ -386,6 +401,27 @@
         "archive"
       ],
       "verification": "python3 -m perchcape --quick web"
+    },
+    {
+      "id": "recovery",
+      "name": "恢复预演",
+      "entry": "POST recoveries，选择已完成预演并标注重新开放与无法恢复的节点",
+      "success": "只回迁可安全恢复的副本，剩余拓扑区分原实例消失、替身保留与回迁新实例",
+      "failure": "未完成波次或未知节点被拒，最后就绪副本与预算不足的替身留在新落点",
+      "steps": [
+        "按已完成波次逆序逐跳回迁，并以整步预算核对放行",
+        "部分节点不可用时仍给出可独立复演的反向步骤"
+      ],
+      "module_ids": [
+        "transport",
+        "archive",
+        "recovery",
+        "availability",
+        "capacity",
+        "placement",
+        "timeline"
+      ],
+      "verification": "python3 -m perchcape --quick recovery"
     }
   ],
   "complexity": {
@@ -399,7 +435,8 @@
       "time_semantics",
       "resource_lifecycle",
       "versioning_audit",
-      "state_machine"
+      "state_machine",
+      "reverse_recovery"
     ]
   }
 }
