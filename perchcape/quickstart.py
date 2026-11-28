@@ -68,6 +68,74 @@ def explore(client, kind):
         require(result[0]['status'] == 'replaced', '未区分同名复建')
         client.request('compare', dict(left=key, right='a' * 64), 404)
         return result
+    if kind == 'merge':
+        report = plan(first, second)
+        require(report['result']['status'] == 'completed', '父版既定波次应可完成')
+        left_data, right_data = deepcopy(original), deepcopy(original)
+        # 更正甲：beacon-1 改到 tern-reed，sounder-0 加标签，beacon 回暖改为 3 分钟。
+        for pod in left_data['pods']:
+            if pod['name'] == 'beacon-1':
+                pod['node'] = 'tern-reed'
+            if pod['name'] == 'sounder-0':
+                pod['labels']['note'] = 'a-side'
+        # 更正乙：删除 tern-reed（其 Pod 迁往 heron-shale），放宽卷区，sounder-0 提额，回暖改为 2 分钟。
+        right_data['nodes'] = [node for node in right_data['nodes'] if node['name'] != 'tern-reed']
+        for pod in right_data['pods']:
+            if pod['name'] in ('sounder-1', 'relay-0'):
+                pod['node'] = 'heron-shale'
+            if pod['name'] == 'sounder-0':
+                pod['request']['cpu'] = 500
+        right_data['volumes'][0]['zones'] = ['河东', '河西']
+        for data, warmup in ((left_data, 3), (right_data, 2)):
+            next(w for w in data['workloads'] if w['name'] == 'beacon')['warmup'] = warmup
+        left_id = client.request('snapshots', left_data)['id']
+        right_id = client.request('snapshots', right_data)['id']
+        preview = client.request('merges/preview', dict(base=key, left=left_id, right=right_id))
+        require(client.request('merges')['ids'] == [], '预览不应写入合并档案')
+        conflicts = {c['id']: c for c in preview['conflicts']}
+        semantic, warmup = 'ref:pods:estuary/beacon-1:node:tern-reed', 'workloads:estuary/beacon:warmup'
+        require(set(conflicts) == {semantic, warmup}, '冲突识别不完整')
+        require(preview['merged']['valid'], '自动合并候选应合法')
+        kept = {(c['kind'], c['key'], c['field'], c['side']) for c in preview['auto']}
+        require(('pods', 'estuary/sounder-0', 'labels', 'left') in kept
+                and ('pods', 'estuary/sounder-0', 'request', 'right') in kept, '同对象不同字段应同时保留')
+        require(not any(c['key'] == 'estuary/beacon-1' or c['key'] == 'tern-reed' for c in preview['auto']),
+                '相互纠缠的改动不应自动合并')
+        row = next(p for p in preview['plans'] if p['id'] == report['id'])
+        require(row['outcomes']['base']['status'] == 'completed'
+                and row['outcomes']['left']['status'] == 'completed'
+                and row['outcomes']['right']['status'] == 'blocked'
+                and row['outcomes']['merged']['status'] == 'completed', '既有计划在各方上的波次影响不正确')
+        impact = conflicts[semantic]['impact']
+        require(impact['left']['valid'] and impact['right']['valid'], '语义冲突两边都应可行')
+        require(impact['left']['plans'][row['id']]['status'] == 'completed', '采用更正甲应保住既定波次')
+        wave2 = impact['right']['plans'][row['id']]['waves'][1]
+        require(wave2['status'] == 'blocked' and wave2['blocker'] == 'no_placement',
+                '采用更正乙应预见到后续波失去兼容落点')
+        client.request('merges', dict(base=key, left=left_id, right=right_id, resolutions={}), 400)
+        client.request('merges', dict(base=key, left=left_id, right=right_id,
+                                      resolutions={semantic: 'left', warmup: 'middle'}), 400)
+        chosen = {semantic: 'left', warmup: 'left'}
+        merged = client.request('merges', dict(base=key, left=left_id, right=right_id, resolutions=chosen))
+        again = client.request('merges', dict(base=key, left=left_id, right=right_id, resolutions=chosen))
+        require(again['id'] == merged['id'] and again['snapshot'] == merged['snapshot'], '重复确认改写了合并档案')
+        require(client.request('merges')['ids'] == [merged['id']], '重复确认应只保留一份档案')
+        archive = client.request(f"merges/{merged['id']}")
+        require(archive['inputs']['base'] == key and archive['inputs']['resolutions'] == chosen,
+                '合并档案未记录父版与取舍')
+        final = client.request(f"snapshots/{merged['snapshot']}")
+        pods = {pod['name']: pod for pod in final['pods']}
+        require(pods['beacon-1']['node'] == 'tern-reed'
+                and 'tern-reed' in {node['name'] for node in final['nodes']}, '语义取舍未生效')
+        require(pods['sounder-0']['labels'].get('note') == 'a-side'
+                and pods['sounder-0']['request']['cpu'] == 500, '同对象两处更正应同时保留')
+        require(final['volumes'][0]['zones'] == ['河东', '河西'], '卷许可调整应保留')
+        require(next(w for w in final['workloads'] if w['name'] == 'beacon')['warmup'] == 3, '字段取舍未生效')
+        for snapshot_id in (key, left_id, right_id):
+            client.request(f'snapshots/{snapshot_id}')
+        rerun = client.request('rehearsals', dict(snapshot=merged['snapshot'], waves=[first, second], pressure={}))
+        require(rerun['result']['status'] == 'completed', '合并结果应能完成既定波次')
+        return {'id': merged['id'], 'snapshot': merged['snapshot'], 'conflicts': sorted(conflicts)}
     if kind in ('limits', 'volume', 'placement'):
         normal = inspect(pod)
         stressed = inspect(pod, reserves={'gull-sand': {'cpu': 1900}})
@@ -133,7 +201,7 @@ def explore(client, kind):
 
 
 def demonstrate(kind):
-    names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
+    names = ('merge', 'snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
              'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:

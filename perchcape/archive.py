@@ -1,4 +1,4 @@
-from . import RULESET, rehearsal, scenario, snapshot
+from . import RULESET, merge, rehearsal, scenario, snapshot
 from .canonical import fingerprint
 from .errors import IntegrityError
 
@@ -46,3 +46,33 @@ class Archive:
         snapshot_used = self.input(inputs['snapshot'])
         result = rehearsal.simulate(snapshot_used, inputs['waves'], inputs['pressure'])
         return {'id': key, 'matches': result == record['result'], 'result': result}
+
+    def preview_merge(self, base_key, left_key, right_key):
+        base, left, right = (self.input(key) for key in (base_key, left_key, right_key))
+        return merge.preview(base, left, right, self._plans({base.id, left.id, right.id}))
+
+    def freeze_merge(self, base_key, left_key, right_key, resolutions):
+        base, left, right = (self.input(key) for key in (base_key, left_key, right_key))
+        merged, chosen = merge.build(base, left, right, resolutions)
+        self.store.put('snapshots', merged.id, merged.data)
+        inputs = dict(base=base.id, left=left.id, right=right.id, resolutions=chosen, ruleset=RULESET)
+        payload = dict(inputs=inputs, snapshot=merged.id)
+        identity = fingerprint(payload)
+        self.store.put('merges', identity, payload)
+        return {'id': identity, **payload}
+
+    def merge_archive(self, key):
+        payload = self.store.get('merges', key)
+        if fingerprint(payload) != key:
+            raise IntegrityError('合并档案摘要与引用不同')
+        return {'id': key, **payload}
+
+    def _plans(self, snapshot_ids):
+        found = []
+        for key in self.store.keys('rehearsals'):
+            payload = self.store.get('rehearsals', key)
+            inputs = payload.get('inputs', {})
+            if inputs.get('snapshot') in snapshot_ids:
+                found.append(dict(id=key, snapshot=inputs['snapshot'], waves=inputs['waves'],
+                                  pressure=inputs['pressure'], recorded=payload.get('result')))
+        return found[:merge.MAX_PLANS]

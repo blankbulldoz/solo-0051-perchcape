@@ -55,6 +55,16 @@
           </form>
           <details id="checks" hidden><summary>核对详情</summary><pre id="check-result"></pre></details>
         </section>
+        <section class="tools" aria-labelledby="merge-title">
+          <div class="section-head"><h2 id="merge-title">快照合并</h2></div>
+          <form id="merge-form" class="inline-form">
+            <label for="merge-left">更正甲</label><input id="merge-left" required placeholder="第一份更正快照的摘要">
+            <label for="merge-right">更正乙</label><input id="merge-right" required placeholder="第二份更正快照的摘要">
+            <button>预览合并</button>
+          </form>
+          <div id="merge-result"></div>
+          <button id="merge-confirm" type="button" class="main-button" hidden>确认取舍并冻结合并</button>
+        </section>
         <section id="evidence" class="tools" aria-labelledby="evidence-title">
           <div class="section-head"><h2 id="evidence-title">交接档案</h2><button id="list" type="button" class="subtle">刷新</button></div>
           <div id="evidence-list"></div>

@@ -27,6 +27,10 @@ python3 -m perchcape --port 8768
 | GET | `snapshots/{id}` | 读取已冻结快照 |
 | POST | `inspect` | `{snapshot, pressure?, pod?}`，读容量、预算或指定 Pod 的替身候选 |
 | POST | `compare` | `{left, right}`，比较快照增删、变更及重建 |
+| POST | `merges/preview` | `{base, left, right}`，三向预览自动合并、冲突及对既有预演波次的影响 |
+| POST | `merges` | `{base, left, right, resolutions}`，按取舍冻结合并快照并归档 |
+| GET | `merges` | 合并档案摘要列表 |
+| GET | `merges/{id}` | 合并输入、取舍与结果快照摘要 |
 | POST | `rehearsals` | `{snapshot, waves, pressure?}`，逐波试算并保存证据 |
 | GET | `rehearsals` | 档案摘要列表 |
 | GET | `rehearsals/{id}` | 输入及结果 |
@@ -34,6 +38,8 @@ python3 -m perchcape --port 8768
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
 
 `waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+
+两份更正若出自同一父版，可先 `merges/preview` 再 `merges` 确认：字段各不相同的改动（包括同一对象的不同字段）自动合并；同一字段取值不同、删除与修改相碰逐条列出；Pod 落点与节点删除这类逐字段不撞、合并后引用断裂的组合会作为语义冲突单独列出。预览同时给出每个冲突采用任一侧后对既有预演各波状态的影响。确认时 `resolutions` 以冲突 `id` 为键、`left` 或 `right` 为值，全部取舍齐备才冻结新快照并写入合并档案；父版与两份更正保持可独立读取，相同输入的重复确认返回同一档案，不改写既有内容。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
@@ -44,4 +50,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `merge`、`snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。

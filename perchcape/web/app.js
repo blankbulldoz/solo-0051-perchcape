@@ -1,8 +1,9 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, rehearsal, mergeView } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
 let base;
+let merging;
 
 async function http(route, body) {
   const options = body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)};
@@ -66,6 +67,9 @@ async function load(raw, demo = false) {
   delete el('result-badge').dataset.state;
   el('summary').textContent = '运行预演后查看落位、可用性预算和替身回暖时间。';
   el('checks').hidden = true;
+  merging = null;
+  el('merge-result').replaceChildren();
+  el('merge-confirm').hidden = true;
   topology(el('nodes'), state.nodes);
 }
 
@@ -134,6 +138,29 @@ handle(el('inspect-form'),'submit',async () => {
 handle(el('compare-form'),'submit',async () => {
   const diff = await http('compare',{left:base.id,right:el('other').value.trim()});
   showCheck(JSON.stringify(diff.changes,null,2));
+});
+handle(el('merge-form'),'submit',async () => {
+  if (!base) throw new Error('请先导入快照');
+  merging = await http('merges/preview',{base:base.id,left:el('merge-left').value.trim(),right:el('merge-right').value.trim()});
+  mergeView(el('merge-result'), merging);
+  el('merge-confirm').hidden = false;
+});
+handle(el('merge-confirm'),'click',async () => {
+  if (!merging) return;
+  const resolutions = {};
+  for (const radio of document.querySelectorAll('#merge-result input[type=radio]:checked')) {
+    resolutions[radio.dataset.cid] = radio.value;
+  }
+  if (Object.keys(resolutions).length !== merging.conflicts.length) throw new Error('请为每个冲突选择采用哪一边');
+  const result = await http('merges',{base:merging.base,left:merging.left,right:merging.right,resolutions});
+  merging = null;
+  el('merge-confirm').hidden = true;
+  const target = el('merge-result');
+  target.replaceChildren();
+  put(target,'p',`合并快照已冻结 · ${result.snapshot.slice(0,12)} · 合并档案 ${result.id.slice(0,12)}`,'wave-meta');
+  const adopt = put(target,'button','载入合并结果作为当前快照','subtle');
+  adopt.type = 'button';
+  handle(adopt,'click',async () => load(await http(`snapshots/${result.snapshot}`)));
 });
 Promise.all([http('example').then(raw => load(raw,true)),archiveList()]).catch(err => {
   el('notice').textContent = err.message;
