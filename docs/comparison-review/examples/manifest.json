@@ -1,0 +1,67 @@
+{
+  "source": "examples/estuary.json",
+  "note": "每个派生快照只包含清单中的逐项改动；label 仅供辨认，不参与调度计算，但会进入快照内容摘要。",
+  "snapshots": {
+    "base": {
+      "file": "base.json",
+      "delta": []
+    },
+    "A-rebuild": {
+      "file": "A-rebuild.json",
+      "delta": [
+        "nodes[gull-ink].uid node-gull-ink-1 → node-gull-ink-2",
+        "pods[estuary/beacon-0].uid pod-beacon-0-1 → pod-beacon-0-2",
+        "label → 河口池 · r4 · gull-ink 复建"
+      ]
+    },
+    "B-zone": {
+      "file": "B-zone.json",
+      "delta": [
+        "nodes[heron-shale].capacity.memory 3584 → 4608",
+        "nodes[tern-reed].capacity.memory 4608 → 3584",
+        "label → 河口池 · r4 · 容量对调"
+      ]
+    },
+    "C-warmup": {
+      "file": "C-warmup.json",
+      "delta": [
+        "workloads[estuary/sounder].warmup 2 → 3",
+        "label → 河口池 · r4 · sounder 回暖 3"
+      ]
+    },
+    "D-rule": {
+      "file": "D-rule.json",
+      "delta": [
+        "budgets[estuary/beacon-min].min_available 66% → 67%",
+        "label → 河口池 · r4 · beacon-min 67%"
+      ]
+    },
+    "E-relabel": {
+      "file": "E-relabel.json",
+      "delta": [
+        "label → 河口池 · r4（仅改标记）"
+      ]
+    },
+    "F-inert": {
+      "file": "F-inert.json",
+      "delta": [
+        "nodes[tern-flint].capacity.cpu 2100 → 2600",
+        "label → 河口池 · r4 · 闲置容量 +500"
+      ]
+    },
+    "G-absolute": {
+      "file": "G-absolute.json",
+      "delta": [
+        "budgets[estuary/beacon-min].min_available 66% → 2（绝对数）",
+        "label → 河口池 · r4 · beacon-min 绝对 2"
+      ]
+    },
+    "H-orphan": {
+      "file": "H-orphan.json",
+      "delta": [
+        "删除 pods[estuary/sounder-0] 与 pods[estuary/sounder-1]（保留工作负载 sounder）",
+        "label → 河口池 · r4 · 无 sounder 实例"
+      ]
+    }
+  }
+}

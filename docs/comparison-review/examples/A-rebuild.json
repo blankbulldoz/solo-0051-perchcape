@@ -1,0 +1,325 @@
+{
+  "schema": 1,
+  "label": "河口池 · r4 · gull-ink 复建",
+  "nodes": [
+    {
+      "name": "gull-ink",
+      "uid": "node-gull-ink-2",
+      "zone": "河东",
+      "capacity": {
+        "cpu": 2400,
+        "memory": 4608,
+        "slots": 6
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "gull-sand",
+      "uid": "node-gull-sand-1",
+      "zone": "河东",
+      "capacity": {
+        "cpu": 2500,
+        "memory": 4608,
+        "slots": 6
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "tern-reed",
+      "uid": "node-tern-reed-1",
+      "zone": "河西",
+      "capacity": {
+        "cpu": 2100,
+        "memory": 4608,
+        "slots": 6
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "tern-flint",
+      "uid": "node-tern-flint-1",
+      "zone": "河西",
+      "capacity": {
+        "cpu": 2100,
+        "memory": 4096,
+        "slots": 6
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [
+        "dedicated"
+      ],
+      "schedulable": true
+    },
+    {
+      "name": "heron-shale",
+      "uid": "node-heron-shale-1",
+      "zone": "河东",
+      "capacity": {
+        "cpu": 2500,
+        "memory": 3584,
+        "slots": 5
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "rail-mist",
+      "uid": "node-rail-mist-1",
+      "zone": "河西",
+      "capacity": {
+        "cpu": 1700,
+        "memory": 3072,
+        "slots": 4
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": false
+    }
+  ],
+  "workloads": [
+    {
+      "namespace": "estuary",
+      "name": "beacon",
+      "desired": 3,
+      "warmup": 4
+    },
+    {
+      "namespace": "estuary",
+      "name": "sounder",
+      "desired": 2,
+      "warmup": 2
+    },
+    {
+      "namespace": "estuary",
+      "name": "relay",
+      "desired": 1,
+      "warmup": 0
+    }
+  ],
+  "pods": [
+    {
+      "name": "beacon-0",
+      "namespace": "estuary",
+      "uid": "pod-beacon-0-2",
+      "node": "gull-ink",
+      "owner": "beacon",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "beacon",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 600,
+        "memory": 720
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": [
+        "soundings"
+      ]
+    },
+    {
+      "name": "beacon-1",
+      "namespace": "estuary",
+      "uid": "pod-beacon-1-1",
+      "node": "gull-sand",
+      "owner": "beacon",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "beacon",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 600,
+        "memory": 720
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": [
+        "soundings"
+      ]
+    },
+    {
+      "name": "beacon-2",
+      "namespace": "estuary",
+      "uid": "pod-beacon-2-1",
+      "node": "heron-shale",
+      "owner": "beacon",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "beacon",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 600,
+        "memory": 720
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": [
+        "soundings"
+      ]
+    },
+    {
+      "name": "sounder-0",
+      "namespace": "estuary",
+      "uid": "pod-sounder-0-1",
+      "node": "gull-ink",
+      "owner": "sounder",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "sounder",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 450,
+        "memory": 512
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": []
+    },
+    {
+      "name": "sounder-1",
+      "namespace": "estuary",
+      "uid": "pod-sounder-1-1",
+      "node": "tern-reed",
+      "owner": "sounder",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "sounder",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 450,
+        "memory": 512
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": []
+    },
+    {
+      "name": "relay-0",
+      "namespace": "estuary",
+      "uid": "pod-relay-0-1",
+      "node": "tern-reed",
+      "owner": "relay",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "relay",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 250,
+        "memory": 256
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": []
+    },
+    {
+      "name": "shore-watch",
+      "namespace": "estuary",
+      "uid": "pod-shore-watch-1",
+      "node": "gull-ink",
+      "owner": null,
+      "mode": "daemon",
+      "ready": true,
+      "labels": {
+        "app": "agent",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 100,
+        "memory": 128
+      },
+      "node_selector": {},
+      "volumes": []
+    },
+    {
+      "name": "rail-local",
+      "namespace": "estuary",
+      "uid": "pod-rail-local-1",
+      "node": "rail-mist",
+      "owner": null,
+      "mode": "pinned",
+      "ready": true,
+      "labels": {
+        "app": "agent",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 100,
+        "memory": 128
+      },
+      "node_selector": {},
+      "volumes": []
+    }
+  ],
+  "volumes": [
+    {
+      "namespace": "estuary",
+      "name": "soundings",
+      "zones": [
+        "河东"
+      ]
+    }
+  ],
+  "budgets": [
+    {
+      "namespace": "estuary",
+      "name": "beacon-min",
+      "selector": {
+        "app": "beacon"
+      },
+      "min_available": "66%"
+    },
+    {
+      "namespace": "estuary",
+      "name": "core-floor",
+      "selector": {
+        "tier": "core"
+      },
+      "max_unavailable": 2
+    },
+    {
+      "namespace": "estuary",
+      "name": "sounder-floor",
+      "selector": {
+        "app": "sounder"
+      },
+      "min_available": 1
+    }
+  ]
+}
