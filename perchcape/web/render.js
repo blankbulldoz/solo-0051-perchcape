@@ -34,8 +34,7 @@ export function candidateLines(candidates) {
   return candidates.map(item => `${item.node}　${item.eligible ? '符合约束' : item.reasons.map(reason).join('；')}`).join('\n');
 }
 
-export function rehearsal(root, result) {
-  root.replaceChildren();
+export function rehearsal(root, result) {  root.replaceChildren();
   for (const wave of result.waves) {
     const row = put(root, 'li', '');
     put(row, 'strong', `${wave.nodes.join('、')} · ${statusLabel[wave.status]}`);
@@ -59,5 +58,28 @@ export function rehearsal(root, result) {
       for (const b of wave.budgets) put(details, 'p', `${b.budget} · ${b.ready} → ${b.after} · 保底 ${b.minimum}`, 'wave-meta');
       for (const event of wave.recovered) put(details, 'p', `${event.pod} 在第 ${event.minute} 分钟回暖`, 'wave-meta');
     }
+  }
+}
+
+const cellLabel = {original:'原记录', 'current-on-original':'原输入 · 当前规则',
+                   'current-on-new':'新快照 · 当前规则', 'original-on-new':'新快照 · 原规则'};
+
+export function contrastView(root, view) {
+  root.textContent = '';
+  for (const cell of view.cells) {
+    const line = cell.available
+      ? `${cellLabel[cell.id]}（${cell.ruleset}）· ${statusLabel[cell.result.status] || cell.result.status}`
+      : `${cellLabel[cell.id]}（${cell.ruleset}）· 不可用 · ${cell.reason}`;
+    put(root, 'p', line, 'wave-meta');
+  }
+  for (const line of view.summary) put(root, 'p', line, 'wave-meta');
+  const details = view.dimensions.rule.causes || [];
+  for (const cause of details) {
+    const mark = cause.alone_matches_actual ? '可独立解释最早偏离'
+      : cause.cumulative_matches_actual ? '仅在累积执行时解释最早偏离' : '未改变最早偏离';
+    put(root, 'p', `${cause.label}（${cause.id}）· ${mark}`, 'wave-meta');
+  }
+  for (const proof of view.proofs) {
+    put(root, 'p', `${proof.provable ? '可证' : '不可证'} · ${proof.statement}`, 'wave-meta');
   }
 }

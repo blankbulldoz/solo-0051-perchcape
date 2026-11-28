@@ -31,9 +31,14 @@ python3 -m perchcape --port 8768
 | GET | `rehearsals` | 档案摘要列表 |
 | GET | `rehearsals/{id}` | 输入及结果 |
 | GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
-| GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
+| GET | `rehearsals/{id}/replay` | 以原快照与方案在原规则下复算并比较结果 |
+| GET | `rehearsals/{id}/contrast` | 原记录、当前规则重算与可选新快照的对照 |
+| POST | `contrasts` | `{record, snapshot?, ruleset?}`，同上，可指定目标规则 |
+| GET | `rulesets` | 规则版本清单、演进关系及是否可在线执行 |
 
 `waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+
+对照（`contrast`）不复写原档案，而是按“规则 × 快照”给出四格：原记录、当前规则重算原输入、当前规则重算新快照，以及原规则重算新快照。`effects` 把“只换规则”和“只换输入”的差异分开；`earliest` 标出最早偏离的信号（波次状态、落点、就绪分钟或预算行），并归因到具体的规则变化或输入事实。若原记录使用的规则版本已退役、模拟器不再随服务发布，原规则 × 新快照一格不可用，`proofs` 会逐条标明仍可证明的结论。`examples/legacy/retired-records.json` 提供一组这样的旧档案。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
@@ -44,4 +49,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive`、`contrast` 或 `web`。正式自动化测试套件留待后续。

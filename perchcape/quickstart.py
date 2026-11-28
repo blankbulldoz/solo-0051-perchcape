@@ -1,6 +1,7 @@
 """Run the bundled scenario through the production HTTP interface in a temp directory."""
 import json
 from copy import deepcopy
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
 from urllib.error import HTTPError
@@ -13,8 +14,9 @@ from .store import Store
 
 
 class QuickClient:
-    def __init__(self, port):
+    def __init__(self, port, store):
         self.url = f'http://127.0.0.1:{port}'
+        self.store = store
 
     def request(self, route, payload=None, status=200, api=True):
         headers = {'Content-Type': 'application/json'} if payload is not None else {}
@@ -121,6 +123,60 @@ def explore(client, kind):
                 '历史档案不一致或不可复算')
         client.request(f'rehearsals/{"b" * 64}/bundle', status=404)
         return {'id': identity, 'matches': replay['matches']}
+    if kind == 'contrast':
+        from . import rehearsal, scenario, snapshot
+        from .canonical import fingerprint
+        from .rules import get
+
+        updated = deepcopy(original)
+        for budget in updated['budgets']:
+            if budget['name'] == 'core-floor':
+                budget['max_unavailable'] = 3
+        newer = client.request('snapshots', updated)['id']
+        archived_snapshot = snapshot.read(original)
+        waves = scenario.read({'waves': [dict(nodes=['tern-reed'], wait=0),
+                                         dict(nodes=['gull-sand'], wait=0)]}, archived_snapshot)
+        stress = scenario.pressure({}, archived_snapshot)
+        archived = rehearsal.simulate(archived_snapshot, waves, stress, get('perchcape-1'))
+        payload = dict(inputs=dict(snapshot=archived_snapshot.id, waves=waves, pressure=stress,
+                                   ruleset='perchcape-1'), result=archived)
+        identity = fingerprint(payload)
+        client.store.put('rehearsals', identity, payload)
+
+        view = client.request('contrasts', dict(record=identity, snapshot=newer))
+        require(view['cells'][0]['result'] == archived and view['cells'][1]['available']
+                and view['cells'][1]['result'] != archived, '当前规则对照未保留原结论')
+        require(view['cells'][2]['available'] and view['cells'][3]['available'], '只换规则与只换输入的对照缺格')
+        require(view['effects'][0]['difference'] is not None and view['effects'][1]['difference'] is not None,
+                '规则与输入各自的作用未分开')
+        rule_signal = view['dimensions']['rule']['first_difference']
+        input_signal = view['dimensions']['input']['first_difference']
+        require(rule_signal is not None and input_signal is not None and rule_signal['slot'] != input_signal['slot'],
+                '规则与输入偏离未分别列出')
+        require(view['dimensions']['rule']['first_change']['id'] == 'warmup.floor', '最早规则偏离归因错误')
+        require(view['dimensions']['input']['first_fact']['field'] == 'max_unavailable', '输入偏离归因错误')
+
+        legacy = json.loads((Path(__file__).resolve().parents[1] / 'examples' / 'legacy'
+                             / 'retired-records.json').read_bytes())['records'][0]
+        client.store.put('rehearsals', legacy['id'],
+                         {name: value for name, value in legacy.items() if name != 'id'})
+        retired = client.request('contrasts', dict(record=legacy['id'], snapshot=newer))
+        by_id = {cell['id']: cell for cell in retired['cells']}
+        require(by_id['original']['result'] == legacy['result'] and not by_id['original-on-new']['available'],
+                '退役规则记录应保留原结论但缺控制格')
+        proofs = {proof['id']: proof['provable'] for proof in retired['proofs']}
+        require(proofs['recorded-conclusion'] and proofs['current-on-original']
+                and proofs['current-on-new'] and proofs['input-attribution']
+                and not proofs['original-replay'] and not proofs['rule-attribution'],
+                '退役规则的可证结论边界不清')
+        require(retired['earliest']['status'] == 'partial', '退役规则的偏离状态未标明不可隔离')
+        client.request('contrasts', dict(record='c' * 64), status=404)
+        client.request('contrasts', dict(record=identity, ruleset='perchcape-0'), status=400)
+        markers = client.request('rulesets')['rulesets']
+        require(any(item['id'] == 'perchcape-0' and not item['executable'] for item in markers),
+                '规则版本清单未标明不可执行')
+        return {'contrast': view['summary'], 'retired': retired['summary'],
+                'proofs': [proof['id'] for proof in retired['proofs'] if proof['provable']]}
     if kind == 'web':
         html = client.request('/', api=False)
         client.request('/app.js', api=False)
@@ -134,13 +190,14 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'contrast', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
-        with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
+        store = Store(directory)
+        with server('127.0.0.1', 0, API(Archive(store))) as app:
             worker = Thread(target=app.serve_forever)
             worker.start()
             try:
-                client = QuickClient(app.server_port)
+                client = QuickClient(app.server_port, store)
                 for name in names:
                     print(json.dumps({'workflow': name, 'result': explore(client, name)}, ensure_ascii=False))
             finally:

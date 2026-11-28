@@ -1,6 +1,6 @@
-from . import example, inspection
+from . import example, inspection, rules
 from .errors import MissingError
-from .fields import obj
+from .fields import obj, text
 
 
 PREFIX = '/api/perchcape/'
@@ -22,11 +22,22 @@ class API:
                 return inspection.compare(self.archive, data.get('left'), data.get('right'))
             if route == 'rehearsals':
                 return self.archive.record(data.get('snapshot'), data, data.get('pressure', {}))
+            if route == 'contrasts':
+                record = text(data.get('record'), '预演档案摘要')
+                new = data.get('snapshot')
+                if new is not None:
+                    new = text(new, '新快照摘要')
+                version = data.get('ruleset')
+                if version is not None:
+                    version = text(version, '规则版本')
+                return self.archive.contrast(record, new, version)
         if verb == 'GET':
             if route == 'health':
                 return {'status': 'ok'}
             if route == 'example':
                 return example.sample()
+            if route == 'rulesets':
+                return rules.catalogue()
             if route == 'rehearsals':
                 return {'ids': self.archive.store.keys('rehearsals')}
             group, _, key = route.partition('/')
@@ -34,7 +45,8 @@ class API:
                 return {'id': key, **self.archive.input(key).data}
             if group == 'rehearsals' and key:
                 identity, _, action = key.partition('/')
-                operations = {'': self.archive.get, 'bundle': self.archive.bundle, 'replay': self.archive.replay}
+                operations = {'': self.archive.get, 'bundle': self.archive.bundle,
+                              'replay': self.archive.replay, 'contrast': self.archive.contrast}
                 if action in operations:
                     return operations[action](identity)
         raise MissingError('接口不存在')

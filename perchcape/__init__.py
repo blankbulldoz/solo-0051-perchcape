@@ -1,3 +1,3 @@
 """Offline Kubernetes maintenance rehearsals."""
 
-RULESET = 'perchcape-1'
+from .rules import CURRENT_ID as RULESET

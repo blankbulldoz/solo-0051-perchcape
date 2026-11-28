@@ -1,4 +1,4 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, rehearsal, contrastView } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
@@ -102,10 +102,19 @@ async function archiveList(latest) {
     put(row,'code',id.slice(0,16)).title = id;
     const bundle = put(row,'a','下载证据');
     bundle.href = `/api/perchcape/rehearsals/${id}/bundle`;
-    const button = put(row,'button','复算');
+    const button = put(row,'button','对照');
     handle(button,'click',async () => {
-      const replay = await http(`rehearsals/${id}/replay`);
-      el('replay-result').textContent = `${id.slice(0,16)} · ${replay.matches ? '与历史结果一致' : '与历史结果存在差异'}`;
+      const payload = { record: id };
+      const snapshot = el('contrast-snapshot').value.trim();
+      const ruleset = el('contrast-ruleset').value.trim();
+      if (snapshot) payload.snapshot = snapshot;
+      if (ruleset) payload.ruleset = ruleset;
+      const view = await http('contrasts', payload);
+      const panel = el('contrast-details');
+      panel.hidden = false;
+      panel.open = true;
+      contrastView(el('contrast-result'), view);
+      el('replay-result').textContent = `${id.slice(0,16)} · ${view.earliest ? '存在最早偏离' : '与原记录一致'}`;
     });
   }
 }

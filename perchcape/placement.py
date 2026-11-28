@@ -3,7 +3,7 @@ from .capacity import NodeCapacity
 from .pods import request
 
 
-def assign(snapshot, branch, moving, reserves):
+def assign(snapshot, branch, moving, reserves, ruleset):
     nodes = snapshot.by('nodes')
     volumes = snapshot.by('volumes')
     workloads = snapshot.by('workloads')
@@ -13,10 +13,12 @@ def assign(snapshot, branch, moving, reserves):
         return [evaluate(replica.pod, node, branch, volumes, node_capacity) for node in nodes.values()]
 
     # Place the most constrained replicas first, then the largest requests.
+    # Rule versions may additionally pull volume-bearing replicas to the front.
     def order(item):
         key, replica = item
         need = request(replica.pod)
-        return (sum(row['eligible'] for row in options(replica)), -need.memory, -need.cpu, key)
+        priority = 0 if ruleset.prefers_volume(replica.pod) else 1
+        return (priority, sum(row['eligible'] for row in options(replica)), -need.memory, -need.cpu, key)
 
     moves = []
     for key, replica in sorted(moving.items(), key=order):
@@ -31,7 +33,7 @@ def assign(snapshot, branch, moving, reserves):
 
         node = min(fits, key=preference)
         pod = replica.pod
-        warmup = workloads[f'{pod["namespace"]}/{pod["owner"]}']['warmup']
+        warmup = ruleset.warmup(workloads[f'{pod["namespace"]}/{pod["owner"]}'])
         replacement = replica.replace_on(node, branch.minute, warmup)
         branch.replicas[key] = replacement
         node_capacity.consume(node, request(pod))

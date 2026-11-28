@@ -179,6 +179,20 @@
         "archive",
         "web"
       ]
+    },
+    {
+      "id": "rules",
+      "name": "规则版本与归因",
+      "responsibility": "规则版本登记、演进差异与最早偏离对照",
+      "source_paths": [
+        "perchcape/rules.py",
+        "perchcape/contrast.py"
+      ],
+      "consumed_by": [
+        "archive",
+        "contrast",
+        "web"
+      ]
     }
   ],
   "workflows": [
@@ -368,6 +382,25 @@
         "waves"
       ],
       "verification": "python3 -m perchcape --quick archive"
+    },
+    {
+      "id": "contrast",
+      "name": "跨规则与快照对照",
+      "entry": "GET rehearsals/{id}/contrast 与 POST contrasts",
+      "success": "原记录、当前规则原输入、可选新快照与只换规则/只换输入的差异分列，最早偏离可归因",
+      "failure": "原规则已退役时控制格不可用，proofs 标明不可证结论",
+      "steps": [
+        "保留原档案并按规则与快照两个维度分别重算",
+        "最早偏离归因到规则变化或输入事实"
+      ],
+      "module_ids": [
+        "transport",
+        "archive",
+        "waves",
+        "observation",
+        "workbench"
+      ],
+      "verification": "python3 -m perchcape --quick contrast"
     },
     {
       "id": "web",

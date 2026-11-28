@@ -68,3 +68,8 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; margin-bottom:0; color:var(-
 #replay-result { color:var(--muted); font-size:13px; }
 @media (max-width:780px) { .layout { grid-template-columns:1fr; } .workspace { padding-top:20px; } }
 @media (max-width:410px) { .zones { grid-template-columns:1fr; } .header-caption { display:none; } }
+.contrast-form { display:grid; gap:5px; margin-top:8px; font-size:12px; font-weight:600; }
+.contrast-form input { width:100%; font-weight:400; }
+.contrast-form .wave-meta { font-weight:400; margin:2px 0 0; }
+.contrast-result { max-height:24rem; overflow:auto; }
+.contrast-result .wave-meta { margin:3px 0; }
