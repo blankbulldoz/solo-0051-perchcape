@@ -6,6 +6,7 @@ from threading import Thread
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from . import example
 from .api import API, PREFIX
 from .archive import Archive
 from .http import server
@@ -35,7 +36,59 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
+def preference(client):
+    snapshot = client.request('snapshots', example.load('narrows'))
+    key = snapshot['id']
+
+    def plan(*waves):
+        return client.request('rehearsals', dict(snapshot=key, waves=waves))
+
+    single = plan(dict(nodes=['east-gate'], wait=0))['result']
+    report = plan(dict(nodes=['east-gate'], wait=0), dict(nodes=['east-yard'], wait=1))
+    result = report['result']
+    first, second = result['waves']
+    quality = result['placement']
+    require(single['status'] == 'completed' and single['waves'][0]['moves'][0]['to_node'] == 'east-shed',
+            '单波试算应直接落回本区')
+    require(result['status'] == 'completed' and quality['sacrificed'] == 1 and quality['satisfied'] == 1,
+            '应为完成全部波次恰好牺牲一个本区偏好')
+    require(first['moves'][0]['to_node'] == 'west-shed' and not first['moves'][0]['preference']['matched'],
+            '首波应让出本区容量并记录牺牲')
+    require(second['moves'][0]['to_node'] == 'east-shed' and second['moves'][0]['preference']['matched'],
+            '次波应落回本区')
+    require(second['headroom']['east-shed']['cpu'] == 0 and second['headroom']['west-shed']['cpu'] == 0,
+            '波后余量应反映落位')
+    require(plan(dict(nodes=['east-gate'], wait=0), dict(nodes=['east-yard'], wait=1))['id'] == report['id'],
+            '同输入应得到相同档案')
+    require(client.request(f"rehearsals/{report['id']}/replay")['matches'], '同输入复算应一致')
+    return dict(placement=quality, headroom=second['headroom'])
+
+
+def tiebreak(client):
+    snapshot = client.request('snapshots', example.load('mirrors'))
+    key = snapshot['id']
+
+    def plan(*waves):
+        return client.request('rehearsals', dict(snapshot=key, waves=waves))
+
+    report = plan(dict(nodes=['mist-1'], wait=0))
+    moves = report['result']['waves'][0]['moves']
+    landed = [(move['pod'], move['to_node']) for move in moves]
+    require(landed == [('mirrors/twins-0', 'mist-2'), ('mirrors/twins-1', 'mist-3')],
+            '同分落点应按确定顺序选择')
+    require(moves[0]['choice']['tied'] == ['mist-3'] and moves[1]['choice']['tied'] == [],
+            '同分落选者应留在证据中')
+    require(all(move['preference']['matched'] for move in moves), '同分区落点应满足偏好')
+    require(plan(dict(nodes=['mist-1'], wait=0))['id'] == report['id'], '同输入应得到相同档案')
+    require(client.request(f"rehearsals/{report['id']}/replay")['matches'], '同输入复算应一致')
+    return dict(landed=landed, tied=moves[0]['choice']['tied'])
+
+
 def explore(client, kind):
+    if kind == 'preference':
+        return preference(client)
+    if kind == 'tiebreak':
+        return tiebreak(client)
     original = client.request('example')
     snapshot = client.request('snapshots', original)
     key = snapshot['id']
@@ -134,7 +187,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'web', 'preference', 'tiebreak') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

@@ -34,5 +34,8 @@ class State:
     def branch(self, targets):
         return replace(self, replicas=copy(self.replicas), drained=self.drained | set(targets))
 
+    def fork(self):
+        return replace(self, replicas=copy(self.replicas))
+
     def is_ready(self, replica):
         return replica.node not in self.offline and replica.ready(self.minute)

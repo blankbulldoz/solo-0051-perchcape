@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "label": "镜像池 · 同分落点",
+  "nodes": [
+    {
+      "name": "mist-1",
+      "uid": "node-mist-1-1",
+      "zone": "东",
+      "capacity": {
+        "cpu": 1000,
+        "memory": 2048,
+        "slots": 4
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "mist-2",
+      "uid": "node-mist-2-1",
+      "zone": "东",
+      "capacity": {
+        "cpu": 500,
+        "memory": 1024,
+        "slots": 2
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "mist-3",
+      "uid": "node-mist-3-1",
+      "zone": "东",
+      "capacity": {
+        "cpu": 500,
+        "memory": 1024,
+        "slots": 2
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    }
+  ],
+  "workloads": [
+    {
+      "namespace": "mirrors",
+      "name": "twins",
+      "desired": 2,
+      "warmup": 0,
+      "zone": "东"
+    }
+  ],
+  "pods": [
+    {
+      "name": "twins-0",
+      "namespace": "mirrors",
+      "uid": "pod-twins-0-1",
+      "node": "mist-1",
+      "owner": "twins",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "twins"
+      },
+      "request": {
+        "cpu": 500,
+        "memory": 512
+      },
+      "node_selector": {},
+      "volumes": []
+    },
+    {
+      "name": "twins-1",
+      "namespace": "mirrors",
+      "uid": "pod-twins-1-1",
+      "node": "mist-1",
+      "owner": "twins",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "twins"
+      },
+      "request": {
+        "cpu": 500,
+        "memory": 512
+      },
+      "node_selector": {},
+      "volumes": []
+    }
+  ],
+  "volumes": [],
+  "budgets": [
+    {
+      "namespace": "mirrors",
+      "name": "twins-floor",
+      "selector": {
+        "app": "twins"
+      },
+      "max_unavailable": 2
+    }
+  ]
+}

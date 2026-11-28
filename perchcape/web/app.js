@@ -83,9 +83,10 @@ async function submit() {
   ]);
   if (active !== base.id) return;
   const { result } = record;
+  const quality = result.placement;
   el('result-badge').dataset.state = result.status;
   el('result-badge').textContent = statusLabel[result.status];
-  el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖`;
+  el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖 · 迁移 ${quality.moves} 个（落回偏好区 ${quality.satisfied}，牺牲 ${quality.sacrificed}）`;
   topology(el('nodes'), census.nodes);
   rehearsal(el('result'), result);
   await archiveList(record.id);

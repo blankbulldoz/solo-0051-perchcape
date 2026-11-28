@@ -16,7 +16,9 @@ python3 -m perchcape --port 8768
 
 ## 本地输入与接口
 
-输入为栖岬 Schema 1 JSON，样例列出节点、工作负载、Pod、卷和维护预算集合。节点和 Pod 有稳定名称及采样 UID。CPU 用毫核，内存用 MiB，等待和回暖用分钟。Pod 标签决定适用的维护预算，`node_selector`、`tolerations`、`volumes` 分别限制节点标签、污点和卷可达区。`managed`、`daemon`、`pinned` 分别代表托管、有原机常驻职责和不可撤离的 Pod。
+输入为栖岬 Schema 1 JSON，样例列出节点、工作负载、Pod、卷和维护预算集合。节点和 Pod 有稳定名称及采样 UID。CPU 用毫核，内存用 MiB，等待和回暖用分钟。Pod 标签决定适用的维护预算，`node_selector`、`tolerations`、`volumes` 分别限制节点标签、污点和卷可达区。`managed`、`daemon`、`pinned` 分别代表托管、有原机常驻职责和不可撤离的 Pod。工作负载可声明 `zone` 偏好区，试算优先把替身落回本区。
+
+放置先按约束过滤候选，再按区偏好、节点余量与节点名确定顺序。跨波搜索为完成全部波次牺牲最少的本区偏好，避免单波最满意的选择挤占后续波次容量；找不到完整排法时回退为逐波贪心。每次选择的打分、同分落选节点、偏好兑现情况与波后余量都写入证据，可用相同输入复算。`examples/narrows.json` 演示为完成全部波次牺牲一个本区偏好，`examples/mirrors.json` 演示多个同分可行解按节点名定序。
 
 以 `/api/perchcape/` 为前缀：
 
@@ -44,4 +46,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 13 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive`、`web`、`preference` 或 `tiebreak`。正式自动化测试套件留待后续。

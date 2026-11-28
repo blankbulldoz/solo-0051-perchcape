@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "label": "窄港池 · 偏好牺牲",
+  "nodes": [
+    {
+      "name": "east-gate",
+      "uid": "node-east-gate-1",
+      "zone": "东",
+      "capacity": {
+        "cpu": 1200,
+        "memory": 2048,
+        "slots": 4
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "east-yard",
+      "uid": "node-east-yard-1",
+      "zone": "东",
+      "capacity": {
+        "cpu": 1200,
+        "memory": 2048,
+        "slots": 4
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "east-shed",
+      "uid": "node-east-shed-1",
+      "zone": "东",
+      "capacity": {
+        "cpu": 1000,
+        "memory": 1024,
+        "slots": 2
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "west-shed",
+      "uid": "node-west-shed-1",
+      "zone": "西",
+      "capacity": {
+        "cpu": 800,
+        "memory": 1024,
+        "slots": 2
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    }
+  ],
+  "workloads": [
+    {
+      "namespace": "narrows",
+      "name": "ferry",
+      "desired": 1,
+      "warmup": 1,
+      "zone": "东"
+    },
+    {
+      "namespace": "narrows",
+      "name": "barge",
+      "desired": 1,
+      "warmup": 1,
+      "zone": "东"
+    }
+  ],
+  "pods": [
+    {
+      "name": "ferry-0",
+      "namespace": "narrows",
+      "uid": "pod-ferry-0-1",
+      "node": "east-gate",
+      "owner": "ferry",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "ferry"
+      },
+      "request": {
+        "cpu": 800,
+        "memory": 512
+      },
+      "node_selector": {},
+      "volumes": []
+    },
+    {
+      "name": "barge-0",
+      "namespace": "narrows",
+      "uid": "pod-barge-0-1",
+      "node": "east-yard",
+      "owner": "barge",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "barge"
+      },
+      "request": {
+        "cpu": 1000,
+        "memory": 512
+      },
+      "node_selector": {},
+      "volumes": []
+    }
+  ],
+  "volumes": [],
+  "budgets": [
+    {
+      "namespace": "narrows",
+      "name": "ferry-floor",
+      "selector": {
+        "app": "ferry"
+      },
+      "max_unavailable": 1
+    },
+    {
+      "namespace": "narrows",
+      "name": "barge-floor",
+      "selector": {
+        "app": "barge"
+      },
+      "max_unavailable": 1
+    }
+  ]
+}

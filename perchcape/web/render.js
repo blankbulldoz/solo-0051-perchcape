@@ -50,7 +50,16 @@ export function rehearsal(root, result) {
       }
     }
     for (const move of wave.moves) {
-      put(row, 'p', `${move.pod}　${move.from_node} → ${move.to_node}　·　第 ${move.ready_at} 分钟就绪`, 'move');
+      const parts = [`${move.pod}　${move.from_node} → ${move.to_node}　·　第 ${move.ready_at} 分钟就绪`];
+      if (move.preference) parts.push(move.preference.matched ? `落回偏好区 ${move.preference.zone}` : `未落回偏好区 ${move.preference.zone}`);
+      if (move.choice && move.choice.tied.length) parts.push(`与 ${move.choice.tied.join('、')} 同分，按节点名定序`);
+      put(row, 'p', parts.join('　·　'), 'move');
+    }
+    if (wave.headroom) {
+      const details = put(row, 'details', '');
+      put(details, 'summary', '波后节点余量');
+      put(details, 'pre', Object.entries(wave.headroom).map(([name, free]) =>
+        `${name}　CPU ${free.cpu} m · 内存 ${free.memory} Mi · 槽位 ${free.slots}`).join('\n'));
     }
     if (wave.retained.length) put(row, 'p', `原机保留 ${wave.retained.join('、')}`, 'wave-meta');
     if (wave.budgets.length || wave.recovered.length) {
