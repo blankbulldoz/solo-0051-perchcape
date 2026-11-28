@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "label": "潮汐双区池 · r8 应急切区",
+  "nodes": [
+    {
+      "name": "cove-east-01",
+      "uid": "node-cove-east-01-1",
+      "zone": "东区",
+      "capacity": {"cpu": 3200, "memory": 6144, "slots": 8},
+      "labels": {"pool": "tide", "class": "standard"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "cove-east-02",
+      "uid": "node-cove-east-02-1",
+      "zone": "东区",
+      "capacity": {"cpu": 3000, "memory": 5632, "slots": 7},
+      "labels": {"pool": "tide", "class": "standard"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "cove-west-01",
+      "uid": "node-cove-west-01-1",
+      "zone": "西区",
+      "capacity": {"cpu": 2000, "memory": 3584, "slots": 5},
+      "labels": {"pool": "tide", "class": "standard"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "cove-west-02",
+      "uid": "node-cove-west-02-1",
+      "zone": "西区",
+      "capacity": {"cpu": 1800, "memory": 3072, "slots": 4},
+      "labels": {"pool": "tide", "class": "standard"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "cove-west-03",
+      "uid": "node-cove-west-03-1",
+      "zone": "西区",
+      "capacity": {"cpu": 1200, "memory": 2048, "slots": 3},
+      "labels": {"pool": "tide", "class": "guarded"},
+      "taints": ["dedicated"],
+      "schedulable": true
+    },
+    {
+      "name": "reef-far-01",
+      "uid": "node-reef-far-01-1",
+      "zone": "远区",
+      "capacity": {"cpu": 3600, "memory": 7168, "slots": 9},
+      "labels": {"pool": "tide", "class": "standard"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "reef-far-02",
+      "uid": "node-reef-far-02-1",
+      "zone": "远区",
+      "capacity": {"cpu": 3000, "memory": 5120, "slots": 7},
+      "labels": {"pool": "tide", "class": "standard"},
+      "taints": [],
+      "schedulable": true
+    }
+  ],
+  "workloads": [
+    {"namespace": "tide", "name": "lighthouse", "desired": 3, "warmup": 3},
+    {"namespace": "tide", "name": "tidalstream", "desired": 2, "warmup": 2},
+    {"namespace": "tide", "name": "harbormap", "desired": 2, "warmup": 4},
+    {"namespace": "tide", "name": "driftlog", "desired": 2, "warmup": 2}
+  ],
+  "pods": [
+    {
+      "name": "lighthouse-0", "namespace": "tide", "uid": "pod-lighthouse-0-1",
+      "node": "cove-east-01", "owner": "lighthouse", "mode": "managed", "ready": true,
+      "labels": {"app": "lighthouse", "tier": "core"},
+      "request": {"cpu": 500, "memory": 640},
+      "node_selector": {"pool": "tide"}, "tolerations": [],
+      "volumes": ["beacon-ledger"]
+    },
+    {
+      "name": "lighthouse-1", "namespace": "tide", "uid": "pod-lighthouse-1-1",
+      "node": "cove-east-01", "owner": "lighthouse", "mode": "managed", "ready": true,
+      "labels": {"app": "lighthouse", "tier": "core"},
+      "request": {"cpu": 500, "memory": 640},
+      "node_selector": {"pool": "tide"}, "tolerations": [],
+      "volumes": ["beacon-ledger"]
+    },
+    {
+      "name": "lighthouse-2", "namespace": "tide", "uid": "pod-lighthouse-2-1",
+      "node": "cove-east-02", "owner": "lighthouse", "mode": "managed", "ready": true,
+      "labels": {"app": "lighthouse", "tier": "core"},
+      "request": {"cpu": 500, "memory": 640},
+      "node_selector": {"pool": "tide"}, "tolerations": [],
+      "volumes": ["beacon-ledger"]
+    },
+    {
+      "name": "tidalstream-0", "namespace": "tide", "uid": "pod-tidalstream-0-1",
+      "node": "cove-east-01", "owner": "tidalstream", "mode": "managed", "ready": true,
+      "labels": {"app": "tidalstream", "tier": "core"},
+      "request": {"cpu": 400, "memory": 512},
+      "node_selector": {"pool": "tide"}, "tolerations": [],
+      "volumes": []
+    },
+    {
+      "name": "tidalstream-1", "namespace": "tide", "uid": "pod-tidalstream-1-1",
+      "node": "cove-east-02", "owner": "tidalstream", "mode": "managed", "ready": true,
+      "labels": {"app": "tidalstream", "tier": "core"},
+      "request": {"cpu": 400, "memory": 512},
+      "node_selector": {"pool": "tide"}, "tolerations": [],
+      "volumes": []
+    },
+    {
+      "name": "harbormap-0", "namespace": "tide", "uid": "pod-harbormap-0-1",
+      "node": "cove-east-02", "owner": "harbormap", "mode": "managed", "ready": true,
+      "labels": {"app": "harbormap", "tier": "support"},
+      "request": {"cpu": 600, "memory": 768},
+      "node_selector": {"pool": "tide"}, "tolerations": [],
+      "volumes": ["beacon-ledger"]
+    },
+    {
+      "name": "harbormap-1", "namespace": "tide", "uid": "pod-harbormap-1-1",
+      "node": "cove-east-01", "owner": "harbormap", "mode": "managed", "ready": true,
+      "labels": {"app": "harbormap", "tier": "support"},
+      "request": {"cpu": 600, "memory": 768},
+      "node_selector": {"pool": "tide"}, "tolerations": [],
+      "volumes": ["beacon-ledger"]
+    },
+    {
+      "name": "driftlog-0", "namespace": "tide", "uid": "pod-driftlog-0-1",
+      "node": "cove-east-02", "owner": "driftlog", "mode": "managed", "ready": true,
+      "labels": {"app": "driftlog", "tier": "batch"},
+      "request": {"cpu": 350, "memory": 384},
+      "node_selector": {"pool": "tide"}, "tolerations": [],
+      "volumes": ["drift-archive"]
+    },
+    {
+      "name": "driftlog-1", "namespace": "tide", "uid": "pod-driftlog-1-1",
+      "node": "cove-east-01", "owner": "driftlog", "mode": "managed", "ready": true,
+      "labels": {"app": "driftlog", "tier": "batch"},
+      "request": {"cpu": 350, "memory": 384},
+      "node_selector": {"pool": "tide"}, "tolerations": [],
+      "volumes": ["drift-archive"]
+    },
+    {
+      "name": "cove-agent-east-01", "namespace": "tide", "uid": "pod-cove-agent-east-01-1",
+      "node": "cove-east-01", "owner": null, "mode": "daemon", "ready": true,
+      "labels": {"app": "node-agent", "tier": "core"},
+      "request": {"cpu": 80, "memory": 96},
+      "node_selector": {}, "tolerations": [], "volumes": []
+    },
+    {
+      "name": "cove-agent-east-02", "namespace": "tide", "uid": "pod-cove-agent-east-02-1",
+      "node": "cove-east-02", "owner": null, "mode": "daemon", "ready": true,
+      "labels": {"app": "node-agent", "tier": "core"},
+      "request": {"cpu": 80, "memory": 96},
+      "node_selector": {}, "tolerations": [], "volumes": []
+    },
+    {
+      "name": "reef-keeper", "namespace": "tide", "uid": "pod-reef-keeper-1",
+      "node": "reef-far-01", "owner": null, "mode": "pinned", "ready": true,
+      "labels": {"app": "reef-keeper", "tier": "core"},
+      "request": {"cpu": 120, "memory": 160},
+      "node_selector": {}, "tolerations": [], "volumes": []
+    }
+  ],
+  "volumes": [
+    {"namespace": "tide", "name": "beacon-ledger", "zones": ["东区", "西区", "远区"]},
+    {"namespace": "tide", "name": "drift-archive", "zones": ["东区", "西区"]}
+  ],
+  "budgets": [
+    {"namespace": "tide", "name": "lighthouse-min", "selector": {"app": "lighthouse"}, "min_available": "66%"},
+    {"namespace": "tide", "name": "core-floor", "selector": {"tier": "core"}, "max_unavailable": 3},
+    {"namespace": "tide", "name": "harbormap-floor", "selector": {"app": "harbormap"}, "min_available": 1},
+    {"namespace": "tide", "name": "driftlog-floor", "selector": {"app": "driftlog"}, "min_available": 1}
+  ]
+}

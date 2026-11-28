@@ -37,6 +37,29 @@ python3 -m perchcape --port 8768
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
+## 临时切区应急
+
+当一个区暂时失去节点时，值班人可以在**同一份只读快照**上生成临时切区方案，先保住高优先级服务，再评估回迁。应急试算不修改快照，也不触碰真实集群。
+
+应急策略包含四部分：
+
+- `source_zone`：失去节点的故障区，区内节点在试算中整体置为不可用。
+- `zone_latency`：每个候选区相对故障区依赖路径的实测延迟（毫秒）。同一工作负载声明各自的 `latency_budget`，超预算的候选区直接排除；两个服务可以共享一块可迁卷而预算不同。
+- `workloads`：按工作负载给出 `priority`（数字越小优先级越高）与跨区延迟预算。切区按优先级逐副本安置，高优先级先占容量。
+- `movable_volumes`：声明卷可以临时迁到哪些区，以及卸卷、挂卷耗时。卷的原生落区仍是硬条件，未声明可迁的区一律拒绝。
+
+| 方法 | 路径 | 请求与结果 |
+| --- | --- | --- |
+| POST | `emergencies` | `{snapshot, policy}`，生成切区、未救回项与回迁计划并归档 |
+| GET | `emergencies` | 应急证据摘要列表 |
+| GET | `emergencies/{id}` | 读取应急档案 |
+| GET | `emergencies/{id}/bundle` | 下载原快照与应急证据 |
+| GET | `emergencies/{id}/replay` | 以原快照与策略复算并比较 |
+
+返回结果分两段。`cutover` 按优先级列出救回副本的落点、实测延迟与预算、临时卷迁移，以及未救回项（守护副本、固定副本、或所有候选区都被延迟/卷/容量壁垒挡住的副本）及其逐节点阻断原因。`reflow` 在 `assume_recovered` 为假时只给出“故障区尚未恢复”的评估；为真时按 `reflow_batch` 分批回迁，每批先核对维护预算（剩余服务在替身回暖期间仍须满足保底），击穿则整批不提交。`closure.earliest_minute` 给出可安全结束应急状态的最早分钟，条件未全部满足时为 `null`。
+
+`examples/failover.json` 是双区加远区的应急示例。`python3 -m perchcape --quick failover-far` 演示远区有容量但延迟与卷不可接受、只能降级救急的场景；`--quick failover-reflow` 演示故障区恢复后的分阶段回迁与最早结束条件。
+
 ## 验证
 
 ```bash
@@ -44,4 +67,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 13 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive`、`web`、`failover-far` 或 `failover-reflow`。正式自动化测试套件留待后续。

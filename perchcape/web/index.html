@@ -33,6 +33,21 @@
           </details>
           <button class="main-button" type="submit">运行预演 <span aria-hidden="true">→</span></button>
         </form>
+        <form id="emergency-form" class="emergency-form">
+          <div class="section-head"><h2>临时切区应急</h2></div>
+          <label for="em-source">故障区</label>
+          <input id="em-source" placeholder="例如 东区" required>
+          <label for="em-latency">跨区延迟 · JSON（区 → 毫秒）</label>
+          <textarea id="em-latency" rows="2" placeholder='{"西区":18,"远区":70}'></textarea>
+          <label for="em-profiles">工作负载画像 · JSON（优先级数字越小越高）</label>
+          <textarea id="em-profiles" rows="4" placeholder='{"tide/lighthouse":{"priority":10,"latency_budget":25}}'></textarea>
+          <label for="em-volumes">可迁卷 · JSON</label>
+          <textarea id="em-volumes" rows="3" placeholder='{"tide/beacon-ledger":{"zones":["西区","远区"],"detach_minutes":2,"attach_minutes":3}}'></textarea>
+          <label for="em-batch">每批回迁副本数</label>
+          <input id="em-batch" type="number" min="1" max="100" value="1">
+          <label class="em-check"><input id="em-recovered" type="checkbox"> 假定故障区已恢复，评估分阶段回迁</label>
+          <button class="main-button" type="submit">生成应急方案 <span aria-hidden="true">→</span></button>
+        </form>
         <p id="notice" role="status"></p>
       </aside>
       <div class="working-area">
@@ -44,6 +59,11 @@
           <div class="section-head"><h2 id="results-title">波次记录</h2><span id="result-badge" class="badge">待预演</span></div>
           <p id="summary" class="summary">运行预演后查看落位、可用性预算和替身回暖时间。</p>
           <ol id="result"></ol>
+        </section>
+        <section class="results" aria-labelledby="emergency-title">
+          <div class="section-head"><h2 id="emergency-title">临时切区方案</h2><span id="emergency-badge" class="badge">待评估</span></div>
+          <p id="emergency-summary" class="summary">填写左侧应急策略后，按优先级生成切区救急、未救回项与分阶段回迁计划。</p>
+          <div id="emergency-result"></div>
         </section>
         <section class="tools" aria-labelledby="tools-title">
           <div class="section-head"><h2 id="tools-title">快照核对</h2></div>

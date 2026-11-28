@@ -1,4 +1,4 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, rehearsal, emergency, emergencyLabel } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
@@ -125,6 +125,40 @@ handle(el('file'),'change',async e => {
 });
 handle(el('append'),'click',() => addWave());
 handle(el('form'),'submit',submit);
+
+function emergencyPolicy() {
+  const latency = JSON.parse(el('em-latency').value || '{}');
+  const profiles = JSON.parse(el('em-profiles').value || '{}');
+  const volumes = JSON.parse(el('em-volumes').value || '{}');
+  return {
+    source_zone: el('em-source').value.trim(),
+    zone_latency: Object.entries(latency).map(([zone, value]) => ({zone, latency: value})),
+    workloads: Object.entries(profiles).map(([key, value]) => {
+      const [namespace, name] = key.split('/');
+      return {namespace, name, ...value};
+    }),
+    movable_volumes: Object.entries(volumes).map(([key, value]) => {
+      const [namespace, name] = key.split('/');
+      return {namespace, name, ...value};
+    }),
+    reflow_batch: Number(el('em-batch').value) || 1,
+    assume_recovered: el('em-recovered').checked,
+  };
+}
+
+async function submitEmergency() {
+  if (!base) throw new Error('请先导入快照');
+  const record = await http('emergencies', {snapshot: base.id, policy: emergencyPolicy()});
+  const { result } = record;
+  el('emergency-badge').dataset.state = result.status;
+  el('emergency-badge').textContent = emergencyLabel[result.status] || result.status;
+  el('emergency-summary').textContent =
+    `故障区 ${result.source_zone} · 救回 ${result.summary.rescued}/${result.summary.impacted} · 未救回 ${result.summary.stranded}`;
+  emergency(el('emergency-result'), result);
+  await archiveList();
+}
+
+handle(el('emergency-form'),'submit',submitEmergency);
 handle(el('list'),'click',() => archiveList());
 handle(el('inspect-form'),'submit',async () => {
   const view = await http('inspect',{snapshot:base.id,pod:el('pod').value,pressure:pressure()});
