@@ -26,6 +26,9 @@ class Store:
         except (ValueError, UnicodeError) as exc:
             raise IntegrityError(f'证据 {key} 内容无法解析') from exc
 
+    def has(self, kind, key):
+        return self.path(kind, key).is_file()
+
     def put(self, kind, key, value):
         path = self.path(kind, key)
         path.parent.mkdir(parents=True, exist_ok=True)

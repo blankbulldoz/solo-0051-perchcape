@@ -1,4 +1,4 @@
-from . import RULESET, rehearsal, scenario, snapshot
+from . import RULESET, rehearsal, runbook, scenario, snapshot
 from .canonical import fingerprint
 from .errors import IntegrityError
 
@@ -46,3 +46,55 @@ class Archive:
         snapshot_used = self.input(inputs['snapshot'])
         result = rehearsal.simulate(snapshot_used, inputs['waves'], inputs['pressure'])
         return {'id': key, 'matches': result == record['result'], 'result': result}
+
+    def derive(self, key):
+        """Freeze a passed rehearsal into an execution sheet, reusing any existing one."""
+        record = self.get(key)
+        value = runbook.build(record, self.input(record['inputs']['snapshot']))
+        identity = runbook.identity(value)
+        self.store.put('runbooks', identity, value)
+        return {'id': identity, **value}
+
+    def runbook(self, key):
+        record = self.store.get('runbooks', key)
+        if runbook.identity(record) != key:
+            raise IntegrityError('执行单摘要与引用不同')
+        return {'id': key, **record}
+
+    def worksheet(self, key):
+        record = self.runbook(key)
+        return {'runbook': record, 'sheet': runbook.sheet(record), 'view': self.view(key)}
+
+    def sheet(self, key):
+        return runbook.sheet(self.runbook(key))
+
+    def backfill(self, key, raw):
+        record = self.runbook(key)
+        value = runbook.read_backfill(raw, record)
+        identity = fingerprint(value)
+        self.store.put('backfills', identity, value)
+        return {'id': identity, 'backfill': {'id': identity, **value}, 'view': self.view(key)}
+
+    def _backfills(self, key):
+        rows = []
+        for identity in self.store.keys('backfills'):
+            raw = self.store.get('backfills', identity)
+            if fingerprint(raw) != identity:
+                raise IntegrityError(f'回填 {identity} 内容摘要与引用不同')
+            if raw.get('runbook') == key:
+                rows.append({'id': identity, **raw})
+        return rows
+
+    def backfills(self, key):
+        self.runbook(key)
+        return self._backfills(key)
+
+    def view(self, key):
+        record = self.runbook(key)
+        return runbook.view(record, self._backfills(key))
+
+    def runbook_bundle(self, key):
+        record = self.runbook(key)
+        page = self.view(key)
+        return dict(evidence=record, snapshot=self.input(record['snapshot']).data,
+                    sheet=runbook.sheet(record), view=page, backfills=page['backfills'])

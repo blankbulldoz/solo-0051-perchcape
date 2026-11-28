@@ -1,0 +1,19 @@
+{
+  "format": "perchcape-runbook-sheet-1",
+  "runbook": "ef2d0e8b1b15167d03387de32cf4a3d4408ee16cd1f38979ef6eca4731e6270d",
+  "reporter": "班组乙",
+  "observations": [
+    {
+      "step": "1:replacement_created:estuary/beacon-0",
+      "status": "done",
+      "observed_at": "2026-11-28T09:20:00+08:00",
+      "actual_node": "heron-shale"
+    },
+    {
+      "step": "1:replacement_created:estuary/sounder-0",
+      "status": "done",
+      "observed_at": "2026-11-28T09:20:00+08:00",
+      "actual_node": "heron-shale"
+    }
+  ]
+}

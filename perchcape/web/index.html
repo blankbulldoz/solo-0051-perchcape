@@ -60,6 +60,23 @@
           <div id="evidence-list"></div>
           <p id="replay-result" role="status"></p>
         </section>
+        <section id="runbook" class="tools" aria-labelledby="runbook-title" hidden>
+          <div class="section-head">
+            <h2 id="runbook-title">逐节点执行单</h2>
+            <span id="runbook-badge" class="badge">待填写</span>
+          </div>
+          <p id="runbook-lineage" class="summary"></p>
+          <p id="runbook-next" class="summary"></p>
+          <p class="wave-meta">执行单固定在生成时的预演；新回填只更新下方当前状态，不改写预演预测。</p>          <div class="runbook-actions">
+            <a id="sheet-download" class="action-link" href="#" download>下载执行单 · 离线打勾</a>
+            <a id="bundle-download" class="action-link" href="#" download>下载证据包</a>
+            <label class="import">导入已填回填 <input id="backfill-file" type="file" accept="application/json,.json"></label>
+          </div>
+          <ol id="runbook-waves" class="runbook-waves"></ol>
+          <details id="runbook-recheck" hidden><summary>需重新核对</summary><ul id="recheck-list"></ul></details>
+          <details id="runbook-steps"><summary>逐节点动作</summary><div id="step-list"></div></details>
+          <p id="runbook-notice" role="status"></p>
+        </section>
       </div>
     </div>
   </main>

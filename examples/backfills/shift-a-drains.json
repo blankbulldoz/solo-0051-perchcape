@@ -1,0 +1,20 @@
+{
+  "format": "perchcape-runbook-sheet-1",
+  "runbook": "ef2d0e8b1b15167d03387de32cf4a3d4408ee16cd1f38979ef6eca4731e6270d",
+  "reporter": "班组甲",
+  "observations": [
+    {
+      "step": "1:node_drained:gull-ink",
+      "status": "done",
+      "observed_at": "2026-11-28T09:10:00+08:00",
+      "actual_node": "gull-ink",
+      "actual_at": "0"
+    },
+    {
+      "step": "1:daemon_retained:estuary/shore-watch",
+      "status": "done",
+      "observed_at": "2026-11-28T09:10:00+08:00",
+      "actual_node": "gull-ink"
+    }
+  ]
+}

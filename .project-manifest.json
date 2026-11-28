@@ -20,7 +20,8 @@
         "plan",
         "risk",
         "archive",
-        "web"
+        "web",
+        "runbook"
       ]
     },
     {
@@ -34,7 +35,8 @@
         "perchcape/web/style.css"
       ],
       "consumed_by": [
-        "web"
+        "web",
+        "runbook"
       ]
     },
     {
@@ -177,7 +179,21 @@
         "limits",
         "wave-run",
         "archive",
-        "web"
+        "web",
+        "runbook"
+      ]
+    },
+    {
+      "id": "handover",
+      "name": "执行单与回填",
+      "responsibility": "预演冻结、逐节点执行单、按观察时间合并回填与放行判定",
+      "source_paths": [
+        "perchcape/runbook.py"
+      ],
+      "consumed_by": [
+        "archive",
+        "web",
+        "runbook"
       ]
     }
   ],
@@ -386,6 +402,26 @@
         "archive"
       ],
       "verification": "python3 -m perchcape --quick web"
+    },
+    {
+      "id": "runbook",
+      "name": "执行单与交接回填",
+      "entry": "POST runbooks 与 POST runbooks/{id}/backfills",
+      "success": "乱序导入三份回填后按观察时间合并，只有前一波被证实才放行下一波",
+      "failure": "重复导入不改变状态，缺少前置确认或未复核的漂移继续阻断",
+      "steps": [
+        "把已通过的预演冻结为带来源的执行单",
+        "按 observed_at 合并追加的回填并给出下一步与重新核对",
+        "历史预演保留原预测，回填不改写档案"
+      ],
+      "module_ids": [
+        "transport",
+        "archive",
+        "handover",
+        "waves",
+        "workbench"
+      ],
+      "verification": "python3 -m perchcape --quick runbook"
     }
   ],
   "complexity": {

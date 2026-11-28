@@ -49,8 +49,13 @@ class Handler(BaseHTTPRequestHandler):
             payload = self.content() if self.command == 'POST' else None
             result = self.server.api.route(self.command, route, payload)
             download = None
-            if route.endswith('/bundle'):
+            group, _, key = route.partition('/')
+            if group == 'rehearsals' and key.endswith('/bundle'):
                 download = f'perchcape-{result["evidence"]["id"][:12]}.json'
+            if group == 'runbooks' and key:
+                identity, _, action = key.partition('/')
+                if action in ('sheet', 'bundle'):
+                    download = f'perchcape-{action}-{identity[:12]}.json'
             self.respond(HTTPStatus.OK, encode(result), download=download)
         except (InputError, MissingError, IntegrityError) as exc:
             status = {InputError: HTTPStatus.BAD_REQUEST, MissingError: HTTPStatus.NOT_FOUND,

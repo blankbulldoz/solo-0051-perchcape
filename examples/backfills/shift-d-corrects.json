@@ -1,0 +1,15 @@
+{
+  "format": "perchcape-runbook-sheet-1",
+  "runbook": "ef2d0e8b1b15167d03387de32cf4a3d4408ee16cd1f38979ef6eca4731e6270d",
+  "reporter": "班组丁",
+  "observations": [
+    {
+      "step": "1:replacement_ready:estuary/beacon-0",
+      "status": "done",
+      "observed_at": "2026-11-28T09:40:00+08:00",
+      "actual_node": "tern-reed",
+      "actual_at": "5",
+      "note": "实际落在替身池节点，晚 1 分钟就绪"
+    }
+  ]
+}
