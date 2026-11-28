@@ -6,6 +6,7 @@ from threading import Thread
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from . import example
 from .api import API, PREFIX
 from .archive import Archive
 from .http import server
@@ -111,6 +112,8 @@ def explore(client, kind):
         require(unhealthy['waves'][0]['blocker']['code'] == 'budget' and unavailable['waves'][0]['blocker']['code'] == 'target_offline',
                 '故障节点规则未影响预算或撤离目标')
         return dict(unavailable=unavailable['waves'][0]['blocker'], unhealthy=unhealthy['waves'][0]['blocker'])
+    if kind == 'storage':
+        return _storage_workflow(client, require)
     if kind == 'archive':
         report = plan(first, second)
         identity = report['id']
@@ -132,9 +135,68 @@ def explore(client, kind):
     raise RuntimeError(f'未知示例 {kind}')
 
 
+def _storage_workflow(client, require):
+    raw = example.cove()
+    snapshot_id = client.request('snapshots', raw)['id']
+
+    def run(waves, window=None, pressure=None, payload=None):
+        body = dict(snapshot=snapshot_id, waves=waves, pressure=pressure or {})
+        if window is not None:
+            body['window'] = window
+        if payload is not None:
+            body = payload
+        return client.request('rehearsals', body)['result']
+
+    wave_a = [dict(nodes=['dock-a'], wait=0)]
+
+    # 1) 逐 Pod 单独看：独占卷 Pod 只有等待类原因，没有永久阻断。
+    solo = client.request('inspect', dict(snapshot=snapshot_id, pod='cove/anchor-0'))
+    blocked_rows = [row for row in solo['candidates'] if not row['eligible']]
+    permanent = [row for row in blocked_rows
+                 if not row.get('temporary') and not any(r['code'] == 'node_closed' for r in row['reasons'])]
+    require(not permanent, '逐 Pod 候选出现了永久挂载阻断')
+    require(solo['nodes'][0].get('mount_limits'), '节点未返回驱动挂载上限')
+
+    # 2) 一起启动：区域解绑并发=1，等待串行化，但整波可完成并给出预计完工。
+    together = run(wave_a)
+    first = together['waves'][0]
+    require(first['status'] == 'completed' and len(first['waits']) >= 2, '一起启动未体现串行解绑等待')
+    detach_minutes = [event['minute'] for event in first['storage_events'] if event['kind'] == 'detach']
+    require(detach_minutes == sorted(detach_minutes) and len(set(detach_minutes)) == len(detach_minutes),
+            '区域解绑未按并发上限串行')
+    require(together['finish_minute'] >= max(detach_minutes), '预计完工早于解绑完成')
+
+    # 3) 永久无可用挂载点：接收节点 block 槽占满或缺驱动，独占卷又限本区。
+    broken = deepcopy(raw)
+    for node in broken['nodes']:
+        if node['name'] == 'dock-b':
+            node['mount_limits']['block'] = 1
+        if node['name'] == 'dock-c':
+            node['mount_limits'].pop('block')
+    for volume in broken['volumes']:
+        if volume['name'] in ('lockbox', 'vault'):
+            volume['zones'] = ['湾东']
+    broken_id = client.request('snapshots', broken)['id']
+    permanent_result = client.request('rehearsals', dict(snapshot=broken_id, waves=wave_a, pressure={}))['result']
+    require(permanent_result['waves'][0]['blocker']['code'] == 'no_mount_point', '未识别永久无挂载点')
+    require(permanent_result['drained'] == [], '永久阻断不应撤离节点')
+
+    # 4) 超出窗口与窗口内可区分。
+    tight = run(wave_a, window=3)
+    roomy = run(wave_a, window=20)
+    require(tight['waves'][0]['blocker']['code'] == 'window_exceeded' and tight['within_window'] is False,
+            '未识别超出维护窗口')
+    require(roomy['status'] == 'completed' and roomy['within_window'] is True, '窗口内预演被误判')
+
+    return dict(solo_temporary=True, waits=first['waits'], detach_minutes=detach_minutes,
+                finish_minute=together['finish_minute'],
+                permanent=permanent_result['waves'][0]['blocker']['code'],
+                window=dict(tight=tight['waves'][0]['blocker']['code'], roomy=roomy['status']))
+
+
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'storage', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

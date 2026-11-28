@@ -12,6 +12,8 @@ python3 -m perchcape --port 8768
 
 打开 `http://127.0.0.1:8768`。页面载入 `examples/estuary.json`，并填写两波示例。运行后第一波迁移 `gull-ink` 的两个托管 Pod，保留 `shore-watch`。第二波等待 4 分钟再撤离 `gull-sand`。改成 3 分钟可看到回暖之前的预算阻断。也可核对 `estuary/beacon-0` 的候选节点，查看待迁卷对落区的限制。
 
+`examples/cove.json` 演示 CSI 挂载约束：快照在顶层 `storage` 声明驱动挂载/解绑耗时与区域解绑并发，卷通过 `driver` 与 `access`（`shared` 或 `exclusive`）关联驱动，节点用 `mount_limits` 声明每个驱动的挂载点上限。预演请求可带 `window`（维护窗口分钟）。结果新增每波 `waits`（挂载等待链）、`storage_events`（挂载/解绑事件）、`exclusive_waits`（独占卷迁移），顶层给出 `finish_minute`（预计完工分钟）与 `within_window`。三种存储阻断可区分：等待后可推进（`waits` 非空且波次完成）、永久无可用挂载点（`no_mount_point`）、预计完工超出窗口（`window_exceeded`）。未声明任何存储策略时，结果与仅按卷区的既有预演完全一致。
+
 快照及预演证据写入 `.perchcape-state`，可用 `--state-dir` 指定其他目录。服务默认只监听本机。预演不读取 kubeconfig，不连接集群，不执行驱逐。
 
 ## 本地输入与接口
@@ -33,7 +35,7 @@ python3 -m perchcape --port 8768
 | GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
 
-`waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+`waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。请求可带可选 `window`（整数分钟），预演把每波预计完工与窗口比较，超出则该波以 `window_exceeded` 阻断并回滚拓扑。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
@@ -44,4 +46,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`storage`、`archive` 或 `web`。正式自动化测试套件留待后续。

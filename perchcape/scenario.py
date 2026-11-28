@@ -23,7 +23,11 @@ def read(raw, snapshot):
         waves.append(dict(nodes=targets, wait=integer(wave.get('wait', 0), '波次前等待分钟', 0, 10_080)))
     if not waves or len(waves) > 64:
         raise InputError('请输入 1–64 个维护波次')
-    return waves
+    window = scenario.get('window')
+    result = dict(waves=waves)
+    if window is not None:
+        result['window'] = integer(window, '维护窗口分钟', 1, 100_000)
+    return result
 
 
 def pressure(raw, snapshot):

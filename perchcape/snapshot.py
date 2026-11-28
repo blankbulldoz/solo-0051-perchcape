@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from . import budget_policy, nodes, pods, volumes, workloads
+from . import budget_policy, nodes, pods, storage, volumes, workloads
 from .canonical import fingerprint
 from .errors import InputError
 from .fields import array, integer, obj, text
@@ -24,6 +24,10 @@ class Snapshot:
         _, key = COLLECTIONS[kind]
         return {key(item): item for item in self.data[kind]}
 
+    @property
+    def storage(self):
+        return self.data.get('storage', {'drivers': {}, 'zone_detach_limits': {}})
+
 
 def read(raw):
     data = obj(raw, '快照')
@@ -36,8 +40,13 @@ def read(raw):
         if kind in ('nodes', 'pods') and len({item['uid'] for item in records}) != len(records):
             raise InputError(f'{kind} 含重复 UID')
         normalized[kind] = sorted(records, key=key)
+    storage_normalized = storage.read(data.get('storage'))
+    if storage.is_active(storage_normalized):
+        normalized['storage'] = storage_normalized
     snapshot = Snapshot(normalized)
     verify_references(snapshot)
+    if 'storage' in normalized:
+        storage.validate(snapshot, storage.policy(normalized['storage']))
     return snapshot
 
 

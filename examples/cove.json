@@ -1,0 +1,223 @@
+{
+  "schema": 1,
+  "label": "栖岬小湾 · CSI 挂载预演 r1",
+  "storage": {
+    "drivers": [
+      {"name": "block", "attach_minutes": 2, "detach_minutes": 2},
+      {"name": "sharedfs", "attach_minutes": 1, "detach_minutes": 1}
+    ],
+    "zone_detach_limits": {"湾东": 1, "湾西": 1}
+  },
+  "nodes": [
+    {
+      "name": "dock-a",
+      "uid": "node-dock-a-1",
+      "zone": "湾东",
+      "capacity": {"cpu": 4000, "memory": 8192, "slots": 10},
+      "labels": {"pool": "cove"},
+      "taints": [],
+      "schedulable": true,
+      "mount_limits": {"block": 3, "sharedfs": 4}
+    },
+    {
+      "name": "dock-b",
+      "uid": "node-dock-b-1",
+      "zone": "湾东",
+      "capacity": {"cpu": 4000, "memory": 8192, "slots": 10},
+      "labels": {"pool": "cove"},
+      "taints": [],
+      "schedulable": true,
+      "mount_limits": {"block": 3, "sharedfs": 4}
+    },
+    {
+      "name": "dock-c",
+      "uid": "node-dock-c-1",
+      "zone": "湾东",
+      "capacity": {"cpu": 4000, "memory": 8192, "slots": 10},
+      "labels": {"pool": "cove"},
+      "taints": [],
+      "schedulable": true,
+      "mount_limits": {"block": 2, "sharedfs": 4}
+    },
+    {
+      "name": "reef-e",
+      "uid": "node-reef-e-1",
+      "zone": "湾东",
+      "capacity": {"cpu": 4000, "memory": 8192, "slots": 10},
+      "labels": {"pool": "cove"},
+      "taints": [],
+      "schedulable": true,
+      "mount_limits": {"sharedfs": 4}
+    },
+    {
+      "name": "reef-f",
+      "uid": "node-reef-f-1",
+      "zone": "湾西",
+      "capacity": {"cpu": 4000, "memory": 8192, "slots": 10},
+      "labels": {"pool": "cove"},
+      "taints": [],
+      "schedulable": true,
+      "mount_limits": {"block": 2, "sharedfs": 4}
+    },
+    {
+      "name": "reef-g",
+      "uid": "node-reef-g-1",
+      "zone": "湾西",
+      "capacity": {"cpu": 4000, "memory": 8192, "slots": 10},
+      "labels": {"pool": "cove"},
+      "taints": [],
+      "schedulable": true,
+      "mount_limits": {"block": 2, "sharedfs": 4}
+    }
+  ],
+  "workloads": [
+    {"namespace": "cove", "name": "kelp", "desired": 4, "warmup": 1},
+    {"namespace": "cove", "name": "anchor", "desired": 2, "warmup": 1},
+    {"namespace": "cove", "name": "coral", "desired": 2, "warmup": 1},
+    {"namespace": "cove", "name": "tide", "desired": 2, "warmup": 1}
+  ],
+  "pods": [
+    {
+      "name": "kelp-0",
+      "namespace": "cove",
+      "uid": "pod-kelp-0-1",
+      "node": "dock-a",
+      "owner": "kelp",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "kelp"},
+      "request": {"cpu": 200, "memory": 256},
+      "node_selector": {"pool": "cove"},
+      "volumes": ["ledger"]
+    },
+    {
+      "name": "kelp-1",
+      "namespace": "cove",
+      "uid": "pod-kelp-1-1",
+      "node": "dock-a",
+      "owner": "kelp",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "kelp"},
+      "request": {"cpu": 200, "memory": 256},
+      "node_selector": {"pool": "cove"},
+      "volumes": ["ledger"]
+    },
+    {
+      "name": "kelp-2",
+      "namespace": "cove",
+      "uid": "pod-kelp-2-1",
+      "node": "dock-b",
+      "owner": "kelp",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "kelp"},
+      "request": {"cpu": 200, "memory": 256},
+      "node_selector": {"pool": "cove"},
+      "volumes": ["ledger"]
+    },
+    {
+      "name": "anchor-0",
+      "namespace": "cove",
+      "uid": "pod-anchor-0-1",
+      "node": "dock-a",
+      "owner": "anchor",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "anchor"},
+      "request": {"cpu": 200, "memory": 256},
+      "node_selector": {"pool": "cove"},
+      "volumes": ["lockbox"]
+    },
+    {
+      "name": "anchor-1",
+      "namespace": "cove",
+      "uid": "pod-anchor-1-1",
+      "node": "dock-a",
+      "owner": "anchor",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "anchor"},
+      "request": {"cpu": 200, "memory": 256},
+      "node_selector": {"pool": "cove"},
+      "volumes": ["lockbox"]
+    },
+    {
+      "name": "coral-0",
+      "namespace": "cove",
+      "uid": "pod-coral-0-1",
+      "node": "dock-a",
+      "owner": "coral",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "coral"},
+      "request": {"cpu": 200, "memory": 256},
+      "node_selector": {"pool": "cove"},
+      "volumes": ["vault"]
+    },
+    {
+      "name": "tide-0",
+      "namespace": "cove",
+      "uid": "pod-tide-0-1",
+      "node": "dock-a",
+      "owner": "tide",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "tide"},
+      "request": {"cpu": 200, "memory": 256},
+      "node_selector": {"pool": "cove"},
+      "volumes": ["datapart"]
+    },
+    {
+      "name": "tide-1",
+      "namespace": "cove",
+      "uid": "pod-tide-1-1",
+      "node": "dock-b",
+      "owner": "tide",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "tide"},
+      "request": {"cpu": 200, "memory": 256},
+      "node_selector": {"pool": "cove"},
+      "volumes": ["datapart"]
+    }
+  ],
+  "volumes": [
+    {
+      "namespace": "cove",
+      "name": "ledger",
+      "zones": ["湾东", "湾西"],
+      "driver": "sharedfs",
+      "access": "shared"
+    },
+    {
+      "namespace": "cove",
+      "name": "lockbox",
+      "zones": ["湾东", "湾西"],
+      "driver": "block",
+      "access": "exclusive"
+    },
+    {
+      "namespace": "cove",
+      "name": "vault",
+      "zones": ["湾东", "湾西"],
+      "driver": "block",
+      "access": "exclusive"
+    },
+    {
+      "namespace": "cove",
+      "name": "datapart",
+      "zones": ["湾东", "湾西"],
+      "driver": "block",
+      "access": "shared"
+    }
+  ],
+  "budgets": [
+    {
+      "namespace": "cove",
+      "name": "cove-floor",
+      "selector": {"app": "kelp"},
+      "min_available": 0
+    }
+  ]
+}

@@ -77,18 +77,28 @@ async function submit() {
     return {nodes:words(nodes.value), wait:Number(wait.value)};
   });
   const stress = pressure();
+  const window = windowMinutes();
+  const requestBody = {snapshot:active, waves, pressure:stress};
+  if (window !== undefined) requestBody.window = window;
   const [record, census] = await Promise.all([
-    http('rehearsals', {snapshot:active, waves, pressure:stress}),
+    http('rehearsals', requestBody),
     http('inspect', {snapshot:active, pressure:stress}),
   ]);
   if (active !== base.id) return;
   const { result } = record;
   el('result-badge').dataset.state = result.status;
   el('result-badge').textContent = statusLabel[result.status];
-  el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖`;
+  const finish = result.finish_minute === undefined
+    ? '' : ` · 预计完工第 ${result.finish_minute} 分钟${result.window === null ? '' : result.within_window ? '（窗口内）' : '（超出窗口）'}`;
+  el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖${finish}`;
   topology(el('nodes'), census.nodes);
   rehearsal(el('result'), result);
   await archiveList(record.id);
+}
+
+function windowMinutes() {
+  const value = el('window').value.trim();
+  return value === '' ? undefined : Number(value);
 }
 
 async function archiveList(latest) {

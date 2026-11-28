@@ -20,10 +20,12 @@ class Archive:
 
     def record(self, key, plan, pressure):
         base = self.input(key)
-        waves = scenario.read(plan, base)
+        scenario_plan = scenario.read(plan, base)
         stress = scenario.pressure(pressure, base)
-        inputs = dict(snapshot=base.id, waves=waves, pressure=stress, ruleset=RULESET)
-        payload = dict(inputs=inputs, result=rehearsal.simulate(base, waves, stress))
+        inputs = dict(snapshot=base.id, waves=scenario_plan['waves'], pressure=stress, ruleset=RULESET)
+        if 'window' in scenario_plan:
+            inputs['window'] = scenario_plan['window']
+        payload = dict(inputs=inputs, result=rehearsal.simulate(base, scenario_plan, stress))
         identity = fingerprint(payload)
         self.store.put('rehearsals', identity, payload)
         return {'id': identity, **payload}
@@ -44,5 +46,8 @@ class Archive:
         if inputs['ruleset'] != RULESET:
             raise IntegrityError('预演使用了不同的规则版本')
         snapshot_used = self.input(inputs['snapshot'])
-        result = rehearsal.simulate(snapshot_used, inputs['waves'], inputs['pressure'])
+        plan = dict(waves=inputs['waves'])
+        if 'window' in inputs:
+            plan['window'] = inputs['window']
+        result = rehearsal.simulate(snapshot_used, plan, inputs['pressure'])
         return {'id': key, 'matches': result == record['result'], 'result': result}

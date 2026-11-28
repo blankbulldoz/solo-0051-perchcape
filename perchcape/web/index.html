@@ -25,6 +25,8 @@
         <form id="form">
           <div id="waves" class="wave-inputs"></div>
           <button type="button" id="append" class="subtle">＋ 添加波次</button>
+          <label for="window">维护窗口 · 分钟（可选，留空不校验）</label>
+          <input id="window" type="number" min="1" placeholder="例如 20">
           <details><summary>压力条件</summary>
             <label for="offline">假定不可用的节点</label>
             <input id="offline" placeholder="空格分隔多个节点名">
