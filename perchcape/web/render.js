@@ -52,6 +52,8 @@ export function rehearsal(root, result) {
     for (const move of wave.moves) {
       put(row, 'p', `${move.pod}　${move.from_node} → ${move.to_node}　·　第 ${move.ready_at} 分钟就绪`, 'move');
     }
+    if (wave.retiring && wave.retiring.length) put(row, 'p', `待消失缩容副本（仍占容量）${wave.retiring.join('、')}`, 'wave-meta');
+    if (wave.vanished && wave.vanished.length) put(row, 'p', `本波已真实消失 ${wave.vanished.join('、')}`, 'wave-meta');
     if (wave.retained.length) put(row, 'p', `原机保留 ${wave.retained.join('、')}`, 'wave-meta');
     if (wave.budgets.length || wave.recovered.length) {
       const details = put(row, 'details', '');

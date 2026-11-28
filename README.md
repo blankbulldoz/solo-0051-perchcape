@@ -25,15 +25,24 @@ python3 -m perchcape --port 8768
 | GET | `example` | 本地示例 |
 | POST | `snapshots` | 上传 Schema 1，获得稳定摘要 `id` |
 | GET | `snapshots/{id}` | 读取已冻结快照 |
+| POST | `scale-plans` | `{snapshot, steps, boundary?}`，申报并审批低峰缩容边界 |
+| GET | `scale-plans` | 缩容审批档案摘要列表 |
+| GET | `scale-plans/{id}` | 读取缩容审批与逐步预演 |
 | POST | `inspect` | `{snapshot, pressure?, pod?}`，读容量、预算或指定 Pod 的替身候选 |
 | POST | `compare` | `{left, right}`，比较快照增删、变更及重建 |
-| POST | `rehearsals` | `{snapshot, waves, pressure?}`，逐波试算并保存证据 |
+| POST | `rehearsals` | `{snapshot, waves, pressure?, scale_plan?}`，逐波试算并保存证据 |
 | GET | `rehearsals` | 档案摘要列表 |
 | GET | `rehearsals/{id}` | 输入及结果 |
-| GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
+| GET | `rehearsals/{id}/bundle` | 下载原快照、缩容审批与归档证据 |
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
 
 `waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+
+## 低峰缩容审批与撤离试跑
+
+允许降期望副本数的低峰服务可以先申报缩容、审批后再试跑撤离。`scale-plans` 的 `steps` 为有序缩容动作，每项给出 `namespace`、`workload`、成员 `pod` 与 `lag`（期望数改动到真实副本消失的滞后分钟）；`boundary` 可声明 `members` 成员白名单与 `zones` 分区白名单，越界申报直接拒收。审批档案按内容摘要冻结，预演通过 `scale_plan` 引用它。
+
+缩容步骤在第 0 分钟立即下调工作负载期望副本数，百分比预算的分母随之重算；但真实副本在 `lag` 分钟后才消失，消失前仍占用原节点容量并继续贡献就绪数。因此先缩哪一个成员会改变后续波次开始时的目标节点容量。审批预演与每波证据都保留期望数、真实就绪数、分区分布（就绪 / 暖机 / 待退）、待消失与已消失成员。`examples/ebb.json` 是顺序对照案：先缩 `tide/kraken-b`（lag 3）时第一波因 `reef-b` 仍被占满而 `no_placement`，改为先缩 `tide/limpet-b`（lag 0）腾出槽位后整波可走完。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
@@ -44,4 +53,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`shrink`、`archive` 或 `web`。正式自动化测试套件留待后续。

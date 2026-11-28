@@ -7,7 +7,9 @@ def rehearse(snapshot, state, wave, reserves):
     targets = set(wave['nodes'])
     recovery = advance(state, wave['wait'])
     facts = dict(nodes=wave['nodes'], wait=wave['wait'], minute=state.minute, recovered=recovery,
-                 moves=[], retained=[], budgets=[], blocker=None)
+                 moves=[], retained=[], budgets=[], blocker=None,
+                 retiring=sorted(state.scale.pending) if state.scale is not None else [],
+                 vanished=sorted(state.scale.gone) if state.scale is not None else [])
     offline = targets & state.offline
     if offline:
         return state, facts | dict(status='blocked', blocker=dict(code='target_offline', nodes=sorted(offline)))

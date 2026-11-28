@@ -1,6 +1,7 @@
 """Run the bundled scenario through the production HTTP interface in a temp directory."""
 import json
 from copy import deepcopy
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
 from urllib.error import HTTPError
@@ -10,6 +11,8 @@ from .api import API, PREFIX
 from .archive import Archive
 from .http import server
 from .store import Store
+
+EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
 
 
 class QuickClient:
@@ -121,6 +124,78 @@ def explore(client, kind):
                 '历史档案不一致或不可复算')
         client.request(f'rehearsals/{"b" * 64}/bundle', status=404)
         return {'id': identity, 'matches': replay['matches']}
+    if kind == 'shrink':
+        raw = json.loads((EXAMPLES / 'ebb.json').read_bytes())
+        snap = client.request('snapshots', raw)
+        key = snap['id']
+        wave = dict(nodes=['reef-a'], wait=0)
+
+        def approve(steps, boundary=None):
+            body = dict(snapshot=key, steps=steps, boundary=boundary or {})
+            return client.request('scale-plans', body)
+
+        def run(plan_id):
+            return client.request('rehearsals',
+                                  dict(snapshot=key, waves=[wave], pressure={}, scale_plan=plan_id))
+
+        # 1) 边界申报：成员白名单与分区白名单都拒绝越界缩容。
+        client.request('scale-plans',
+                       dict(snapshot=key,
+                            steps=[dict(namespace='tide', workload='kraken', pod='tide/kraken-b', lag=3)],
+                            boundary=dict(members=['tide/limpet-b'])), 400)
+        client.request('scale-plans',
+                       dict(snapshot=key,
+                            steps=[dict(namespace='tide', workload='limpet', pod='tide/limpet-c', lag=3)],
+                            boundary=dict(zones=['湾北'])), 400)
+
+        # 2) 差顺序：先缩 reef-b 上的 kraken-b，但 lag=3，第一波 wait=0 时真实副本仍在。
+        bad = approve([dict(namespace='tide', workload='kraken', pod='tide/kraken-b', lag=3)])
+        bad_step = bad['preview']['steps'][0]
+        require(bad_step['desired_after'] == 1 and bad_step['ready'] == ['tide/kraken-a', 'tide/kraken-b']
+                and bad_step['zones']['湾北']['retiring'] == 1,
+                '缩容预演未同时保留期望数、真实就绪数与分区待退情况')
+        bad_run = run(bad['id'])['result']
+        blocker = bad_run['waves'][0]['blocker']
+        require(bad_run['status'] == 'blocked' and blocker['code'] == 'no_placement'
+                and blocker['pod'] == 'tide/kraken-a'
+                and bad_run['waves'][0]['retiring'] == ['tide/kraken-b'],
+                '期望数已降但真实副本未消失时，reef-b 不应腾出容量')
+        # 百分比预算的分母已按新期望数重算。
+        floor = next(row for row in bad_run['waves'][0]['budgets'] if row['budget'] == 'tide/kraken-floor')
+        require(floor['desired'] == 1 and floor['minimum'] == 1 and floor['allowed'],
+                '缩容后百分比预算分母未随期望数立即变化')
+
+        # 3) 相反顺序：先缩 reef-b 上的 limpet-b（lag=0），reef-b 在窗口开始前空出一槽。
+        good = approve([dict(namespace='tide', workload='limpet', pod='tide/limpet-b', lag=0)])
+        good_run = run(good['id'])['result']
+        require(good_run['status'] == 'completed',
+                f'按相反顺序应当走完整波，实际 {good_run["waves"][0]["blocker"]}')
+        move = good_run['waves'][0]['moves'][0]
+        require(move['pod'] == 'tide/kraken-a' and move['to_node'] == 'reef-b',
+                '腾出的 reef-b 槽位应承接 reef-a 的替身')
+        require(good_run['waves'][0]['vanished'] == ['tide/limpet-b']
+                and good_run['scale_events'][0]['vanish_at'] == 0,
+                '证据未保留真实副本消失与缩容登记事件')
+
+        # 4) 审批证据可复算，且缩容档案随证据包导出。
+        good_record = run(good['id'])
+        replay = client.request(f'rehearsals/{good_record["id"]}/replay')
+        require(replay['matches'], '带缩容方案的预演复算不一致')
+        bundle = client.request(f'rehearsals/{good_record["id"]}/bundle')
+        require(bundle['scale_plan']['id'] == good['id'], '证据包缺少缩容审批档案')
+        client.request('rehearsals',
+                       dict(snapshot=key, waves=[wave], pressure={}, scale_plan='f' * 64), 404)
+        other_raw = deepcopy(raw)
+        other_raw['label'] = raw['label'] + ' · 另一份采集'
+        other = client.request('snapshots', other_raw)
+        cross = client.request('rehearsals',
+                               dict(snapshot=other['id'], waves=[wave], pressure={},
+                                    scale_plan=good['id']), 409)
+        require('快照' in cross['error'], '跨快照引用缩容方案的冲突理由不明确')
+        listed = client.request('scale-plans')['ids']
+        require(good['id'] in listed and bad['id'] in listed, '缩容审批档案未进入列表')
+        return dict(boundary='拒绝越界成员与分区', blocked=blocker['code'],
+                    bad_desired=floor['desired'], good_move=move)
     if kind == 'web':
         html = client.request('/', api=False)
         client.request('/app.js', api=False)
@@ -134,7 +209,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'shrink', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

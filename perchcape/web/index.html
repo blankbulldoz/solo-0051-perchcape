@@ -23,6 +23,14 @@
         <div class="section-head"><h2>维护方案</h2><button type="button" id="seed" class="subtle">载入示例</button></div>
         <label class="import">导入快照 <input id="file" type="file" accept="application/json,.json"></label>
         <form id="form">
+          <details id="scale-panel"><summary>低峰缩容申报（可选）</summary>
+            <label for="scale-boundary">缩容边界 · JSON（members 成员白名单 / zones 分区白名单）</label>
+            <textarea id="scale-boundary" rows="2" placeholder='{"members":["tide/limpet-b"],"zones":["湾北"]}'></textarea>
+            <label for="scale-steps">缩容步骤 · JSON（workload、pod、lag 分钟）</label>
+            <textarea id="scale-steps" rows="3" placeholder='[{"namespace":"tide","workload":"limpet","pod":"tide/limpet-b","lag":0}]'></textarea>
+            <button type="button" id="scale-approve" class="subtle">审批缩容并预演容量</button>
+            <p id="scale-ref" class="wave-meta">未绑定缩容方案，预演将按原期望副本数核算。</p>
+          </details>
           <div id="waves" class="wave-inputs"></div>
           <button type="button" id="append" class="subtle">＋ 添加波次</button>
           <details><summary>压力条件</summary>

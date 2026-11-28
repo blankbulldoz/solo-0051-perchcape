@@ -15,6 +15,8 @@ class API:
             data = obj(raw, '请求')
             if route == 'snapshots':
                 return self.archive.freeze(data)
+            if route == 'scale-plans':
+                return self.archive.record_scale(data.get('snapshot'), data)
             if route == 'inspect':
                 return inspection.inspect(self.archive.input(data.get('snapshot')), data.get('pressure', {}),
                                           data.get('pod'))
@@ -29,6 +31,8 @@ class API:
                 return example.sample()
             if route == 'rehearsals':
                 return {'ids': self.archive.store.keys('rehearsals')}
+            if route == 'scale-plans':
+                return {'ids': self.archive.store.keys('scale_plans')}
             group, _, key = route.partition('/')
             if group == 'snapshots' and key:
                 return {'id': key, **self.archive.input(key).data}
@@ -37,4 +41,6 @@ class API:
                 operations = {'': self.archive.get, 'bundle': self.archive.bundle, 'replay': self.archive.replay}
                 if action in operations:
                     return operations[action](identity)
+            if group == 'scale-plans' and key:
+                return self.archive.get_scale(key)
         raise MissingError('接口不存在')

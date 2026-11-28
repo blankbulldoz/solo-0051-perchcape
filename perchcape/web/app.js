@@ -3,6 +3,7 @@ import { put, statusLabel, topology, candidateLines, rehearsal } from './render.
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
 let base;
+let approvedScale = null;
 
 async function http(route, body) {
   const options = body === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)};
@@ -61,6 +62,9 @@ async function load(raw, demo = false) {
   addWave(demo ? 'gull-ink' : '');
   if (demo) addWave('gull-sand', 4);
   el('offline').value = el('reserve').value = '';
+  approvedScale = null;
+  el('scale-boundary').value = el('scale-steps').value = '';
+  el('scale-ref').textContent = '未绑定缩容方案，预演将按原期望副本数核算。';
   el('result').replaceChildren();
   el('result-badge').textContent = '待预演';
   delete el('result-badge').dataset.state;
@@ -77,8 +81,10 @@ async function submit() {
     return {nodes:words(nodes.value), wait:Number(wait.value)};
   });
   const stress = pressure();
+  const payload = {snapshot:active, waves, pressure:stress};
+  if (approvedScale) payload.scale_plan = approvedScale;
   const [record, census] = await Promise.all([
-    http('rehearsals', {snapshot:active, waves, pressure:stress}),
+    http('rehearsals', payload),
     http('inspect', {snapshot:active, pressure:stress}),
   ]);
   if (active !== base.id) return;
@@ -124,6 +130,16 @@ handle(el('file'),'change',async e => {
   e.target.value = '';
 });
 handle(el('append'),'click',() => addWave());
+handle(el('scale-approve'),'click',async () => {
+  if (!base) throw new Error('请先导入快照');
+  const steps = JSON.parse(el('scale-steps').value || '[]');
+  const boundary = JSON.parse(el('scale-boundary').value || '{}');
+  const plan = await http('scale-plans', {snapshot:base.id, steps, boundary});
+  approvedScale = plan.id;
+  const lines = plan.preview.steps.map(s =>
+    `${s.pod} · 期望 ${s.desired_before}→${s.desired_after} · 真实就绪 ${s.ready.length} · ${s.zone} · 第 ${s.vanish_at} 分钟消失`);
+  el('scale-ref').textContent = `已绑定缩容审批 ${plan.id.slice(0,12)}：${lines.join('；')}`;
+});
 handle(el('form'),'submit',submit);
 handle(el('list'),'click',() => archiveList());
 handle(el('inspect-form'),'submit',async () => {

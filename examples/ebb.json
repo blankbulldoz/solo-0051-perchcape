@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "label": "退潮池 · 缩容顺序对照 r1",
+  "nodes": [
+    {
+      "name": "reef-a",
+      "uid": "node-reef-a-1",
+      "zone": "湾北",
+      "capacity": {"cpu": 2000, "memory": 2048, "slots": 4},
+      "labels": {"pool": "tide", "tide": "north"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "reef-b",
+      "uid": "node-reef-b-1",
+      "zone": "湾北",
+      "capacity": {"cpu": 4000, "memory": 4096, "slots": 2},
+      "labels": {"pool": "tide", "tide": "north"},
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "reef-c",
+      "uid": "node-reef-c-1",
+      "zone": "湾南",
+      "capacity": {"cpu": 4000, "memory": 4096, "slots": 6},
+      "labels": {"pool": "tide", "tide": "south"},
+      "taints": [],
+      "schedulable": true
+    }
+  ],
+  "workloads": [
+    {"namespace": "tide", "name": "kraken", "desired": 2, "warmup": 0},
+    {"namespace": "tide", "name": "limpet", "desired": 2, "warmup": 0}
+  ],
+  "pods": [
+    {
+      "name": "kraken-a",
+      "namespace": "tide",
+      "uid": "pod-kraken-a-1",
+      "node": "reef-a",
+      "owner": "kraken",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "kraken", "tier": "core"},
+      "request": {"cpu": 500, "memory": 512},
+      "node_selector": {"pool": "tide", "tide": "north"},
+      "volumes": []
+    },
+    {
+      "name": "kraken-b",
+      "namespace": "tide",
+      "uid": "pod-kraken-b-1",
+      "node": "reef-b",
+      "owner": "kraken",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "kraken", "tier": "core"},
+      "request": {"cpu": 500, "memory": 512},
+      "node_selector": {"pool": "tide", "tide": "north"},
+      "volumes": []
+    },
+    {
+      "name": "limpet-b",
+      "namespace": "tide",
+      "uid": "pod-limpet-b-1",
+      "node": "reef-b",
+      "owner": "limpet",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "limpet", "tier": "core"},
+      "request": {"cpu": 500, "memory": 512},
+      "node_selector": {"pool": "tide"},
+      "volumes": []
+    },
+    {
+      "name": "limpet-c",
+      "namespace": "tide",
+      "uid": "pod-limpet-c-1",
+      "node": "reef-c",
+      "owner": "limpet",
+      "mode": "managed",
+      "ready": true,
+      "labels": {"app": "limpet", "tier": "core"},
+      "request": {"cpu": 500, "memory": 512},
+      "node_selector": {"pool": "tide"},
+      "volumes": []
+    },
+    {
+      "name": "tide-agent",
+      "namespace": "tide",
+      "uid": "pod-tide-agent-1",
+      "node": "reef-a",
+      "owner": null,
+      "mode": "daemon",
+      "ready": true,
+      "labels": {"app": "agent"},
+      "request": {"cpu": 100, "memory": 128},
+      "node_selector": {},
+      "volumes": []
+    }
+  ],
+  "volumes": [],
+  "budgets": [
+    {
+      "namespace": "tide",
+      "name": "kraken-floor",
+      "selector": {"app": "kraken"},
+      "min_available": "50%"
+    },
+    {
+      "namespace": "tide",
+      "name": "core-floor",
+      "selector": {"tier": "core"},
+      "max_unavailable": 1
+    }
+  ]
+}
