@@ -32,8 +32,14 @@ python3 -m perchcape --port 8768
 | GET | `rehearsals/{id}` | 输入及结果 |
 | GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
+| POST | `proofs` | `{snapshot, waves, services?}`，逐时点试算单区故障接管并存档 |
+| GET | `proofs` | 证明档案摘要列表 |
+| GET | `proofs/{id}` | 证明输入及结果 |
+| GET | `proofs/{id}/replay` | 以原输入复算证明并比较 |
 
 `waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+
+`proofs` 面向审批：在方案每个波次取撤离前与替身回暖期间两个时点，逐区假定单区故障。失效区既拿掉原本就绪的副本，也可能抽走替身唯一的卷兼容区；两个时点的最终副本数可以相同，但维护中最低可用数不同。反例绑定具体时点、失效区与受影响服务，并附 `replay` 配方，可用 `rehearsals` 的压力变体手动复现同一结论。`services` 为预算名列表，示例 `["estuary/beacon-min"]`，缺省核对全部预算；反例判定只计入关心服务。探测时点有限时，结果的 `scope` 说明已证明范围。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
@@ -44,4 +50,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`proof`、`archive` 或 `web`。正式自动化测试套件留待后续。

@@ -45,6 +45,16 @@
           <p id="summary" class="summary">运行预演后查看落位、可用性预算和替身回暖时间。</p>
           <ol id="result"></ol>
         </section>
+        <section class="results" aria-labelledby="proof-title">
+          <div class="section-head"><h2 id="proof-title">单区故障接管证明</h2><span id="proof-badge" class="badge">未证明</span></div>
+          <form id="proof-form" class="inline-form">
+            <label for="services">关心的服务</label>
+            <input id="services" placeholder="空格分隔预算名 · 留空核对全部">
+            <button>生成证明</button>
+          </form>
+          <p id="proof-scope" class="summary">按当前维护方案，在每个波次的撤离前与替身回暖期间逐区试算单区故障。</p>
+          <div id="proof-result"></div>
+        </section>
         <section class="tools" aria-labelledby="tools-title">
           <div class="section-head"><h2 id="tools-title">快照核对</h2></div>
           <form id="inspect-form" class="inline-form">

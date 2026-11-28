@@ -3,9 +3,11 @@ from .placement import assign
 from .timeline import advance, pending
 
 
-def rehearse(snapshot, state, wave, reserves):
+def rehearse(snapshot, state, wave, reserves, observe=None):
     targets = set(wave['nodes'])
     recovery = advance(state, wave['wait'])
+    if observe is not None:
+        observe('before_eviction', state)
     facts = dict(nodes=wave['nodes'], wait=wave['wait'], minute=state.minute, recovered=recovery,
                  moves=[], retained=[], budgets=[], blocker=None)
     offline = targets & state.offline
@@ -27,4 +29,6 @@ def rehearse(snapshot, state, wave, reserves):
     moves, blocker = assign(snapshot, candidate, moving, reserves)
     if blocker:
         return state, facts | dict(status='blocked', blocker=blocker)
+    if observe is not None:
+        observe('warmup', candidate)
     return candidate, facts | dict(status='completed', moves=moves, pending=pending(candidate))
