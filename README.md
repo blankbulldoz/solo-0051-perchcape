@@ -44,4 +44,40 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive`、`web` 或 `evidence`。正式自动化测试套件留待后续。
+
+### 证据完整性检查（`evidence`）
+
+`python3 -m perchcape --quick evidence` 在一次性临时目录中起真实 HTTP 服务，
+针对历史档案的复算与下载做稳定可重跑的验证，故障材料只写入该临时目录，
+结束即清理，不影响 `--state-dir` 中的既有档案。检查覆盖：
+
+- **成功录入**：冻结快照、同输入仅排序变化时摘要一致、相同方案重复提交返回同一档案、
+  下载附件头（`Content-Disposition`/`no-store`/`nosniff`）与在线复算一致；
+- **新快照不污染旧档案**：同名节点 UID 变化在 `compare` 中识别为 `replaced`，
+  新快照产生独立档案，旧档案的 bundle 与 replay 仍绑定旧原件；
+- **四类读取路径显式分类**（对快照文件和档案文件分别注入）：
+  - 旧原件可读：摘要自洽、快照/档案配对闭合、复算一致；
+  - 缺件（删除文件）：HTTP `404`，错误含"找不到"；
+  - 文件不完整（截断、空文件、半截 JSON）：HTTP `409`，错误含"无法解析"；
+  - 错误替换（同名复建快照或另一份档案顶名）：HTTP `409`，错误含"摘要/规则版本不同"；
+- **看似正常的列表**：写入残留（`tmp.*`、非 `.json`）不进清单，64 位十六进制命名的
+  故障件会出现在 `GET rehearsals` 列表中，逐件打开时按不完整归类；
+- **并发**：18 个读取/下载/复算线程与 6 个相同提交线程并发，只有一个档案标识、无异常；
+- **规则版本边界**：构造一份以旧 `ruleset` 合法归档的记录，bundle 下载仍自洽，
+  但 replay 在复算边界以 `409` 拒绝——两份材料各自摘要正确并不构成可复算的有效一对。
+
+### 下载件的离线独立复算
+
+`--audit-bundle` 不启动服务，只读取 `GET rehearsals/{id}/bundle` 落盘的 JSON，
+用标准库和包内公开函数重算摘要、再跑一遍试算并核对配对，输出逐项布尔结论：
+
+```bash
+# 数据目录与脚本目录分开；-I 隔离当前目录，防止下载件中植入的 json.py 被 import
+python3 -I -c "import sys; sys.path.insert(0, '/opt/perchcape'); \
+  from perchcape.__main__ import main; main()" \
+  --audit-bundle /data/evidence/perchcape-xxxx.json --identity <64位摘要>
+```
+
+退出码 `0` 表示证据链核实通过；`1` 时输出机器可读的失败类别
+（`missing` 缺件、`incomplete` 文件不完整、`malformed` 结构不完整、`conflict` 错误替换）。

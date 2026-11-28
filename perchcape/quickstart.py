@@ -134,7 +134,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'web', 'evidence') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)
@@ -142,7 +142,11 @@ def demonstrate(kind):
             try:
                 client = QuickClient(app.server_port)
                 for name in names:
-                    print(json.dumps({'workflow': name, 'result': explore(client, name)}, ensure_ascii=False))
+                    if name == 'evidence':
+                        from .evidence_check import run_evidence_checks
+                        print(json.dumps(run_evidence_checks(), ensure_ascii=False))
+                    else:
+                        print(json.dumps({'workflow': name, 'result': explore(client, name)}, ensure_ascii=False))
             finally:
                 app.shutdown()
                 worker.join()
