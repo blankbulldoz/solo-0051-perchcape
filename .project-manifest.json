@@ -20,7 +20,8 @@
         "plan",
         "risk",
         "archive",
-        "web"
+        "web",
+        "ticket"
       ]
     },
     {
@@ -50,7 +51,8 @@
       "consumed_by": [
         "snapshot",
         "compare",
-        "archive"
+        "archive",
+        "ticket"
       ]
     },
     {
@@ -67,7 +69,8 @@
         "snapshot",
         "limits",
         "volume",
-        "placement"
+        "placement",
+        "ticket"
       ]
     },
     {
@@ -83,7 +86,8 @@
         "volume",
         "placement",
         "wave-run",
-        "risk"
+        "risk",
+        "ticket"
       ]
     },
     {
@@ -98,7 +102,8 @@
         "volume",
         "placement",
         "wave-run",
-        "plan"
+        "plan",
+        "ticket"
       ]
     },
     {
@@ -113,7 +118,8 @@
         "budget",
         "wave-run",
         "plan",
-        "risk"
+        "risk",
+        "ticket"
       ]
     },
     {
@@ -131,7 +137,8 @@
         "plan",
         "risk",
         "archive",
-        "web"
+        "web",
+        "ticket"
       ]
     },
     {
@@ -145,7 +152,8 @@
       "consumed_by": [
         "budget",
         "plan",
-        "risk"
+        "risk",
+        "ticket"
       ]
     },
     {
@@ -177,7 +185,21 @@
         "limits",
         "wave-run",
         "archive",
-        "web"
+        "web",
+        "ticket"
+      ]
+    },
+    {
+      "id": "ticket-solve",
+      "name": "工单求解",
+      "responsibility": "工单解析、窗口约束回溯搜索与结论分类",
+      "source_paths": [
+        "perchcape/ticket.py",
+        "perchcape/solver.py"
+      ],
+      "consumed_by": [
+        "ticket",
+        "archive"
       ]
     }
   ],
@@ -368,6 +390,30 @@
         "waves"
       ],
       "verification": "python3 -m perchcape --quick archive"
+    },
+    {
+      "id": "ticket",
+      "name": "停机工单求解",
+      "entry": "POST solves",
+      "success": "必撤批次全部完成，可选凑够数量，收尾落在最晚时间之前",
+      "failure": "窗口内确无可行方案，或达上限时与真正无解区分",
+      "steps": [
+        "把工单读成必撤批次与可选候选单元，保留锁定的首波",
+        "按就绪事件枚举等待，回溯搜索并在上限内报告结论类别",
+        "返回必撤完成、可选完成、窗口余量与逐候选原因"
+      ],
+      "module_ids": [
+        "transport",
+        "archive",
+        "ingest",
+        "inventory",
+        "capacity",
+        "placement",
+        "availability",
+        "waves",
+        "timeline"
+      ],
+      "verification": "python3 -m perchcape --quick ticket"
     },
     {
       "id": "web",

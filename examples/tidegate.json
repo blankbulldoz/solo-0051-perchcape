@@ -1,0 +1,270 @@
+{
+  "schema": 1,
+  "label": "潮门 · 停机工单",
+  "nodes": [
+    {
+      "name": "dock-a",
+      "uid": "node-dock-a-1",
+      "zone": "河东",
+      "capacity": {
+        "cpu": 1800,
+        "memory": 3072,
+        "slots": 6
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "dock-b",
+      "uid": "node-dock-b-1",
+      "zone": "河东",
+      "capacity": {
+        "cpu": 1400,
+        "memory": 2048,
+        "slots": 4
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "dock-c",
+      "uid": "node-dock-c-1",
+      "zone": "河东",
+      "capacity": {
+        "cpu": 1600,
+        "memory": 2560,
+        "slots": 4
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "moor-a",
+      "uid": "node-moor-a-1",
+      "zone": "河西",
+      "capacity": {
+        "cpu": 1200,
+        "memory": 2048,
+        "slots": 4
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "moor-b",
+      "uid": "node-moor-b-1",
+      "zone": "河西",
+      "capacity": {
+        "cpu": 1200,
+        "memory": 2048,
+        "slots": 4
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    },
+    {
+      "name": "moor-c",
+      "uid": "node-moor-c-1",
+      "zone": "河西",
+      "capacity": {
+        "cpu": 1800,
+        "memory": 3072,
+        "slots": 6
+      },
+      "labels": {
+        "pool": "shore"
+      },
+      "taints": [],
+      "schedulable": true
+    }
+  ],
+  "workloads": [
+    {
+      "namespace": "tidegate",
+      "name": "ledger",
+      "desired": 1,
+      "warmup": 4
+    },
+    {
+      "namespace": "tidegate",
+      "name": "vault",
+      "desired": 1,
+      "warmup": 3
+    },
+    {
+      "namespace": "tidegate",
+      "name": "scan",
+      "desired": 2,
+      "warmup": 2
+    }
+  ],
+  "pods": [
+    {
+      "name": "ledger-0",
+      "namespace": "tidegate",
+      "uid": "pod-ledger-0-1",
+      "node": "dock-a",
+      "owner": "ledger",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "ledger",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 600,
+        "memory": 768
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": [
+        "ledger-book"
+      ]
+    },
+    {
+      "name": "watch-dock",
+      "namespace": "tidegate",
+      "uid": "pod-watch-dock-1",
+      "node": "dock-a",
+      "owner": null,
+      "mode": "daemon",
+      "ready": true,
+      "labels": {
+        "app": "watch-dock",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 100,
+        "memory": 128
+      },
+      "node_selector": {},
+      "volumes": []
+    },
+    {
+      "name": "vault-0",
+      "namespace": "tidegate",
+      "uid": "pod-vault-0-1",
+      "node": "dock-b",
+      "owner": "vault",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "vault",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 600,
+        "memory": 768
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": [
+        "vault-book"
+      ]
+    },
+    {
+      "name": "scan-0",
+      "namespace": "tidegate",
+      "uid": "pod-scan-0-1",
+      "node": "moor-a",
+      "owner": "scan",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "scan",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 100,
+        "memory": 128
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": []
+    },
+    {
+      "name": "scan-1",
+      "namespace": "tidegate",
+      "uid": "pod-scan-1-1",
+      "node": "moor-b",
+      "owner": "scan",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "scan",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 100,
+        "memory": 128
+      },
+      "node_selector": {
+        "pool": "shore"
+      },
+      "volumes": []
+    },
+    {
+      "name": "watch-moor",
+      "namespace": "tidegate",
+      "uid": "pod-watch-moor-1",
+      "node": "moor-c",
+      "owner": null,
+      "mode": "daemon",
+      "ready": true,
+      "labels": {
+        "app": "watch-moor",
+        "tier": "core"
+      },
+      "request": {
+        "cpu": 100,
+        "memory": 128
+      },
+      "node_selector": {},
+      "volumes": []
+    }
+  ],
+  "volumes": [
+    {
+      "namespace": "tidegate",
+      "name": "ledger-book",
+      "zones": [
+        "河东"
+      ]
+    },
+    {
+      "namespace": "tidegate",
+      "name": "vault-book",
+      "zones": [
+        "河东"
+      ]
+    }
+  ],
+  "budgets": [
+    {
+      "namespace": "tidegate",
+      "name": "scan-floor",
+      "selector": {
+        "app": "scan"
+      },
+      "min_available": 1
+    }
+  ]
+}

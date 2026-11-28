@@ -36,6 +36,8 @@ def require(condition, message):
 
 
 def explore(client, kind):
+    if kind == 'ticket':
+        return explore_ticket(client)
     original = client.request('example')
     snapshot = client.request('snapshots', original)
     key = snapshot['id']
@@ -132,9 +134,49 @@ def explore(client, kind):
     raise RuntimeError(f'未知示例 {kind}')
 
 
+def explore_ticket(client):
+    demo = client.request('example-ticket')
+    ticket_key = client.request('snapshots', demo['snapshot'])['id']
+    order = demo['ticket']
+    solved = client.request('solves', dict(snapshot=ticket_key, ticket=order))['result']
+    require(solved['status'] == 'solved' and solved['plan']['required']['completed'] == 2,
+            '必撤批次未全部完成')
+    require(solved['plan']['optional']['completed'] == 2
+            and 'moor-b' in solved['plan']['optional']['selected'], '可选节点选择错误')
+    require(solved['plan']['margin'] >= 0 and solved['plan']['settle_minute'] == 4,
+            '窗口余量核算错误')
+    detail = {row['node']: row for row in solved['plan']['optional']['detail']}
+    require(detail['dock-c']['status'] == 'conflicts_required', '未解释快速候选的卷落点损失')
+    repeat = client.request('solves', dict(snapshot=ticket_key, ticket=order))
+    replay = client.request(f'solves/{repeat["id"]}/replay')
+    require(replay['matches'] and client.request(f'solves/{repeat["id"]}/bundle')['snapshot']['label'],
+            '工单证据不可复算')
+    tight = client.request('solves', dict(snapshot=ticket_key, ticket=order
+                                          | {'deadline': 3}))['result']
+    limited = client.request('solves', dict(snapshot=ticket_key, ticket=order,
+                                            limits={'steps': 5}))['result']
+    require(tight['status'] == 'infeasible' and not tight['feasible'], '紧窗口未判为无解')
+    require(limited['status'] == 'partial' and limited['feasible']
+            and not limited['search']['complete'], '受限搜索未保留可用方案')
+    starved = client.request('solves', dict(snapshot=ticket_key, ticket=order,
+                                            limits={'steps': 1}))['result']
+    require(starved['status'] == 'unknown' and not starved['feasible'], '受限无方案时未与有解区分')
+    pinned = client.request('solves', dict(snapshot=ticket_key,
+                                           ticket=order | {'first_wave': {'nodes': ['moor-a'],
+                                                                          'wait': 0}}))['result']
+    require(pinned['plan']['optional']['selected'][0] == 'moor-a', '锁定首波中的可选节点未被计入')
+    manual = client.request('rehearsals', dict(snapshot=ticket_key,
+                                               waves=[dict(nodes=['dock-a'], wait=0)]))
+    require(manual['result']['status'] == 'completed', '手填波次入口被破坏')
+    return dict(required=solved['plan']['required'], optional=solved['plan']['optional'],
+                window=solved['plan']['window'],
+                statuses=dict(solved=solved['status'], infeasible=tight['status'],
+                              partial=limited['status'], unknown=starved['status']))
+
+
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'ticket', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

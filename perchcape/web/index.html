@@ -20,19 +20,48 @@
     </div>
     <div class="layout">
       <aside class="setup" aria-label="维护方案">
-        <div class="section-head"><h2>维护方案</h2><button type="button" id="seed" class="subtle">载入示例</button></div>
+        <div class="section-head"><h2>维护方案</h2><span class="section-actions"><button type="button" id="seed" class="subtle">载入波次示例</button><button type="button" id="seed-ticket" class="subtle">载入工单示例</button></span></div>
         <label class="import">导入快照 <input id="file" type="file" accept="application/json,.json"></label>
+        <div class="tabs" role="tablist" aria-label="方案输入方式">
+          <button type="button" id="tab-waves" class="tab" role="tab" aria-selected="true" aria-controls="form">手填波次</button>
+          <button type="button" id="tab-ticket" class="tab" role="tab" aria-selected="false" aria-controls="ticket-form">工单求解</button>
+        </div>
         <form id="form">
           <div id="waves" class="wave-inputs"></div>
           <button type="button" id="append" class="subtle">＋ 添加波次</button>
-          <details><summary>压力条件</summary>
-            <label for="offline">假定不可用的节点</label>
-            <input id="offline" placeholder="空格分隔多个节点名">
-            <label for="reserve">节点预留 · JSON</label>
-            <textarea id="reserve" rows="3" placeholder='{"gull-sand":{"cpu":300}}'></textarea>
-          </details>
           <button class="main-button" type="submit">运行预演 <span aria-hidden="true">→</span></button>
         </form>
+        <form id="ticket-form" hidden>
+          <label for="ticket-label">工单标记</label>
+          <input id="ticket-label" placeholder="停机工单 4711">
+          <label for="deadline">最晚收尾 · 第几分钟</label>
+          <input id="deadline" type="number" min="0" max="10080" required>
+          <label for="required">必撤批次 · 每行一批</label>
+          <textarea id="required" rows="4" required placeholder="dock-a&#10;dock-b"></textarea>
+          <label for="optional-nodes">可选候选节点</label>
+          <input id="optional-nodes" placeholder="空格分隔多个节点名">
+          <label for="optional-count">可选完成数量</label>
+          <input id="optional-count" type="number" min="0" max="64" value="0">
+          <details><summary>锁定首波</summary>
+            <label for="first-nodes">首波节点</label>
+            <input id="first-nodes" placeholder="空格分隔，留空表示不锁定">
+            <label for="first-wait">首波等待 · 分钟</label>
+            <input id="first-wait" type="number" min="0" max="10080" value="0">
+          </details>
+          <details><summary>求解上限</summary>
+            <label for="limit-ms">时间上限 · 毫秒</label>
+            <input id="limit-ms" type="number" min="1" max="60000" value="2000">
+            <label for="limit-steps">步数上限</label>
+            <input id="limit-steps" type="number" min="1" max="10000000" value="500000">
+          </details>
+          <button class="main-button" type="submit">从工单生成波次 <span aria-hidden="true">→</span></button>
+        </form>
+        <details class="stress"><summary>压力条件</summary>
+          <label for="offline">假定不可用的节点</label>
+          <input id="offline" placeholder="空格分隔多个节点名">
+          <label for="reserve">节点预留 · JSON</label>
+          <textarea id="reserve" rows="3" placeholder='{"gull-sand":{"cpu":300}}'></textarea>
+        </details>
         <p id="notice" role="status"></p>
       </aside>
       <div class="working-area">
@@ -59,6 +88,9 @@
           <div class="section-head"><h2 id="evidence-title">交接档案</h2><button id="list" type="button" class="subtle">刷新</button></div>
           <div id="evidence-list"></div>
           <p id="replay-result" role="status"></p>
+          <div class="section-head"><h3>工单求解档案</h3></div>
+          <div id="solve-list"></div>
+          <p id="solve-replay" role="status"></p>
         </section>
       </div>
     </div>

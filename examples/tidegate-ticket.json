@@ -1,0 +1,13 @@
+{
+  "label": "潮门 · 停机工单 4711",
+  "deadline": 6,
+  "first_wave": {"nodes": ["dock-a"], "wait": 0},
+  "required": [
+    {"nodes": ["dock-a"]},
+    {"nodes": ["dock-b"]}
+  ],
+  "optional": {
+    "candidates": ["dock-c", "moor-a", "moor-b"],
+    "count": 2
+  }
+}
