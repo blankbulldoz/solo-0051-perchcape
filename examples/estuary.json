@@ -12,7 +12,8 @@
         "slots": 6
       },
       "labels": {
-        "pool": "shore"
+        "pool": "shore",
+        "zone": "河东"
       },
       "taints": [],
       "schedulable": true
@@ -27,7 +28,8 @@
         "slots": 6
       },
       "labels": {
-        "pool": "shore"
+        "pool": "shore",
+        "zone": "河东"
       },
       "taints": [],
       "schedulable": true
@@ -42,7 +44,8 @@
         "slots": 6
       },
       "labels": {
-        "pool": "shore"
+        "pool": "shore",
+        "zone": "河西"
       },
       "taints": [],
       "schedulable": true
@@ -57,7 +60,8 @@
         "slots": 6
       },
       "labels": {
-        "pool": "shore"
+        "pool": "shore",
+        "zone": "河西"
       },
       "taints": [
         "dedicated"
@@ -69,12 +73,13 @@
       "uid": "node-heron-shale-1",
       "zone": "河东",
       "capacity": {
-        "cpu": 2500,
+        "cpu": 2700,
         "memory": 3584,
-        "slots": 5
+        "slots": 6
       },
       "labels": {
-        "pool": "shore"
+        "pool": "shore",
+        "zone": "河东"
       },
       "taints": [],
       "schedulable": true
@@ -89,7 +94,8 @@
         "slots": 4
       },
       "labels": {
-        "pool": "shore"
+        "pool": "shore",
+        "zone": "河西"
       },
       "taints": [],
       "schedulable": false
@@ -113,6 +119,18 @@
       "name": "relay",
       "desired": 1,
       "warmup": 0
+    },
+    {
+      "namespace": "estuary",
+      "name": "harbor",
+      "desired": 2,
+      "warmup": 0
+    },
+    {
+      "namespace": "estuary",
+      "name": "tide",
+      "desired": 2,
+      "warmup": 2
     }
   ],
   "pods": [
@@ -249,6 +267,90 @@
       "volumes": []
     },
     {
+      "name": "harbor-0",
+      "namespace": "estuary",
+      "uid": "pod-harbor-0-1",
+      "node": "heron-shale",
+      "owner": "harbor",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "harbor"
+      },
+      "request": {
+        "cpu": 120,
+        "memory": 128
+      },
+      "node_selector": {
+        "pool": "shore",
+        "zone": "河东"
+      },
+      "volumes": []
+    },
+    {
+      "name": "harbor-1",
+      "namespace": "estuary",
+      "uid": "pod-harbor-1-1",
+      "node": "tern-reed",
+      "owner": "harbor",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "harbor"
+      },
+      "request": {
+        "cpu": 120,
+        "memory": 128
+      },
+      "node_selector": {
+        "pool": "shore",
+        "zone": "河西"
+      },
+      "volumes": []
+    },
+    {
+      "name": "tide-0",
+      "namespace": "estuary",
+      "uid": "pod-tide-0-1",
+      "node": "gull-ink",
+      "owner": "tide",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "tide"
+      },
+      "request": {
+        "cpu": 200,
+        "memory": 256
+      },
+      "node_selector": {
+        "pool": "shore",
+        "zone": "河东"
+      },
+      "volumes": []
+    },
+    {
+      "name": "tide-1",
+      "namespace": "estuary",
+      "uid": "pod-tide-1-1",
+      "node": "tern-reed",
+      "owner": "tide",
+      "mode": "managed",
+      "ready": true,
+      "labels": {
+        "app": "tide"
+      },
+      "request": {
+        "cpu": 200,
+        "memory": 256
+      },
+      "node_selector": {
+        "pool": "shore",
+        "zone": "河西"
+      },
+      "volumes": []
+    },
+    {
       "name": "shore-watch",
       "namespace": "estuary",
       "uid": "pod-shore-watch-1",
@@ -320,6 +422,53 @@
         "app": "sounder"
       },
       "min_available": 1
+    }
+  ],
+  "paths": [
+    {
+      "namespace": "estuary",
+      "name": "harbor-local",
+      "caller": "harbor",
+      "zone_links": {
+        "河东": ["河东"],
+        "河西": ["河西"]
+      },
+      "dependencies": [
+        {
+          "mode": "all",
+          "workloads": ["tide"]
+        }
+      ]
+    },
+    {
+      "namespace": "estuary",
+      "name": "harbor-backup",
+      "caller": "harbor",
+      "zone_links": {
+        "河东": ["河东"],
+        "河西": ["河西"]
+      },
+      "dependencies": [
+        {
+          "mode": "any",
+          "workloads": ["tide", "beacon"]
+        }
+      ]
+    },
+    {
+      "namespace": "estuary",
+      "name": "harbor-strict",
+      "caller": "harbor",
+      "zone_links": {
+        "河东": ["河东"],
+        "河西": ["河西"]
+      },
+      "dependencies": [
+        {
+          "mode": "all",
+          "workloads": ["tide", "beacon"]
+        }
+      ]
     }
   ]
 }

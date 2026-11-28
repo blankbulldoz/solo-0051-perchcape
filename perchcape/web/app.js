@@ -1,4 +1,4 @@
-import { put, statusLabel, topology, candidateLines, rehearsal } from './render.js';
+import { put, statusLabel, topology, candidateLines, rehearsal, pathSummary } from './render.js';
 
 const el = id => document.getElementById(id);
 const words = value => value.trim().split(/[\s,，]+/).filter(Boolean);
@@ -62,6 +62,7 @@ async function load(raw, demo = false) {
   if (demo) addWave('gull-sand', 4);
   el('offline').value = el('reserve').value = '';
   el('result').replaceChildren();
+  el('path-evidence').replaceChildren();
   el('result-badge').textContent = '待预演';
   delete el('result-badge').dataset.state;
   el('summary').textContent = '运行预演后查看落位、可用性预算和替身回暖时间。';
@@ -87,6 +88,7 @@ async function submit() {
   el('result-badge').textContent = statusLabel[result.status];
   el('summary').textContent = `第 ${result.end_minute} 分钟 · 已完成 ${result.drained.length} 个节点 · ${result.pending.length} 个替身待回暖`;
   topology(el('nodes'), census.nodes);
+  pathSummary(el('path-evidence'), result.paths);
   rehearsal(el('result'), result);
   await archiveList(record.id);
 }

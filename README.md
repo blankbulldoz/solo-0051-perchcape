@@ -16,7 +16,16 @@ python3 -m perchcape --port 8768
 
 ## 本地输入与接口
 
-输入为栖岬 Schema 1 JSON，样例列出节点、工作负载、Pod、卷和维护预算集合。节点和 Pod 有稳定名称及采样 UID。CPU 用毫核，内存用 MiB，等待和回暖用分钟。Pod 标签决定适用的维护预算，`node_selector`、`tolerations`、`volumes` 分别限制节点标签、污点和卷可达区。`managed`、`daemon`、`pinned` 分别代表托管、有原机常驻职责和不可撤离的 Pod。
+输入为栖岬 Schema 1 JSON，样例列出节点、工作负载、Pod、卷、维护预算集合和服务路径。节点和 Pod 有稳定名称及采样 UID。CPU 用毫核，内存用 MiB，等待和回暖用分钟。Pod 标签决定适用的维护预算，`node_selector`、`tolerations`、`volumes` 分别限制节点标签、污点和卷可达区。`managed`、`daemon`、`pinned` 分别代表托管、有原机常驻职责和不可撤离的 Pod。
+
+`paths` 声明维护中必须保住的服务路径，用来揭示单工作负载就绪数足够、跨区依赖链却中断的情形：
+
+- `caller` 是调用方工作负载，引擎按调用方副本所在的每个区分别判定路径是否可达。
+- `dependencies` 是有序依赖，每条含 `mode` 与 `workloads`：`all` 要求所有工作负载都有可访问的就绪副本；`any` 表示备用依赖，任一副本可访问即可。整条路径要求每条依赖都满足。
+- `zone_links` 是可选项，按调用方区声明可访问的下游区；缺省表示不限制跨区。下游即使有就绪副本，只要落在不可访问的区，就记为 `zone_blocked` 并保留不可达副本名；没有任何就绪副本记为 `no_ready`。
+
+预演结果的 `paths` 给出基线、逐波后和回暖时刻的逐区证据，压缩出 `trace` 时间线与每条路径的 `first_break`（首个断链时刻，`wave:0` 表示基线即受限）、`wave_break`（首个由维护波次造成的断链）和 `healed_at`（回暖愈合时刻）。路径结果与波次证据一同归档，参与摘要并可经 replay 复算。缺少 `paths` 的旧快照仍可受理，按无声明路径处理。
+
 
 以 `/api/perchcape/` 为前缀：
 
@@ -44,4 +53,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`paths`、`archive` 或 `web`。正式自动化测试套件留待后续。

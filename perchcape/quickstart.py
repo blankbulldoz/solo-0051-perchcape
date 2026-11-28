@@ -111,6 +111,39 @@ def explore(client, kind):
         require(unhealthy['waves'][0]['blocker']['code'] == 'budget' and unavailable['waves'][0]['blocker']['code'] == 'target_offline',
                 '故障节点规则未影响预算或撤离目标')
         return dict(unavailable=unavailable['waves'][0]['blocker'], unhealthy=unhealthy['waves'][0]['blocker'])
+    if kind == 'paths':
+        report = plan(first, second)['result']
+        summary = {entry['path']: entry for entry in report['paths']['summary']}
+        local, backup, strict = (summary['estuary/harbor-local'], summary['estuary/harbor-backup'],
+                                 summary['estuary/harbor-strict'])
+        require(local['first_break']['wave'] == 1 and local['first_break']['failed_zones'] == ['河东']
+                and local['healed_at'] == 2, '全在线路径的首断与回暖证据不正确')
+        require(backup['first_break'] is None and backup['status'] == 'available', '备用依赖未吸收跨区断链')
+        require(strict['first_break']['minute'] == 0 and strict['first_break']['wave'] == 0
+                and strict['wave_break']['wave'] == 1 and strict['wave_break']['failed_zones'] == ['河东', '河西']
+                and strict['status'] == 'degraded', '基线即受限的跨区链路未被识别')
+        minute_two = next(point for point in report['paths']['trace'] if point['minute'] == 2)
+        require(any(row['path'] == 'estuary/harbor-local' and row['status'] == 'available'
+                    for row in minute_two['paths']), '回暖时刻未进入路径时间线')
+        wave_one = report['waves'][0]['paths']
+        blocked = next(row for row in wave_one if row['path'] == 'estuary/harbor-local')
+        east = next(zone for zone in blocked['zones'] if zone['zone'] == '河东')
+        dep = east['dependencies'][0]
+        require(dep['reason'] == 'zone_blocked' and dep['workloads'][0]['unreachable'] == ['estuary/tide-1'],
+                '就绪但跨区不可达的下游未作为断链原因保留')
+        identity = plan(first, second)['id']
+        replay = client.request(f'rehearsals/{identity}/replay')
+        require(replay['matches'] and replay['result']['paths']['summary'] == report['paths']['summary'],
+                '路径结果未随历史证据复算')
+        baseline = client.request('inspect', dict(snapshot=key))['paths']
+        require(len(baseline) == 3 and any(row['path'] == 'estuary/harbor-strict'
+                                           and row['status'] == 'degraded' for row in baseline),
+                '预演前基线缺少服务路径可用性')
+        broken = deepcopy(original)
+        broken['paths'][0]['caller'] = 'unknown-service'
+        error = client.request('snapshots', broken, 400)['error']
+        require('未知调用方' in error, '路径引用闭合校验未生效')
+        return dict(local=local, backup=backup['status'], strict=strict['status'])
     if kind == 'archive':
         report = plan(first, second)
         identity = report['id']
@@ -134,7 +167,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'paths', 'archive', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

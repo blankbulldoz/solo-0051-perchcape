@@ -56,6 +56,12 @@ summary { cursor:pointer; font-size:13px; font-weight:650; }
 .badge[data-state=completed] { color:#095f47; background:#dff4ec; }
 .badge[data-state=blocked] { color:#862e1a; background:#fbe6df; }
 .summary { margin:8px 0 12px; font-size:13px; color:var(--muted); }
+.path-evidence { border:1px solid #bfd8d7; background:#f4faf9; border-radius:8px; padding:12px 14px; margin-bottom:12px; }
+.path-evidence:empty { display:none; }
+.path-evidence h3 { font-size:14px; margin:0 0 8px; }
+.path-line { display:grid; gap:3px; padding:7px 0; border-top:1px solid #d3e6e3; }
+.path-line:first-of-type { border-top:none; }
+.path-line strong { font-size:13px; }
 #result { margin:0; padding-left:24px; }
 #result li { padding:9px 0; border-top:1px solid var(--line); }
 #result li::marker { color:var(--accent); font-family:ui-monospace,monospace; font-weight:700; }

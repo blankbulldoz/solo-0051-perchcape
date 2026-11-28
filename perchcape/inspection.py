@@ -1,4 +1,4 @@
-from . import difference, scenario
+from . import difference, pathways, scenario
 from .availability import check
 from .candidates import evaluate
 from .capacity import NodeCapacity
@@ -16,7 +16,8 @@ def inspect(snapshot, raw, pod_key=None):
     rows = [dict(name=name, zone=node['zone'], schedulable=node['schedulable'],
                  offline=name in state.offline, **node_capacity.details(name)) for name, node in nodes.items()]
     budgets = check(snapshot.data['budgets'], snapshot.by('workloads'), state, ())
-    result = dict(snapshot=snapshot.id, nodes=rows, budgets=budgets)
+    result = dict(snapshot=snapshot.id, nodes=rows, budgets=budgets,
+                  paths=pathways.evaluate(snapshot, state))
     if pod_key is not None:
         key = text(pod_key, 'Pod 标识')
         replica = state.replicas.get(key)
