@@ -99,6 +99,9 @@ async function archiveList(latest) {
   ids.sort((a,b) => a === latest ? -1 : b === latest ? 1 : a.localeCompare(b));
   for (const id of ids) {
     const row = put(target,'div','','evidence-row');
+    const pick = put(row,'input','');
+    Object.assign(pick, {type:'checkbox', className:'evidence-pick', value:id});
+    pick.setAttribute('aria-label', `选择档案 ${id.slice(0,16)}`);
     put(row,'code',id.slice(0,16)).title = id;
     const bundle = put(row,'a','下载证据');
     bundle.href = `/api/perchcape/rehearsals/${id}/bundle`;
@@ -108,6 +111,36 @@ async function archiveList(latest) {
       el('replay-result').textContent = `${id.slice(0,16)} · ${replay.matches ? '与历史结果一致' : '与历史结果存在差异'}`;
     });
   }
+}
+
+async function handoverList() {
+  const { ids } = await http('handovers');
+  const target = el('handover-list');
+  target.replaceChildren();
+  if (!ids.length) return;
+  for (const id of ids) {
+    const status = await http(`handovers/${id}`);
+    const row = put(target,'div','','evidence-row handover-row');
+    const label = put(row,'code',`${status.label} · ${id.slice(0,12)}`);
+    label.title = id;
+    put(row,'span',`${status.rehearsals.length} 份档案 / ${status.snapshots.length} 份快照 · ${status.size} B`,
+        'wave-meta');
+    const check = put(row,'button','核对范围');
+    handle(check,'click',() => {
+      const lines = status.members.map(m => `${m.kind} ${m.id.slice(0,12)} · ${m.size} B · ${m.sha256.slice(0,12)}`);
+      showCheck(lines.join('\n'));
+    });
+    const download = put(row,'a','下载交接包');
+    download.href = `/api/perchcape/handovers/${id}/package`;
+  }
+}
+
+async function createHandover() {
+  const selected = Array.from(document.querySelectorAll('.evidence-pick:checked')).map(item => item.value);
+  if (!selected.length) throw new Error('请先勾选至少一份档案');
+  const created = await http('handovers', {rehearsals: selected, label: `交接 ${new Date().toISOString().slice(0,16)}`});
+  el('replay-result').textContent = `交接包已冻结：${created.members.length} 个成员、${created.size} 字节，可断点续传下载`;
+  await handoverList();
 }
 
 function showCheck(text) {
@@ -126,6 +159,7 @@ handle(el('file'),'change',async e => {
 handle(el('append'),'click',() => addWave());
 handle(el('form'),'submit',submit);
 handle(el('list'),'click',() => archiveList());
+handle(el('handover-create'),'click',createHandover);
 handle(el('inspect-form'),'submit',async () => {
   const view = await http('inspect',{snapshot:base.id,pod:el('pod').value,pressure:pressure()});
   topology(el('nodes'),view.nodes);
@@ -135,6 +169,6 @@ handle(el('compare-form'),'submit',async () => {
   const diff = await http('compare',{left:base.id,right:el('other').value.trim()});
   showCheck(JSON.stringify(diff.changes,null,2));
 });
-Promise.all([http('example').then(raw => load(raw,true)),archiveList()]).catch(err => {
+Promise.all([http('example').then(raw => load(raw,true)),archiveList(),handoverList()]).catch(err => {
   el('notice').textContent = err.message;
 });

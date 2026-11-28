@@ -51,6 +51,10 @@
       "command": "python3 -m perchcape --quick archive"
     },
     {
+      "workflow_id": "handover",
+      "command": "python3 -m perchcape --quick handover"
+    },
+    {
       "workflow_id": "web",
       "command": "python3 -m perchcape --quick web"
     }

@@ -8,3 +8,7 @@ class MissingError(LookupError):
 
 class IntegrityError(RuntimeError):
     """Stored evidence no longer matches its content identifier."""
+
+
+class RangeError(ValueError):
+    """A byte range cannot be satisfied by the requested resource."""

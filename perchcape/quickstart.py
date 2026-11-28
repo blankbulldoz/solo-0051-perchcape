@@ -29,6 +29,16 @@ class QuickClient:
                 raise RuntimeError(f'{path} 期望 HTTP {status}，实际 HTTP {result.status}')
             return json.load(result) if api else result.read().decode('utf-8')
 
+    def raw(self, route, headers=None, status=200):
+        try:
+            result = urlopen(Request(self.url + PREFIX + route, headers=headers or {}), timeout=5)
+        except HTTPError as err:
+            result = err
+        with result:
+            if result.status != status:
+                raise RuntimeError(f'{route} 期望 HTTP {status}，实际 HTTP {result.status}')
+            return {'body': result.read(), 'headers': result.headers}
+
 
 def require(condition, message):
     if not condition:
@@ -128,13 +138,68 @@ def explore(client, kind):
         record = plan(first)
         found = client.request('rehearsals')['ids']
         require('节点撤离预演' in html and record['id'] in found, '交接入口无法发现预演')
-        return {'page': '节点撤离预演', 'evidence': found}
+        require('handover-create' in html and 'handover-list' in html, '交接包导出入口缺失')
+        handover = client.request('handovers', {'rehearsals': [record['id']]})
+        require(handover['id'] in client.request('handovers')['ids'], '交接清单无法在工作台发现')
+        return {'page': '节点撤离预演', 'evidence': found, 'handover': handover['id']}
+    if kind == 'handover':
+        first_report = plan(first)
+        second_report = plan(first, second)
+        ids = [first_report['id'], second_report['id']]
+        handover = client.request('handovers', {'rehearsals': ids, 'label': '夜班交接'})
+        # 选择时刻冻结：相同选择（任意顺序）得到同一清单，与后续新档案无关
+        same = client.request('handovers', {'rehearsals': list(reversed(ids)), 'label': '夜班交接'})
+        require(same['id'] == handover['id'], '交接清单没有按选择内容冻结')
+        snapshot_ids = {member['id'] for member in handover['members'] if member['kind'] == 'snapshots'}
+        require(len(snapshot_ids) == 1, '共用快照没有去重')
+        # 小包快速核对：状态端点给出每个成员的字节数与摘要
+        status = client.request(f'handovers/{handover["id"]}')
+        require(status['size'] > 0 and all(m['sha256'] and m['size'] > 0 for m in status['members']),
+                '交接状态缺少成员核对信息')
+        # 大包按 Range 分段取回，拼回后与整包逐字节一致
+        full = client.raw(f'handovers/{handover["id"]}/package')
+        head = client.raw(f'handovers/{handover["id"]}/package', {'Range': f'bytes=0-{511}'}, 206)
+        tail = client.raw(f'handovers/{handover["id"]}/package', {'Range': f'bytes=512-'}, 206)
+        require(head['body'] + tail['body'] == full['body'], 'Range 续传拼回的包与整包不同')
+        require(full['headers'].get('Accept-Ranges') == 'bytes', '大包没有声明可续传')
+        # 无法满足的区间明确返回 416，而不是静默重发整包
+        client.raw(f'handovers/{handover["id"]}/package',
+                   {'Range': f'bytes={status["size"] + 99}-'}, 416)
+        # 演练继续写入不会改变已冻结清单的范围
+        plan(dict(nodes=['rail-mist']))
+        frozen = client.request(f'handovers/{handover["id"]}')
+        require(frozen['members'] == status['members'], '新档案改变了已冻结的交接范围')
+        # 接收者用包内校验器独立核对并复算其中任一档案
+        import os, subprocess, sys, tempfile, zipfile
+        with tempfile.TemporaryDirectory(prefix='perchcape-handover-') as received:
+            package_path = os.path.join(received, 'handover.zip')
+            with open(package_path, 'wb') as package_file:
+                package_file.write(full['body'])
+            with zipfile.ZipFile(package_path) as package:
+                verifier_path = os.path.join(received, 'verify_handover.py')
+                with open(verifier_path, 'wb') as verifier_file:
+                    verifier_file.write(package.read('verify_handover.py'))
+            env = dict(os.environ, PYTHONPATH=os.getcwd())
+            checked = subprocess.run([sys.executable, verifier_path, package_path],
+                                     capture_output=True, text=True, env=env, timeout=15)
+            require(checked.returncode == 0, f'交接包核对失败: {checked.stderr}')
+            replayed = subprocess.run([sys.executable, verifier_path, package_path,
+                                       '--replay', first_report['id']],
+                                      capture_output=True, text=True, env=env, timeout=15)
+            require(replayed.returncode == 0, f'独立复算失败: {replayed.stderr}')
+        # 非法选择分别得到 400（空/重复/格式错）与 404（档案不存在）
+        client.request('handovers', {'rehearsals': []}, 400)
+        client.request('handovers', {'rehearsals': [ids[0], ids[0]]}, 400)
+        client.request('handovers', {'rehearsals': ['not-a-digest']}, 400)
+        client.request('handovers', {'rehearsals': ['b' * 64]}, 404)
+        return {'id': handover['id'], 'members': len(handover['members']),
+                'snapshots': len(snapshot_ids), 'size': status['size']}
     raise RuntimeError(f'未知示例 {kind}')
 
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'handover', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

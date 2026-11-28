@@ -20,6 +20,7 @@
         "plan",
         "risk",
         "archive",
+        "handover",
         "web"
       ]
     },
@@ -177,6 +178,21 @@
         "limits",
         "wave-run",
         "archive",
+        "handover",
+        "web"
+      ]
+    },
+    {
+      "id": "handover",
+      "name": "批量交接包",
+      "responsibility": "选择冻结、共享快照去重、可续传 ZIP 与离线校验器",
+      "source_paths": [
+        "perchcape/handover.py",
+        "perchcape/http.py",
+        "perchcape/api.py"
+      ],
+      "consumed_by": [
+        "handover",
         "web"
       ]
     }
@@ -368,6 +384,23 @@
         "waves"
       ],
       "verification": "python3 -m perchcape --quick archive"
+    },
+    {
+      "id": "handover",
+      "name": "批量交接导出",
+      "entry": "POST handovers 与 GET handovers/{id}/package",
+      "success": "选择时刻冻结，共享快照只打包一次，Range 续传拼回逐字节一致",
+      "failure": "成员缺失返回 404，成员损坏返回 409，区间越界返回 416",
+      "steps": [
+        "以内容摘要冻结档案选择，共用快照去重后生成确定性 ZIP",
+        "小包状态给出成员哈希，大包支持断点续传，包内校验器独立复算"
+      ],
+      "module_ids": [
+        "transport",
+        "handover",
+        "archive"
+      ],
+      "verification": "python3 -m perchcape --quick handover"
     },
     {
       "id": "web",

@@ -58,6 +58,11 @@
         <section id="evidence" class="tools" aria-labelledby="evidence-title">
           <div class="section-head"><h2 id="evidence-title">交接档案</h2><button id="list" type="button" class="subtle">刷新</button></div>
           <div id="evidence-list"></div>
+          <div class="handover-actions">
+            <button id="handover-create" type="button">导出勾选档案为交接包</button>
+            <p id="handover-hint" class="wave-meta">勾选多份档案，共用快照只打包一次；清单在选择时冻结，续传不随新档案变化。</p>
+          </div>
+          <div id="handover-list"></div>
           <p id="replay-result" role="status"></p>
         </section>
       </div>
