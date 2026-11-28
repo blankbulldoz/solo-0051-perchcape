@@ -27,13 +27,20 @@ python3 -m perchcape --port 8768
 | GET | `snapshots/{id}` | 读取已冻结快照 |
 | POST | `inspect` | `{snapshot, pressure?, pod?}`，读容量、预算或指定 Pod 的替身候选 |
 | POST | `compare` | `{left, right}`，比较快照增删、变更及重建 |
-| POST | `rehearsals` | `{snapshot, waves, pressure?}`，逐波试算并保存证据 |
+| POST | `rehearsals` | `{snapshot, waves, pressure?, grants?}`，逐波试算并保存证据 |
 | GET | `rehearsals` | 档案摘要列表 |
 | GET | `rehearsals/{id}` | 输入及结果 |
 | GET | `rehearsals/{id}/bundle` | 下载原快照与归档证据 |
 | GET | `rehearsals/{id}/replay` | 以原快照与方案复算并比较结果 |
+| POST | `preparations` | `{snapshot, window, waves, replication, pressure?}`，编排窗口内卷复制并保存准备单 |
+| GET | `preparations` | 准备单摘要列表 |
+| GET | `preparations/{id}` | 准备单输入及结果 |
+| GET | `preparations/{id}/bundle` | 下载准备单证据与原快照 |
+| GET | `preparations/{id}/replay` | 复算准备单并比较结果 |
 
 `waves` 示例 `[ {"nodes":["gull-ink"],"wait":0}, {"nodes":["gull-sand"],"wait":4} ]`。`pressure` 示例 `{"offline":["heron-shale"],"reserves":{"gull-sand":{"cpu":300}}}`。HTTP `400` 表示输入不合法，`404` 表示证据或接口不存在，`409` 表示证据完整性冲突。合法但受阻的预演以业务状态 `blocked` 进入档案。
+
+`replication` 描述存储组在撤离前可复制卷的能力：`volumes` 按卷列出可复制的目标区与复制时长，`slots` 给出每区并发上限，`existing` 登记已在进行、仍占槽位的复制任务。准备单在窗口内编排复制顺序：共享卷完成一次复制即让全部引用 Pod 获得新落区，依赖多块卷的 Pod 要等全部卷备妥才放行，因此先做最短的复制不一定最早放行。结果给出逐波可用性；方案受限时以 `decided_by` 区分复制槽（`slots`）、目标落区（`zone`）与可用性预算（`budget`）哪个决定最早能动。结果中的 `grants` 可作为同名参数接进 `rehearsals`，按就绪分钟与快照既有卷许可叠加生效，准备单与预演均可独立复算。
 
 `PROJECT_SPEC.md` 定义模型边界。规范化格式是离线快照契约，原生 Kubernetes 资源文件需要先由采集端转换。
 
@@ -44,4 +51,4 @@ python3 -m compileall -q perchcape
 python3 -m perchcape --quick all
 ```
 
-`--quick` 通过临时目录和短生命周期 HTTP 服务运行 11 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive` 或 `web`。正式自动化测试套件留待后续。
+`--quick` 通过临时目录和短生命周期 HTTP 服务运行 12 项有界主流程检查。可将 `all` 换成 `snapshot`、`compare`、`limits`、`volume`、`placement`、`budget`、`wave-run`、`plan`、`risk`、`archive`、`preparation` 或 `web`。正式自动化测试套件留待后续。

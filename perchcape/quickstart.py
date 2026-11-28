@@ -121,6 +121,83 @@ def explore(client, kind):
                 '历史档案不一致或不可复算')
         client.request(f'rehearsals/{"b" * 64}/bundle', status=404)
         return {'id': identity, 'matches': replay['matches']}
+    if kind == 'preparation':
+        tideway = {
+            'schema': 1, 'label': '潮道 · 复制准备',
+            'nodes': [dict(name=f'east-{n}', uid=f'node-east-{n}', zone='东岸',
+                           capacity={'cpu': 4000, 'memory': 8192, 'slots': 8},
+                           labels={'pool': 'east'}, taints=[], schedulable=False) for n in (1, 2, 3)]
+                     + [dict(name=f'west-{n}', uid=f'node-west-{n}', zone='西岸',
+                             capacity={'cpu': 4000, 'memory': 8192, 'slots': 8},
+                             labels={'pool': 'west'}, taints=[], schedulable=True) for n in (1, 2)],
+            'workloads': [dict(namespace='app', name='shared', desired=2, warmup=3),
+                          dict(namespace='app', name='stack', desired=1, warmup=0),
+                          dict(namespace='app', name='lone', desired=1, warmup=0)],
+            'pods': [dict(name='shared-0', namespace='app', uid='pod-shared-0', node='east-1', owner='shared',
+                          mode='managed', ready=True, labels={'app': 'shared'},
+                          request={'cpu': 200, 'memory': 256}, volumes=['payload']),
+                     dict(name='shared-1', namespace='app', uid='pod-shared-1', node='east-2', owner='shared',
+                          mode='managed', ready=True, labels={'app': 'shared'},
+                          request={'cpu': 200, 'memory': 256}, volumes=['payload']),
+                     dict(name='stack-0', namespace='app', uid='pod-stack-0', node='east-1', owner='stack',
+                          mode='managed', ready=True, labels={'app': 'stack'},
+                          request={'cpu': 200, 'memory': 256}, volumes=['seg-a', 'seg-b']),
+                     dict(name='lone-0', namespace='app', uid='pod-lone-0', node='east-3', owner='lone',
+                          mode='managed', ready=True, labels={'app': 'lone'},
+                          request={'cpu': 200, 'memory': 256}, volumes=['locked'])],
+            'volumes': [dict(namespace='app', name=name, zones=['东岸'])
+                        for name in ('payload', 'seg-a', 'seg-b', 'locked', 'logs')],
+            'budgets': [dict(namespace='app', name='shared-floor', selector={'app': 'shared'}, min_available=1)],
+        }
+        sid = client.request('snapshots', tideway)['id']
+        replication = {
+            'volumes': [dict(volume='app/payload', zones=['西岸'], minutes=6),
+                        dict(volume='app/seg-a', zones=['西岸'], minutes=9),
+                        dict(volume='app/seg-b', zones=['西岸'], minutes=5)],
+            'slots': {'西岸': 1},
+            'existing': [dict(volume='app/logs', zone='西岸', remaining=4)],
+        }
+
+        def prepare(*waves, window=40):
+            return client.request('preparations', dict(snapshot=sid, window=window, waves=list(waves),
+                                                       replication=replication))
+
+        waves = [dict(nodes=['east-1'], wait=24), dict(nodes=['east-2'], wait=6), dict(nodes=['east-3'], wait=0)]
+        base = prepare(*waves)
+        result = base['result']
+        order = [(task['volume'], task['start'], task['finish']) for task in result['order']]
+        require(order == [('app/payload', 4, 10), ('app/seg-a', 10, 19), ('app/seg-b', 19, 24)],
+                '复制顺序未按整组放行编排')
+        pods = {entry['pod']: entry for entry in result['pods']}
+        require(pods['app/shared-0']['ready_at'] == 10 and pods['app/shared-1']['ready_at'] == 10,
+                '共享卷应一次复制双方放行')
+        require(pods['app/stack-0']['ready_at'] == 24, '多卷 Pod 应等全部卷备妥')
+        require(pods['app/lone-0']['decided_by'] == 'zone', '未声明目标区应归因落区')
+        require([wave['status'] for wave in result['waves']] == ['completed', 'completed', 'blocked'],
+                '逐波可用性不符合复制进度')
+        require(result['waves'][2]['decided_by'] == 'zone', '落区受限归因错误')
+        slotted = prepare(dict(nodes=['east-1'], wait=10))['result']['waves'][0]
+        require(slotted['decided_by'] == 'slots' and slotted['earliest'] == 24, '复制槽受限归因错误')
+        budgeted = prepare(dict(nodes=['east-1'], wait=24), dict(nodes=['east-2'], wait=2))['result']['waves'][1]
+        require(budgeted['decided_by'] == 'budget' and budgeted['earliest'] == 27, '预算受限归因错误')
+        narrowed = prepare(dict(nodes=['east-1'], wait=24), window=12)['result']
+        require(len(narrowed['order']) == 1
+                and {e['pod']: e for e in narrowed['pods']}['app/stack-0']['decided_by'] == 'slots',
+                '窗口内备不妥的复制不应占用槽位')
+        grants = result['grants']
+        run = client.request('rehearsals', dict(snapshot=sid, waves=waves[:2], grants=grants))
+        moved = {move['pod']: move['to_node'] for move in run['result']['waves'][0]['moves']}
+        require(run['result']['status'] == 'completed' and moved['app/shared-0'].startswith('west'),
+                '复制许可未接入撤离预演')
+        replay = client.request(f"rehearsals/{run['id']}/replay")
+        preplay = client.request(f"preparations/{base['id']}/replay")
+        repeat = prepare(*waves)
+        require(replay['matches'] and preplay['matches'] and repeat['id'] == base['id'],
+                '准备单或预演不可独立重演')
+        broken = client.request('preparations', dict(snapshot=sid, window=40, waves=waves, replication={
+            'volumes': [dict(volume='app/payload', zones=['东岸'], minutes=3)], 'slots': {'东岸': 1}}), 400)
+        require('已在许可中' in broken['error'], '重复落区应被拒绝')
+        return {'id': base['id'], 'order': order, 'grants': len(grants)}
     if kind == 'web':
         html = client.request('/', api=False)
         client.request('/app.js', api=False)
@@ -134,7 +211,7 @@ def explore(client, kind):
 
 def demonstrate(kind):
     names = ('snapshot', 'compare', 'limits', 'volume', 'placement', 'budget',
-             'wave-run', 'plan', 'risk', 'archive', 'web') if kind == 'all' else (kind,)
+             'wave-run', 'plan', 'risk', 'archive', 'preparation', 'web') if kind == 'all' else (kind,)
     with TemporaryDirectory(prefix='perchcape-') as directory:
         with server('127.0.0.1', 0, API(Archive(Store(directory)))) as app:
             worker = Thread(target=app.serve_forever)

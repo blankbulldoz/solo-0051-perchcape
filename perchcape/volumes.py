@@ -11,7 +11,10 @@ def read(raw):
     return read_scope(data) | {'zones': zones}
 
 
-def incompatible(pod, node, volumes):
+def incompatible(pod, node, volumes, grants=None, minute=0):
     namespace = pod['namespace']
+    zone = node['zone']
+    grants = grants or {}
     return [name for name in pod['volumes']
-            if node['zone'] not in volumes[f'{namespace}/{name}']['zones']]
+            if zone not in volumes[f'{namespace}/{name}']['zones']
+            and grants.get((f'{namespace}/{name}', zone), minute + 1) > minute]

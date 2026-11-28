@@ -3,14 +3,15 @@ from .capacity import NodeCapacity
 from .pods import request
 
 
-def assign(snapshot, branch, moving, reserves):
+def assign(snapshot, branch, moving, reserves, grants=None):
     nodes = snapshot.by('nodes')
     volumes = snapshot.by('volumes')
     workloads = snapshot.by('workloads')
     node_capacity = NodeCapacity(nodes, branch.replicas.values(), reserves)
 
     def options(replica):
-        return [evaluate(replica.pod, node, branch, volumes, node_capacity) for node in nodes.values()]
+        return [evaluate(replica.pod, node, branch, volumes, node_capacity, grants)
+                for node in nodes.values()]
 
     # Place the most constrained replicas first, then the largest requests.
     def order(item):

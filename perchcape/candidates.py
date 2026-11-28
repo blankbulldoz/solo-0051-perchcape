@@ -3,7 +3,7 @@ from .pods import request
 from .volumes import incompatible
 
 
-def evaluate(pod, node, state, volumes, capacity):
+def evaluate(pod, node, state, volumes, capacity, grants=None):
     name = node['name']
     reasons = []
     if name in state.offline:
@@ -15,7 +15,7 @@ def evaluate(pod, node, state, volumes, capacity):
     taints = sorted(set(node['taints']) - set(pod['tolerations']))
     if taints:
         reasons.append(dict(code='taints', values=taints))
-    wrong = incompatible(pod, node, volumes)
+    wrong = incompatible(pod, node, volumes, grants, state.minute)
     if wrong:
         reasons.append(dict(code='volume_zone', volumes=wrong, zone=node['zone']))
     deficit = capacity.available(name).missing(request(pod))
