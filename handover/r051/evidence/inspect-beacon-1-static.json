@@ -1,0 +1,262 @@
+{
+  "budgets": [
+    {
+      "affected": [],
+      "after": 3,
+      "allowed": true,
+      "budget": "estuary/beacon-min",
+      "desired": 3,
+      "lost": [],
+      "minimum": 2,
+      "ready": 3
+    },
+    {
+      "affected": [],
+      "after": 6,
+      "allowed": true,
+      "budget": "estuary/core-floor",
+      "desired": 6,
+      "lost": [],
+      "minimum": 4,
+      "ready": 6
+    },
+    {
+      "affected": [],
+      "after": 2,
+      "allowed": true,
+      "budget": "estuary/sounder-floor",
+      "desired": 2,
+      "lost": [],
+      "minimum": 1,
+      "ready": 2
+    }
+  ],
+  "candidates": [
+    {
+      "eligible": true,
+      "node": "gull-ink",
+      "reasons": []
+    },
+    {
+      "eligible": false,
+      "node": "gull-sand",
+      "reasons": [
+        {
+          "code": "node_closed"
+        }
+      ]
+    },
+    {
+      "eligible": true,
+      "node": "heron-shale",
+      "reasons": []
+    },
+    {
+      "eligible": false,
+      "node": "rail-mist",
+      "reasons": [
+        {
+          "code": "node_closed"
+        },
+        {
+          "code": "volume_zone",
+          "volumes": [
+            "soundings"
+          ],
+          "zone": "河西"
+        }
+      ]
+    },
+    {
+      "eligible": false,
+      "node": "tern-flint",
+      "reasons": [
+        {
+          "code": "taints",
+          "values": [
+            "dedicated"
+          ]
+        },
+        {
+          "code": "volume_zone",
+          "volumes": [
+            "soundings"
+          ],
+          "zone": "河西"
+        }
+      ]
+    },
+    {
+      "eligible": false,
+      "node": "tern-reed",
+      "reasons": [
+        {
+          "code": "volume_zone",
+          "volumes": [
+            "soundings"
+          ],
+          "zone": "河西"
+        }
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "capacity": {
+        "cpu": 2400,
+        "memory": 4608,
+        "slots": 6
+      },
+      "free": {
+        "cpu": 1250,
+        "memory": 3248,
+        "slots": 3
+      },
+      "name": "gull-ink",
+      "offline": false,
+      "reserve": {
+        "cpu": 0,
+        "memory": 0,
+        "slots": 0
+      },
+      "schedulable": true,
+      "used": {
+        "cpu": 1150,
+        "memory": 1360,
+        "slots": 3
+      },
+      "zone": "河东"
+    },
+    {
+      "capacity": {
+        "cpu": 2500,
+        "memory": 4608,
+        "slots": 6
+      },
+      "free": {
+        "cpu": 1900,
+        "memory": 3888,
+        "slots": 5
+      },
+      "name": "gull-sand",
+      "offline": false,
+      "reserve": {
+        "cpu": 0,
+        "memory": 0,
+        "slots": 0
+      },
+      "schedulable": true,
+      "used": {
+        "cpu": 600,
+        "memory": 720,
+        "slots": 1
+      },
+      "zone": "河东"
+    },
+    {
+      "capacity": {
+        "cpu": 2500,
+        "memory": 3584,
+        "slots": 5
+      },
+      "free": {
+        "cpu": 1600,
+        "memory": 2864,
+        "slots": 4
+      },
+      "name": "heron-shale",
+      "offline": false,
+      "reserve": {
+        "cpu": 300,
+        "memory": 0,
+        "slots": 0
+      },
+      "schedulable": true,
+      "used": {
+        "cpu": 600,
+        "memory": 720,
+        "slots": 1
+      },
+      "zone": "河东"
+    },
+    {
+      "capacity": {
+        "cpu": 1700,
+        "memory": 3072,
+        "slots": 4
+      },
+      "free": {
+        "cpu": 1600,
+        "memory": 2944,
+        "slots": 3
+      },
+      "name": "rail-mist",
+      "offline": false,
+      "reserve": {
+        "cpu": 0,
+        "memory": 0,
+        "slots": 0
+      },
+      "schedulable": false,
+      "used": {
+        "cpu": 100,
+        "memory": 128,
+        "slots": 1
+      },
+      "zone": "河西"
+    },
+    {
+      "capacity": {
+        "cpu": 2100,
+        "memory": 4096,
+        "slots": 6
+      },
+      "free": {
+        "cpu": 2100,
+        "memory": 4096,
+        "slots": 6
+      },
+      "name": "tern-flint",
+      "offline": false,
+      "reserve": {
+        "cpu": 0,
+        "memory": 0,
+        "slots": 0
+      },
+      "schedulable": true,
+      "used": {
+        "cpu": 0,
+        "memory": 0,
+        "slots": 0
+      },
+      "zone": "河西"
+    },
+    {
+      "capacity": {
+        "cpu": 2100,
+        "memory": 4608,
+        "slots": 6
+      },
+      "free": {
+        "cpu": 1400,
+        "memory": 3840,
+        "slots": 4
+      },
+      "name": "tern-reed",
+      "offline": false,
+      "reserve": {
+        "cpu": 0,
+        "memory": 0,
+        "slots": 0
+      },
+      "schedulable": true,
+      "used": {
+        "cpu": 700,
+        "memory": 768,
+        "slots": 2
+      },
+      "zone": "河西"
+    }
+  ],
+  "snapshot": "debc029414e17abc617f17903bb8e03941560d58295ec080c0034af2a9b51dc9"
+}

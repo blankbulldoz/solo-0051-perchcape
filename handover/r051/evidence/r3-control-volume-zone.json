@@ -1,0 +1,303 @@
+{
+  "id": "c94caaf2e835d4bd513f03e47e7ce16f27dd38e71a2cea7448459bfc538d9aaa",
+  "inputs": {
+    "pressure": {
+      "offline": [],
+      "reserves": {}
+    },
+    "ruleset": "perchcape-1",
+    "snapshot": "4b6ecc4bd71b3932f1d63b939350d5eb301be6cd9e3bcce7a3ce3c433f8c693b",
+    "waves": [
+      {
+        "nodes": [
+          "tern-reed"
+        ],
+        "wait": 0
+      },
+      {
+        "nodes": [
+          "gull-sand"
+        ],
+        "wait": 4
+      }
+    ]
+  },
+  "result": {
+    "availability": [
+      {
+        "affected": [],
+        "after": 3,
+        "allowed": true,
+        "budget": "estuary/beacon-min",
+        "desired": 3,
+        "lost": [],
+        "minimum": 2,
+        "ready": 3
+      },
+      {
+        "affected": [],
+        "after": 6,
+        "allowed": true,
+        "budget": "estuary/core-floor",
+        "desired": 6,
+        "lost": [],
+        "minimum": 4,
+        "ready": 6
+      },
+      {
+        "affected": [],
+        "after": 2,
+        "allowed": true,
+        "budget": "estuary/sounder-floor",
+        "desired": 2,
+        "lost": [],
+        "minimum": 1,
+        "ready": 2
+      }
+    ],
+    "drained": [
+      "tern-reed"
+    ],
+    "end_minute": 4,
+    "pending": [],
+    "ruleset": "perchcape-1",
+    "status": "blocked",
+    "waves": [
+      {
+        "blocker": null,
+        "budgets": [
+          {
+            "affected": [],
+            "after": 3,
+            "allowed": true,
+            "budget": "estuary/beacon-min",
+            "desired": 3,
+            "lost": [],
+            "minimum": 2,
+            "ready": 3
+          },
+          {
+            "affected": [
+              "estuary/relay-0",
+              "estuary/sounder-1"
+            ],
+            "after": 4,
+            "allowed": true,
+            "budget": "estuary/core-floor",
+            "desired": 6,
+            "lost": [
+              "estuary/relay-0",
+              "estuary/sounder-1"
+            ],
+            "minimum": 4,
+            "ready": 6
+          },
+          {
+            "affected": [
+              "estuary/sounder-1"
+            ],
+            "after": 1,
+            "allowed": true,
+            "budget": "estuary/sounder-floor",
+            "desired": 2,
+            "lost": [
+              "estuary/sounder-1"
+            ],
+            "minimum": 1,
+            "ready": 2
+          }
+        ],
+        "index": 1,
+        "minute": 0,
+        "moves": [
+          {
+            "from_node": "tern-reed",
+            "generation": 1,
+            "pod": "estuary/sounder-1",
+            "ready_at": 2,
+            "to_node": "heron-shale"
+          },
+          {
+            "from_node": "tern-reed",
+            "generation": 1,
+            "pod": "estuary/relay-0",
+            "ready_at": 0,
+            "to_node": "heron-shale"
+          }
+        ],
+        "nodes": [
+          "tern-reed"
+        ],
+        "pending": [
+          {
+            "minute": 2,
+            "node": "heron-shale",
+            "pod": "estuary/sounder-1"
+          }
+        ],
+        "recovered": [],
+        "retained": [],
+        "status": "completed",
+        "wait": 0
+      },
+      {
+        "blocker": {
+          "attempted": [],
+          "candidates": [
+            {
+              "eligible": false,
+              "node": "gull-ink",
+              "reasons": [
+                {
+                  "code": "volume_zone",
+                  "volumes": [
+                    "soundings"
+                  ],
+                  "zone": "河东"
+                }
+              ]
+            },
+            {
+              "eligible": false,
+              "node": "gull-sand",
+              "reasons": [
+                {
+                  "code": "node_closed"
+                },
+                {
+                  "code": "volume_zone",
+                  "volumes": [
+                    "soundings"
+                  ],
+                  "zone": "河东"
+                }
+              ]
+            },
+            {
+              "eligible": false,
+              "node": "heron-shale",
+              "reasons": [
+                {
+                  "code": "volume_zone",
+                  "volumes": [
+                    "soundings"
+                  ],
+                  "zone": "河东"
+                }
+              ]
+            },
+            {
+              "eligible": false,
+              "node": "rail-mist",
+              "reasons": [
+                {
+                  "code": "node_closed"
+                },
+                {
+                  "code": "volume_zone",
+                  "volumes": [
+                    "soundings"
+                  ],
+                  "zone": "河西"
+                }
+              ]
+            },
+            {
+              "eligible": false,
+              "node": "tern-flint",
+              "reasons": [
+                {
+                  "code": "taints",
+                  "values": [
+                    "dedicated"
+                  ]
+                },
+                {
+                  "code": "volume_zone",
+                  "volumes": [
+                    "soundings"
+                  ],
+                  "zone": "河西"
+                }
+              ]
+            },
+            {
+              "eligible": false,
+              "node": "tern-reed",
+              "reasons": [
+                {
+                  "code": "node_closed"
+                },
+                {
+                  "code": "volume_zone",
+                  "volumes": [
+                    "soundings"
+                  ],
+                  "zone": "河西"
+                }
+              ]
+            }
+          ],
+          "code": "no_placement",
+          "pod": "estuary/beacon-1"
+        },
+        "budgets": [
+          {
+            "affected": [
+              "estuary/beacon-1"
+            ],
+            "after": 2,
+            "allowed": true,
+            "budget": "estuary/beacon-min",
+            "desired": 3,
+            "lost": [
+              "estuary/beacon-1"
+            ],
+            "minimum": 2,
+            "ready": 3
+          },
+          {
+            "affected": [
+              "estuary/beacon-1"
+            ],
+            "after": 5,
+            "allowed": true,
+            "budget": "estuary/core-floor",
+            "desired": 6,
+            "lost": [
+              "estuary/beacon-1"
+            ],
+            "minimum": 4,
+            "ready": 6
+          },
+          {
+            "affected": [],
+            "after": 2,
+            "allowed": true,
+            "budget": "estuary/sounder-floor",
+            "desired": 2,
+            "lost": [],
+            "minimum": 1,
+            "ready": 2
+          }
+        ],
+        "index": 2,
+        "minute": 4,
+        "moves": [],
+        "nodes": [
+          "gull-sand"
+        ],
+        "recovered": [
+          {
+            "minute": 2,
+            "node": "heron-shale",
+            "pod": "estuary/sounder-1"
+          }
+        ],
+        "retained": [],
+        "status": "blocked",
+        "wait": 4
+      }
+    ]
+  }
+}

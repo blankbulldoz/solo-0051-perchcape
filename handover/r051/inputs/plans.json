@@ -1,0 +1,66 @@
+{
+  "说明": "r051 诊断路径。现象：照回暖表等够后下一波仍撤不了。主波次计划 W=[gull-ink(wait 0) -> gull-sand(wait N)]；beacon 回暖 4 分钟、sounder 2 分钟、relay 0 分钟。所有输入的工作负载规模（副本数、请求、Pod 清单）完全一致；差异只在 heron-shale 预留（压力旋钮）与 soundings 卷允许区（一个字符串字段）。",
+  "snapshots": {
+    "s0": "s0-estuary.json",
+    "s1": "s1-soundings-nowhere.json",
+    "s2": "s2-soundings-widened.json"
+  },
+  "runs": [
+    {
+      "label": "baseline",
+      "purpose": "健康基线：回暖表正确（beacon 4 分钟），无压力时两波都应完成；其 candidates 行是判断 r2 变化的参照",
+      "snapshot": "s0",
+      "waves": [{"nodes": ["gull-ink"], "wait": 0}, {"nodes": ["gull-sand"], "wait": 4}],
+      "pressure": {},
+      "expect": {"status": "completed", "wave2": "completed"}
+    },
+    {
+      "label": "r1-standin-not-ready",
+      "purpose": "第一次阻断：与 r2 仅差 wait 3<4（beacon 回暖 4），阻断必须来自替身未就绪（blocker=budget，pending 中 beacon-0 替身第 4 分钟才就绪）",
+      "snapshot": "s0",
+      "waves": [{"nodes": ["gull-ink"], "wait": 0}, {"nodes": ["gull-sand"], "wait": 3}],
+      "pressure": {"reserves": {"heron-shale": {"cpu": 300}}},
+      "expect": {"status": "blocked", "wave2": "blocked", "blocker": "budget", "pending_pod": "estuary/beacon-0", "pending_minute": 4}
+    },
+    {
+      "label": "r2-incident-no-placement",
+      "purpose": "现象本体：与 r1 仅差 wait 3->4（照回暖表等够）。预算必须全部通过，但仍没有可落位节点（no_placement）；签名为 heron-shale 缺 cpu 50m（资源不足）",
+      "snapshot": "s0",
+      "waves": [{"nodes": ["gull-ink"], "wait": 0}, {"nodes": ["gull-sand"], "wait": 4}],
+      "pressure": {"reserves": {"heron-shale": {"cpu": 300}}},
+      "expect": {"status": "blocked", "wave2": "blocked", "blocker": "no_placement", "budgets_all_allowed": true, "signature": "resources", "missing_cpu_on_heron_shale": 50}
+    },
+    {
+      "label": "r3-control-volume-zone",
+      "purpose": "最小复演对照：同一现象形状（第一波完成、等够 4 分钟、第二波预算全过、no_placement），但致因为卷落区（soundings 允许区误配为西外）。第一波改为 tern-reed 是因为在 gull-ink 先撤的计划下，beacon-0 替身与 beacon-1 约束相同，第二波不可能出现纯卷落区阻断（见 README 推导）",
+      "snapshot": "s1",
+      "waves": [{"nodes": ["tern-reed"], "wait": 0}, {"nodes": ["gull-sand"], "wait": 4}],
+      "pressure": {},
+      "expect": {"status": "blocked", "wave2": "blocked", "blocker": "no_placement", "budgets_all_allowed": true, "signature": "volume_zone"}
+    },
+    {
+      "label": "v1-r2-fix-resources",
+      "purpose": "验证 r2 归因：仅把 heron-shale 预留 300->250（释放 50m），若资源不足归因成立则第二波必须通过",
+      "snapshot": "s0",
+      "waves": [{"nodes": ["gull-ink"], "wait": 0}, {"nodes": ["gull-sand"], "wait": 4}],
+      "pressure": {"reserves": {"heron-shale": {"cpu": 250}}},
+      "expect": {"status": "completed", "wave2": "completed"}
+    },
+    {
+      "label": "v2-r3-fix-zone",
+      "purpose": "验证 r3 归因：仅把 soundings 允许区改回河东（即 s0），同一波次计划必须通过",
+      "snapshot": "s0",
+      "waves": [{"nodes": ["tern-reed"], "wait": 0}, {"nodes": ["gull-sand"], "wait": 4}],
+      "pressure": {},
+      "expect": {"status": "completed", "wave2": "completed"}
+    },
+    {
+      "label": "v3-r2-alt-widen-zone",
+      "purpose": "r2 的备选处置：仅放宽 soundings 到 河东+河西，第二波也会通过——说明 r2 处在两约束交点，归因以『相对健康基线的唯一变化』为准（见 README）",
+      "snapshot": "s2",
+      "waves": [{"nodes": ["gull-ink"], "wait": 0}, {"nodes": ["gull-sand"], "wait": 4}],
+      "pressure": {"reserves": {"heron-shale": {"cpu": 300}}},
+      "expect": {"status": "completed", "wave2": "completed"}
+    }
+  ]
+}
